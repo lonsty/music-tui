@@ -140,6 +140,7 @@ func (a *App) addedWindowIndices(idxs []int) []int {
 // groups and the filtered list, and reports the window in the status bar.
 func (a *App) cycleAddedWindow() {
 	a.addedWindowDays = cycleWindowPreset(a.addedWindowDays)
+	a.saveSetting(store.KeyLocalAddedWindowDays, windowDaysValue(a.addedWindowDays))
 	prevID := ""
 	if t := a.cursorTrack(); t != nil {
 		prevID = t.ID
@@ -195,6 +196,7 @@ func (a *App) clearAddedWindow() {
 		return
 	}
 	a.addedWindowDays = 0
+	a.saveSetting(store.KeyLocalAddedWindowDays, windowDaysValue(0))
 	a.groupsDirty = true
 	a.applyFilter()
 	a.syncRowMarquee()

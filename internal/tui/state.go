@@ -101,7 +101,8 @@ type LibraryState struct {
 	// favoritesOnly hides non-Favorites tracks in the Local library views.
 	favoritesOnly bool
 	// addedWindowDays restricts the Local library views to tracks added
-	// within the last N UTC days (0 = all time).  Session-only.
+	// within the last N UTC days (0 = all time).  Persisted to
+	// local_added_window_days.
 	addedWindowDays int
 	lastQuery       string // last applied search query; used to detect query changes
 

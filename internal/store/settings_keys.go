@@ -111,6 +111,9 @@ const (
 	// sort field and direction.
 	KeyTopPlayedSort     = "top_played_sort"
 	KeyTopPlayedSortDesc = "top_played_sort_desc"
+	// KeyLocalAddedWindowDays persists the Local library recently-added window
+	// (N cycle) in days; 0 means all time.
+	KeyLocalAddedWindowDays = "local_added_window_days"
 	// KeyRecentDays / KeyTopPlayedDays / KeyListeningStatsDays persist the
 	// time-window preset (days) of the recent, most-played and listening-stats
 	// overlays; 0 means all time.

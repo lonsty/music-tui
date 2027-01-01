@@ -160,11 +160,12 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 			queueSortDesc:  prefs.queueSortDesc,
 		},
 		LibraryState: LibraryState{
-			formatPref:    prefs.formatPref,
-			sortOrder:     prefs.sortOrder,
-			sortDesc:      prefs.sortDesc,
-			favoritesOnly: prefs.favoritesOnly,
-			view:          prefs.localView,
+			formatPref:      prefs.formatPref,
+			sortOrder:       prefs.sortOrder,
+			sortDesc:        prefs.sortDesc,
+			favoritesOnly:   prefs.favoritesOnly,
+			view:            prefs.localView,
+			addedWindowDays: prefs.addedWindowDays,
 		},
 		ChipState: ChipState{
 			tmpDir:       tmpDir,
@@ -262,6 +263,8 @@ type restoredPrefs struct {
 	recentDays int
 	tpDays     int
 	lsDays     int
+	// Local library recently-added window restored at startup (days; 0 = all).
+	addedWindowDays int
 }
 
 // applyGlobalPrefs restores process-global preferences (UI language and icon
@@ -310,7 +313,8 @@ func restorePreferences(st *store.Store) restoredPrefs {
 		store.KeyPlaylistListSort, store.KeyPlaylistListSortDesc,
 		store.KeyRecentSort, store.KeyRecentSortDesc, store.KeyTopPlayedSort, store.KeyTopPlayedSortDesc,
 		store.KeyDuplicatesSort, store.KeyDuplicatesSortDesc,
-		store.KeyRecentDays, store.KeyTopPlayedDays, store.KeyListeningStatsDays))
+		store.KeyRecentDays, store.KeyTopPlayedDays, store.KeyListeningStatsDays,
+		store.KeyLocalAddedWindowDays))
 }
 
 // loadSettingMap reads the given keys in one batched query (nil store yields
@@ -379,6 +383,7 @@ func restorePreferencesMap(settings map[string]string) restoredPrefs {
 	prefs.recentDays = parseWindowDays(settings[store.KeyRecentDays])
 	prefs.tpDays = parseWindowDays(settings[store.KeyTopPlayedDays])
 	prefs.lsDays = parseWindowDays(settings[store.KeyListeningStatsDays])
+	prefs.addedWindowDays = parseWindowDays(settings[store.KeyLocalAddedWindowDays])
 
 	// Restore last active tab. Default to tabLocal on first run.
 	if v := settings[store.KeyLastActiveTab]; v != "" {

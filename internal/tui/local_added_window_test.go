@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/lonsty/music-tui/internal/library"
+	"github.com/lonsty/music-tui/internal/store"
 )
 
 func addedWindowApp(t *testing.T) *App {
@@ -156,11 +157,11 @@ func TestAddedWindowEscCascadeAndFavorites(t *testing.T) {
 	}
 }
 
-func TestAddedWindowNotPersistedAndPlaylistUnaffected(t *testing.T) {
+func TestAddedWindowPersistedAndPlaylistUnaffected(t *testing.T) {
 	a, st := favoritesOnlyApp(t)
 	a.handleKey(runeMsg("N"))
-	if raw, _ := st.GetSetting("added_window"); raw != "" {
-		t.Fatalf("added window persisted: %q", raw)
+	if raw, _ := st.GetSetting(store.KeyLocalAddedWindowDays); raw != "1" {
+		t.Fatalf("added window setting = %q, want 1", raw)
 	}
 	// N in the playlist list scope creates a playlist prompt rather than
 	// cycling a local window.

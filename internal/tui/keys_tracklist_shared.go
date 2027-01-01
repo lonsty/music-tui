@@ -5,6 +5,8 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/lonsty/music-tui/internal/store"
 )
 
 // handleSharedTrackListKey is the test-facing entry point. It resolves the key
@@ -161,6 +163,7 @@ func (a *App) clearSearchFilter(ctx TrackListContext) {
 	// does it drop the window.
 	if !hadQuery && !hadFav && a.addedWindowDays > 0 {
 		a.addedWindowDays = 0
+		a.saveSetting(store.KeyLocalAddedWindowDays, windowDaysValue(0))
 		a.groupsDirty = true
 	}
 	a.applyFilter()
