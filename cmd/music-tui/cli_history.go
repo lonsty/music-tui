@@ -366,7 +366,7 @@ func runClearStats(st *store.Store, dryRun bool, stdout, stderr io.Writer) int {
 // validHistorySortField reports whether f is a field --sort-by-field accepts.
 func validHistorySortField(f string) bool {
 	switch strings.TrimSpace(f) {
-	case "title", "artist", "album", "format", "year", "duration", "genre", "rating":
+	case "title", "artist", "album", "format", "year", "duration", "genre", "rating", "added", "plays", "last_played":
 		return true
 	}
 	return false
@@ -435,6 +435,45 @@ func compareHistoryTracks(field string, a, b library.Track) int {
 			return -1
 		}
 		return 1
+	case "added":
+		ta, tb := a.AddedAt, b.AddedAt
+		switch {
+		case ta.Equal(tb):
+			return 0
+		case ta.IsZero():
+			return 1
+		case tb.IsZero():
+			return -1
+		case ta.After(tb):
+			return -1
+		}
+		return 1
+	case "plays", "last_played":
+		pa, pb := cachedPlayCounts[a.ID], cachedPlayCounts[b.ID]
+		if strings.TrimSpace(field) == "plays" {
+			switch {
+			case pa.Plays == pb.Plays:
+				return 0
+			case pa.Plays == 0:
+				return 1
+			case pb.Plays == 0:
+				return -1
+			case pa.Plays > pb.Plays:
+				return -1
+			}
+			return 1
+		}
+		switch {
+		case pa.LastPlayed == pb.LastPlayed:
+			return 0
+		case pa.LastPlayed == 0:
+			return 1
+		case pb.LastPlayed == 0:
+			return -1
+		case pa.LastPlayed > pb.LastPlayed:
+			return -1
+		}
+		return 1
 	}
 	return 0
 }
@@ -460,11 +499,25 @@ func sortHistoryEntries(entries []store.RecentEntry, field string) {
 	sort.SliceStable(entries, func(i, j int) bool {
 		return compareHistoryTracks(field, entries[i].Track, entries[j].Track) < 0
 	})
-	if strings.TrimSpace(field) == "rating" {
-		if sortDesc {
+	if sortDesc {
+		switch strings.TrimSpace(field) {
+		case "rating":
 			reverseRatedEntries(entries, func(e store.RecentEntry) int { return e.Track.Rating })
+			return
+		case "added":
+			reversePresentPrefix(entries, func(e store.RecentEntry) bool { return !e.Track.AddedAt.IsZero() })
+			return
+		case "plays", "last_played":
+			f := strings.TrimSpace(field)
+			reversePresentPrefix(entries, func(e store.RecentEntry) bool {
+				st := cachedPlayCounts[e.Track.ID]
+				if f == "plays" {
+					return st.Plays > 0
+				}
+				return st.LastPlayed > 0
+			})
+			return
 		}
-		return
 	}
 	reverseIfSortDesc(entries)
 }
@@ -477,13 +530,40 @@ func sortTopPlayedEntries(entries []store.PlayStatEntry, field string) {
 	sort.SliceStable(entries, func(i, j int) bool {
 		return compareHistoryTracks(field, entries[i].Track, entries[j].Track) < 0
 	})
-	if strings.TrimSpace(field) == "rating" {
-		if sortDesc {
+	if sortDesc {
+		switch strings.TrimSpace(field) {
+		case "rating":
 			reverseRatedEntries(entries, func(e store.PlayStatEntry) int { return e.Track.Rating })
+			return
+		case "added":
+			reversePresentPrefix(entries, func(e store.PlayStatEntry) bool { return !e.Track.AddedAt.IsZero() })
+			return
+		case "plays", "last_played":
+			f := strings.TrimSpace(field)
+			reversePresentPrefix(entries, func(e store.PlayStatEntry) bool {
+				st := cachedPlayCounts[e.Track.ID]
+				if f == "plays" {
+					return st.Plays > 0
+				}
+				return st.LastPlayed > 0
+			})
+			return
 		}
-		return
 	}
 	reverseIfSortDesc(entries)
+}
+
+// reversePresentPrefix reverses only the leading entries for which present
+// reports true, keeping trailing missing/zero entries last (matching the
+// library's field-aware descending sort).
+func reversePresentPrefix[T any](entries []T, present func(T) bool) {
+	end := len(entries)
+	for end > 0 && !present(entries[end-1]) {
+		end--
+	}
+	for i, j := 0, end-1; i < j; i, j = i+1, j-1 {
+		entries[i], entries[j] = entries[j], entries[i]
+	}
 }
 
 // filterRecentEntries keeps the history entries whose track matches query

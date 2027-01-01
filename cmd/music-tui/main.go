@@ -73,6 +73,12 @@ func main() {
 	}
 	sortDesc = cli.sortDesc
 	sortByField = strings.TrimSpace(cli.sortBy)
+	if sortByField == "" {
+		switch strings.TrimSpace(cli.historySortField) {
+		case "plays", "last_played":
+			sortByField = strings.TrimSpace(cli.historySortField)
+		}
+	}
 	st, err := store.Open(dbPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "failed to open database: %v\n", err)

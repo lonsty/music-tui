@@ -332,7 +332,7 @@ func parseArgsFull(args []string, out, errOut io.Writer) cliArgs {
 	history := fs.Bool("history", false, "print recently played tracks and exit")
 	topPlayed := fs.Bool("top-played", false, "print most played tracks and exit")
 	historyJSON := fs.Bool("history-json", false, "print recently played tracks as JSON and exit")
-	historySortField := fs.String("sort-by-field", "", "field to sort --history / --top-played output by (title, artist, album, format, year, duration, genre, rating)")
+	historySortField := fs.String("sort-by-field", "", "field to sort --history / --top-played output by (title, artist, album, format, year, duration, genre, rating, added, plays, last_played)")
 	historyLimit := fs.Int("limit", 0, "limit output to the first n entries (--history / --top-played and read-only list modes)")
 	historyDaysFlag := fs.Int("days", 0, "restrict --history[-json], --top-played[-json] and --scrobble-export[-json] to the last N UTC days")
 	sessionInfo := fs.Bool("session", false, "print the saved playback session and exit")
@@ -647,7 +647,7 @@ func parseArgsFull(args []string, out, errOut io.Writer) cliArgs {
 			"    --history-json                 print recently played tracks as JSON and exit\n" +
 			"    --top-played                   print most played tracks and exit\n" +
 			"    --top-played-json              print most played tracks as JSON and exit\n" +
-			"    --sort-by-field <field>        sort --history / --top-played by title, artist, album, format, year, duration, genre or rating\n" +
+			"    --sort-by-field <field>        sort --history / --top-played by title, artist, album, format, year, duration, genre, rating, added, plays or last_played\n" +
 			"    --days <n>                     restrict --history[-json] / --top-played[-json] / --scrobble-export[-json] to the last n UTC days\n" +
 			"    --limit <n>                    limit --history / --top-played / --scrobble-export / --playlist-diff, --search-queue / --queue-playlist[-next] / --create-playlist / --playlist-add-search / --playlist-remove-search, read-only list output or --missing-files / --list-settings to the first n entries\n" +
 			"    --remove-history <path>        remove a track path from the recently-played history (repeatable)\n" +
@@ -809,7 +809,7 @@ func parseArgsFull(args []string, out, errOut io.Writer) cliArgs {
 			return cliArgs{code: 2}
 		}
 		if !validHistorySortField(*historySortField) {
-			_, _ = fmt.Fprintf(errOut, "music-tui: --sort-by-field must be one of title, artist, album, format, year, duration, genre or rating\n")
+			_, _ = fmt.Fprintf(errOut, "music-tui: --sort-by-field must be one of title, artist, album, format, year, duration, genre, rating, added, plays or last_played\n")
 			return cliArgs{code: 2}
 		}
 	}
@@ -2459,7 +2459,7 @@ func escapeFishDesc(desc string) string {
 var completionValueFlags = map[string][]string{
 	"completion":    {"bash", "fish", "zsh"},
 	"sort-by":       {"added", "album", "albums", "artist", "artist_album", "duration", "format", "genre", "id", "key", "last_played", "missing", "name", "offset", "path", "plays", "rating", "title", "tracks", "value", "year"},
-	"sort-by-field": {"album", "artist", "duration", "format", "genre", "rating", "title", "year"},
+	"sort-by-field": {"added", "album", "artist", "duration", "format", "genre", "last_played", "plays", "rating", "title", "year"},
 }
 
 // completionValueOrder fixes the order in which enumerable flags are emitted
