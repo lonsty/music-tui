@@ -808,6 +808,14 @@ func (a *App) renderSettingsOverlay() string {
 	rpLabel := fieldLabel(T("settings_recent_plays_label"), rpPad, rpActive)
 	rpLine := buildFieldLine(rpLabel, fieldValue(recentPlaysLimitLabel(ActiveRecentPlaysLimit()), rpActive), rpActive)
 
+	spActive := a.settingsActive == settingsFieldPlaybackSpeed
+	spPad := labelColW - 2 - strWidth(T("settings_speed_label"))
+	if spPad < 0 {
+		spPad = 0
+	}
+	spLabel := fieldLabel(T("settings_speed_label"), spPad, spActive)
+	spLine := buildFieldLine(spLabel, fieldValue(fmt.Sprintf("%.1fx", ActiveSpeed()), spActive), spActive)
+
 	// ── Footer ────────────────────────────────────────────────────────────
 	footerScope := scopeOverlaySettingsBrowse
 	if a.settingsEditing {
@@ -869,6 +877,8 @@ func (a *App) renderSettingsOverlay() string {
 			return vsLine
 		case settingsRowRecentPlays:
 			return rpLine
+		case settingsRowPlaybackSpeed:
+			return spLine
 		default:
 			return ""
 		}
@@ -1137,12 +1147,19 @@ func (a *App) renderQueueOverlay() string {
 			} else {
 				queueTitle = ansiStyled(iconWithSpace(iconQueue())+T("queue_title"), mauve, "", true)
 			}
+			prefixW := strWidth(queueTitle)
+			if a.qQuery != "" {
+				prefixW += strWidth(a.searchFilterChip(a.qQuery))
+			}
+			if skipN := a.queueSkippedVisibleCount(); skipN > 0 {
+				label := fmt.Sprintf(T("queue_skip_count"), skipN)
+				if prefixW+2+strWidth(label) <= innerW {
+					queueTitle += a.renderQueueTotalLabel(label)
+					prefixW += 2 + strWidth(label)
+				}
+			}
 			if totalLabel := formatQueueTotalDuration(totalDur); anyDur && totalLabel != "" {
 				label := fmt.Sprintf(T("queue_total_duration"), totalLabel)
-				prefixW := strWidth(queueTitle)
-				if a.qQuery != "" {
-					prefixW += strWidth(a.searchFilterChip(a.qQuery))
-				}
 				if prefixW+2+strWidth(label) <= innerW {
 					queueTitle += a.renderQueueTotalLabel(label)
 				}

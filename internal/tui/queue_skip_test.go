@@ -199,7 +199,8 @@ func TestQueueSkipRendersMarkerAndDims(t *testing.T) {
 	if !strings.Contains(out, "2⊘ Two") {
 		t.Fatalf("skipped row missing marker:\n%s", out)
 	}
-	if strings.Count(out, "⊘") != 1 {
+	// One row marker plus the title count chip (⊘ 1).
+	if strings.Count(out, "⊘") != 2 || !strings.Contains(out, "⊘ 1") {
 		t.Fatalf("unexpected skip marker count:\n%s", out)
 	}
 	// Total duration still counts every queued track (unchanged layout).

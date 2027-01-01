@@ -15,6 +15,10 @@ import (
 
 const speedStep = 0.1
 
+// playbackSpeedPresets lists the selectable Speed settings-field presets in
+// order.
+var playbackSpeedPresets = [...]float64{0.5, 0.8, 1.0, 1.2, 1.5, 2.0}
+
 // activePlaybackSpeed is the process-wide playback speed multiplier, stored
 // atomically like the equalizer preset and ReplayGain mode.
 var activePlaybackSpeed atomic.Int64
@@ -91,6 +95,23 @@ func clampSpeed(v float64) float64 {
 func (a *App) cycleSpeed(delta float64, now time.Time) tea.Cmd {
 	a.setSpeed(ActiveSpeed()+delta, now)
 	return nil
+}
+
+// cyclePlaybackSpeedPreset advances ActiveSpeed to the next preset in
+// playbackSpeedPresets (wrapping to the first), applies it, persists it and
+// shows the speed status notice.  A current value that is not a preset moves
+// to the first preset.  It returns the new speed.
+func (a *App) cyclePlaybackSpeedPreset(now time.Time) float64 {
+	cur := ActiveSpeed()
+	next := playbackSpeedPresets[0]
+	for i, p := range playbackSpeedPresets {
+		if p == cur {
+			next = playbackSpeedPresets[(i+1)%len(playbackSpeedPresets)]
+			break
+		}
+	}
+	a.setSpeed(next, now)
+	return next
 }
 
 func (a *App) resetSpeed(now time.Time) tea.Cmd {

@@ -228,6 +228,10 @@ func (a *App) settingsActivateField() tea.Cmd {
 			a.saveSetting(store.KeyRecentPlaysLimit, recentPlaysLimitKey(next))
 		}
 		return nil
+
+	case settingsFieldPlaybackSpeed:
+		a.cyclePlaybackSpeedPreset(time.Now())
+		return nil
 	}
 	return nil
 }

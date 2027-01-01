@@ -578,3 +578,17 @@ CLI SHALL 提供 `--exclude-skipped` 修饰旗标：与 `--export-queue`、
 #### Scenario: 清空队列同时清除跳过标记
 - **WHEN** 队列存在跳过标记时运行 `--clear-queue`
 - **THEN** `queue_ids` 变为 `[]` 且 `queue_skipped` 被清空
+
+### Requirement: 队列浮层标题显示跳过数量
+
+队列浮层标题 SHALL 在当前显示的条目中存在 N 个（N > 0）被标记跳过的条目时
+追加 `⊘ N` 徽章（宽度不足时不显示）；没有跳过条目时不显示该徽章。系统 MUST
+按上述规则执行。
+
+#### Scenario: 显示跳过数量
+- **WHEN** 队列 3 条中有 2 条标记跳过且无过滤
+- **THEN** 标题显示 `⊘ 2`
+
+#### Scenario: 过滤后只计可见条目
+- **WHEN** 队列过滤后只剩一条未跳过条目
+- **THEN** 标题不显示跳过徽章

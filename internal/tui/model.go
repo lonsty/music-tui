@@ -61,23 +61,24 @@ type groupRef struct {
 type settingsField int
 
 const (
-	settingsFieldMusicDir     settingsField = iota // music library directory input
-	settingsFieldChipOpts                          // p2chip options input
-	settingsFieldLanguage                          // language toggle (no text input)
-	settingsFieldFormat                            // format preference toggle (no text input)
-	settingsFieldIconSet                           // icon set toggle (no text input)
-	settingsFieldTheme                             // UI colour theme toggle (no text input)
-	settingsFieldRightMode                         // right panel mode toggle (player / lyrics)
-	settingsFieldCollapsed                         // collapse right panel toggle (on / off)
-	settingsFieldSort                              // local library sort order cycle
-	settingsFieldOnlineLyrics                      // online lyrics fallback on / off
-	settingsFieldReplayGain                        // ReplayGain mode cycle (off / track / album)
-	settingsFieldResumeMemory                      // per-track resume positions on / off
-	settingsFieldEQ                                // equalizer preset cycle
-	settingsFieldSeekStep                          // seek distance cycle
-	settingsFieldVolumeStep                        // volume step cycle
-	settingsFieldRecentPlays                       // recent plays limit cycle
-	settingsFieldCount                             // sentinel — must be last
+	settingsFieldMusicDir      settingsField = iota // music library directory input
+	settingsFieldChipOpts                           // p2chip options input
+	settingsFieldLanguage                           // language toggle (no text input)
+	settingsFieldFormat                             // format preference toggle (no text input)
+	settingsFieldIconSet                            // icon set toggle (no text input)
+	settingsFieldTheme                              // UI colour theme toggle (no text input)
+	settingsFieldRightMode                          // right panel mode toggle (player / lyrics)
+	settingsFieldCollapsed                          // collapse right panel toggle (on / off)
+	settingsFieldSort                               // local library sort order cycle
+	settingsFieldOnlineLyrics                       // online lyrics fallback on / off
+	settingsFieldReplayGain                         // ReplayGain mode cycle (off / track / album)
+	settingsFieldResumeMemory                       // per-track resume positions on / off
+	settingsFieldEQ                                 // equalizer preset cycle
+	settingsFieldSeekStep                           // seek distance cycle
+	settingsFieldVolumeStep                         // volume step cycle
+	settingsFieldRecentPlays                        // recent plays limit cycle
+	settingsFieldPlaybackSpeed                      // playback speed preset cycle
+	settingsFieldCount                              // sentinel — must be last
 )
 
 // ── Right panel mode ─────────────────────────────────────────────────────────
@@ -144,6 +145,7 @@ const (
 	settingsRowSeekStep
 	settingsRowVolumeStep
 	settingsRowRecentPlays
+	settingsRowPlaybackSpeed
 )
 
 var settingsBodyPlan = []settingsRow{
@@ -185,6 +187,7 @@ var settingsBodyPlan = []settingsRow{
 	settingsRowSeekStep,
 	settingsRowVolumeStep,
 	settingsRowRecentPlays,
+	settingsRowPlaybackSpeed,
 }
 
 // settingsFieldRows returns the body row index of each settings field.
@@ -224,6 +227,8 @@ func settingsFieldRows() [settingsFieldCount]int {
 			rows[settingsFieldVolumeStep] = i
 		case settingsRowRecentPlays:
 			rows[settingsFieldRecentPlays] = i
+		case settingsRowPlaybackSpeed:
+			rows[settingsFieldPlaybackSpeed] = i
 		}
 	}
 	return rows

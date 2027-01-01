@@ -67,6 +67,18 @@ func (a *App) pruneSkipped() {
 	a.skipped = live
 }
 
+// queueSkippedVisibleCount returns how many of the currently displayed queue
+// rows are flagged skipped (visible rows only while a filter is active).
+func (a *App) queueSkippedVisibleCount() int {
+	n := 0
+	for pos := 0; pos < a.queueViewLen(); pos++ {
+		if idx := a.queueIndexOf(pos); idx >= 0 && a.isQueueSkipped(a.ids[idx]) {
+			n++
+		}
+	}
+	return n
+}
+
 // persistQueueSkipped writes the current skipped flags to the settings store
 // when one is attached, so the skip state survives a restart alongside
 // queue_ids.

@@ -452,6 +452,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 	"settings_volume_step_label":   "Volume step",
 	"settings_recent_plays_label":  "Recent plays",
 	"recent_plays_status":          "Recent plays: %s",
+	"settings_speed_label":         "Speed",
 	"volume_step_status":           "Volume step: %s",
 	"seek_step_status":             "Seek step: %s",
 	"eq_flat":                      "Flat",
@@ -563,6 +564,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 	// ── Queue ────────────────────────────────────────────────────────────
 	"queue_title":                              "Play Queue",
 	"queue_total_duration":                     "Total %s",
+	"queue_skip_count":                         "⊘ %d",
 	"queue_empty":                              "Queue is empty",
 	"queue_duplicate":                          "Already in the queue",
 	"queue_cleared":                            "Queue cleared",
@@ -1093,6 +1095,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 		"settings_volume_step_label":   "音量步长",
 		"settings_recent_plays_label":  "最近播放条数",
 		"recent_plays_status":          "最近播放条数：%s",
+		"settings_speed_label":         "倍速",
 		"volume_step_status":           "音量步长：%s",
 		"seek_step_status":             "快退快进：%s",
 		"eq_flat":                      "平坦",
@@ -1195,6 +1198,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 		// ── Queue ────────────────────────────────────────────────────────────
 		"queue_title":                              "播放队列",
 		"queue_total_duration":                     "共 %s",
+		"queue_skip_count":                         "⊘ %d",
 		"queue_empty":                              "队列为空",
 		"queue_duplicate":                          "已在队列中",
 		"queue_cleared":                            "队列已清空",
