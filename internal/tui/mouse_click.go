@@ -29,6 +29,14 @@ const (
 	hitOverlaySettings
 )
 
+// tabBarHit records the terminal row and inclusive column range of one
+// rendered tab-bar segment so left clicks on a tab label switch tabs.
+type tabBarHit struct {
+	tab tabID
+	x0  int
+	x1  int
+}
+
 // lyricsHitRel is the panel-relative geometry of visible lyric lines inside
 // the mini lyrics panel being built.
 type lyricsHitRel struct {
@@ -222,6 +230,9 @@ func (a *App) handleLeftClick(x, y int) tea.Cmd {
 	if cmd := a.handleSeekBarClick(x, y); cmd != nil {
 		return cmd
 	}
+	if cmd, ok := a.handleTabBarClick(x, y); ok {
+		return cmd
+	}
 	if a.activeOvl == overlayNone {
 		if line, ok := a.miniLyricsHitPoint(x, y); ok {
 			return a.handleLyricLineClick(line)
@@ -346,6 +357,45 @@ func settingsSectionForField(f settingsField) settingsRow {
 	default:
 		return settingsRowSectionUI
 	}
+}
+
+// handleTabBarClick switches to the tab whose segment covers (x, y) in the
+// normal view with no overlay open.  Clicking the active tab, blank fill to
+// the right of the tabs, row 0 outside the recorded segments, fullscreen or an
+// overlay returns ok=false and changes nothing.
+func (a *App) handleTabBarClick(x, y int) (tea.Cmd, bool) {
+	if a.activeOvl != overlayNone || a.currentView != viewNormal {
+		return nil, false
+	}
+	if y != topPad {
+		return nil, false
+	}
+	for i := 0; i < a.frameTabHitCount; i++ {
+		h := a.frameTabHits[i]
+		if x < h.x0 || x > h.x1 {
+			continue
+		}
+		if h.tab == a.activeTab {
+			return nil, true
+		}
+		return a.switchToTab(h.tab), true
+	}
+	return nil, false
+}
+
+// switchToTab switches directly to want using the same state transitions as
+// the Tab-key cycle (restoring Local filters, handing the shared search input
+// between tabs, clearing playlist filters on leave and loading playlists).
+func (a *App) switchToTab(want tabID) tea.Cmd {
+	for i := 0; i < int(tabCount); i++ {
+		if a.activeTab == want {
+			return nil
+		}
+		if cmd := a.switchTab(); cmd != nil {
+			return cmd
+		}
+	}
+	return nil
 }
 
 // handleLyricLineClick pins the fullscreen lyric browse cursor to line, or

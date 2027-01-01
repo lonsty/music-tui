@@ -29,6 +29,22 @@ func (a *App) renderTabBar() string {
 	const activeMark = "▌ "   // 1 col block + 1 space = 2 display cols
 	const inactiveMark = "  " // 2 spaces — same width as activeMark
 
+	// Record each tab segment's terminal column range for left-click tab
+	// switching.  Active and inactive segments occupy the same display width.
+	a.frameTabHitCount = 0
+	col := 0
+	for _, t := range tabs {
+		segW := strWidth(activeMark) + strWidth(t.icon) + strWidth(tabBodySep(t.icon)) + strWidth(t.label) + 1
+		if t.id != a.activeTab {
+			segW = strWidth(inactiveMark) + strWidth(t.icon) + strWidth(tabBodySep(t.icon)) + strWidth(t.label) + 1
+		}
+		if a.frameTabHitCount < len(a.frameTabHits) {
+			a.frameTabHits[a.frameTabHitCount] = tabBarHit{tab: t.id, x0: col, x1: col + segW - 1}
+			a.frameTabHitCount++
+		}
+		col += segW
+	}
+
 	profile := lipgloss.ColorProfile().Name()
 	tc := profile == "TrueColor"
 	// Non-TrueColor styled profiles quantise colours through lipgloss; build

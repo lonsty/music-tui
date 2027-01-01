@@ -730,6 +730,7 @@ func (a *App) renderUnclippedWidthSafe() (string, bool) {
 	a.framePlayback = a.snapshotPlayback()
 	a.frameHit = hitRegion{}
 	a.frameSeek = seekBarHit{}
+	a.frameTabHitCount = 0
 	a.frameLyrics = hitRegion{}
 	a.frameWidthSafe = false
 	a.bodyWidthKnown = false

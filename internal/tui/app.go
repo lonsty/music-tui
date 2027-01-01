@@ -81,6 +81,11 @@ type App struct {
 	// of the most recent frame, used for click-to-seek hit testing.
 	frameSeek seekBarHit
 
+	// frameTabHits records the terminal geometry of the rendered tab-bar
+	// segments so left clicks on a tab label switch tabs.
+	frameTabHits [int(tabCount)]tabBarHit
+	// frameTabHitCount is the number of valid entries in frameTabHits.
+	frameTabHitCount int
 	// frameLyrics records the terminal rectangle of visible synced lyric lines
 	// of the mini lyrics panel for the most recent frame.
 	frameLyrics hitRegion
