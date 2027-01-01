@@ -530,6 +530,9 @@ const (
 	// undoQueueDropPlayedOp restores the queue before entries up to the
 	// playing track were dropped.
 	undoQueueDropPlayedOp
+	// undoQueueMissingLastOp restores the queue before missing entries were
+	// moved to the end.
+	undoQueueMissingLastOp
 )
 
 // undoQueueClear is the snapshot restored by queue.undo_clear: the full

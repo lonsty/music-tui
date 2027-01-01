@@ -718,6 +718,8 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.keepQueueCursorVisible()
 		a.statusMsg = fmt.Sprintf(T("queue_pruned"), removed)
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+	case actionQueueMissingLast:
+		return a.moveQueueMissingLast()
 	case actionQueueClear:
 		if len(a.ids) > 0 {
 			realCursor := a.queueIndexOf(a.cursor)
@@ -900,6 +902,58 @@ func (a *App) saveVisiblePlaylist(defaultName string, tracks []library.Track, em
 	return a.cmdSaveTracksPlaylist(defaultName, tracks)
 }
 
+// moveQueueMissingLast stably moves every queued entry whose track is not in
+// the library to the end of the queue, keeping the relative order of present
+// and missing entries.  The move is persisted and undoable via queue.undo_clear
+// within the queue undo window; skip flags stay attached to their entries.
+func (a *App) moveQueueMissingLast() tea.Cmd {
+	if len(a.ids) <= 1 {
+		a.statusMsg = T("queue_missing_last_none")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return nil
+	}
+	present := make([]string, 0, len(a.ids))
+	missing := make([]string, 0, len(a.ids))
+	for _, id := range a.ids {
+		if pos := a.trackPos(id); pos >= 0 && pos < len(a.tracks) {
+			present = append(present, id)
+		} else {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) == 0 {
+		a.statusMsg = T("queue_missing_last_none")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return nil
+	}
+	moved := append(present, missing...)
+	if equalQueueIDs(a.ids, moved) {
+		a.statusMsg = T("queue_missing_last_none")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return nil
+	}
+	cursorID := a.queueIDAt(a.cursor)
+	snap := a.captureQueueUndo(undoQueueMissingLastOp)
+	a.ids = moved
+	a.commitQueueUndo(snap)
+	a.saveSetting(store.KeyQueueIDs, encodeQueueIDs(a.ids))
+	a.refreshQueueFilter()
+	a.cursor = 0
+	if cursorID != "" {
+		for row := 0; row < a.queueViewLen(); row++ {
+			if a.queueIDAt(row) == cursorID {
+				a.cursor = row
+				break
+			}
+		}
+	}
+	a.clampQueueCursor()
+	a.keepQueueCursorVisible()
+	a.statusMsg = fmt.Sprintf(T("queue_missing_last_moved"), len(missing))
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+	return nil
+}
+
 // queueUndoWindow is how long a cleared queue can be restored.
 const queueUndoWindow = 5 * time.Second
 
@@ -921,7 +975,7 @@ func (a *App) undoQueueClear() tea.Cmd {
 	a.undoClear = nil
 	if !expired {
 		switch u.kind {
-		case undoQueueRemoveOp, undoQueueShuffleOp, undoQueueMoveOp, undoQueueSortOp, undoQueueEnqueueOp, undoQueueDedupeOp, undoQueueReverseOp, undoQueuePruneOp, undoQueueSkipOp, undoQueueDropPlayedOp:
+		case undoQueueRemoveOp, undoQueueShuffleOp, undoQueueMoveOp, undoQueueSortOp, undoQueueEnqueueOp, undoQueueDedupeOp, undoQueueReverseOp, undoQueuePruneOp, undoQueueSkipOp, undoQueueDropPlayedOp, undoQueueMissingLastOp:
 			expired = !equalQueueIDs(a.ids, u.expected)
 		default:
 			expired = len(a.ids) != 0
