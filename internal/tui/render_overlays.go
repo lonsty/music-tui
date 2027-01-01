@@ -458,6 +458,9 @@ func (a *App) renderInfoOverlay() string {
 	if t != nil && a.infoStatsTrackID == t.ID && a.infoStatsResumeMs > 0 {
 		statRows = append(statRows, row(T("label_resume_at"), formatDuration(time.Duration(a.infoStatsResumeMs)*time.Millisecond)))
 	}
+	if t != nil && a.infoStatsTrackID == t.ID && a.infoStatsLyricsOffsetMs != 0 {
+		statRows = append(statRows, row(T("label_lyrics_offset"), formatLyricsOffsetMs(a.infoStatsLyricsOffsetMs)))
+	}
 
 	var bodyRows []string
 	bodyRows = append(bodyRows, "")

@@ -672,7 +672,8 @@ func (a *App) cmdLoadTrackStats(trackID string) tea.Cmd {
 		if ms, ok, err := a.st.ResumePosition(trackID); err == nil && ok {
 			resumeMs = ms
 		}
-		return trackStatsLoadedMsg{trackID: trackID, stats: stats, history: history, playlists: playlists, resumeMs: resumeMs}
+		lyricsOffsetMs := loadLyricsOffset(a.st, trackID).Milliseconds()
+		return trackStatsLoadedMsg{trackID: trackID, stats: stats, history: history, playlists: playlists, resumeMs: resumeMs, lyricsOffsetMs: lyricsOffsetMs}
 	}
 }
 

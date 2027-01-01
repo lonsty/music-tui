@@ -400,6 +400,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.infoStatsHistory = msg.history
 			a.infoStatsPlaylists = msg.playlists
 			a.infoStatsResumeMs = msg.resumeMs
+			a.infoStatsLyricsOffsetMs = msg.lyricsOffsetMs
 		}
 		return a, nil
 

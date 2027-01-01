@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **Track-info lyrics offset** — the track-info overlay (`i`) now shows a `Lyrics offset` row (`+0.5s` / `-1.0s`) when the track carries a saved non-zero offset, `--track-info` prints `Lyrics offset: <±秒>s`, and `--track-info-json` adds `lyrics_offset_ms` (0 when unset).
 - **Session summary details** — `--session` now prints `Queue skipped: N` after `Queue: N tracks` and `Theme:` / `Icon set:` after `Local view:` (defaults `mocha` / `nerd`); `--session-json` adds `queue_skipped`, `theme` and `icon_set` fields.
 - **Copy playlist name** — pressing `Ctrl+Y` (`playlist.copy_name`) in the playlist list copies the selected playlist's display name (Favorites for the built-in playlist) to the clipboard via OSC 52 and shows `Copied playlist: <name>`; the existing `y` duplicate-playlist binding is unchanged.
 - **README queue notes** — documented the queue overlay's `l` play-without-removing and `r` drop-played-up-to-current behaviour after the generated key tables.

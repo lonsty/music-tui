@@ -18,6 +18,12 @@ func lyricsOffsetKey(trackID string) string {
 	return store.KeyLyricsOffsetPrefix + trackID
 }
 
+// formatLyricsOffsetMs renders a stored lyrics offset in milliseconds with
+// one decimal and an explicit sign (e.g. "+0.5s", "-1.0s").
+func formatLyricsOffsetMs(ms int64) string {
+	return fmt.Sprintf("%+.1fs", float64(ms)/1000)
+}
+
 // loadLyricsOffset reads the persisted offset for a track.
 func loadLyricsOffset(st *store.Store, trackID string) time.Duration {
 	if st == nil || trackID == "" {

@@ -363,6 +363,9 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 	if ms, ok, err := st.ResumePosition(t.ID); err == nil && ok && ms > 0 {
 		rows = append(rows, [2]string{"Resume at", formatClockMs(ms)})
 	}
+	if offMs := cliLyricsOffsetMs(st, t.ID); offMs != 0 {
+		rows = append(rows, [2]string{"Lyrics offset", fmt.Sprintf("%+.1fs", float64(offMs)/1000)})
+	}
 	rows = append(rows, [2]string{"Playlists", strings.Join(playlists, ", ")})
 	for _, r := range rows {
 		_, _ = fmt.Fprintf(stdout, "%s: %s\n", r[0], r[1])
@@ -396,7 +399,27 @@ type trackInfoJSON struct {
 	FirstPlayedAt     *string  `json:"first_played_at"`
 	RecentPlays       []string `json:"recent_plays"`
 	ResumePositionMs  int64    `json:"resume_position_ms"`
+	LyricsOffsetMs    int64    `json:"lyrics_offset_ms"`
 	Playlists         []string `json:"playlists"`
+}
+
+// cliLyricsOffsetMs reads the saved lyric offset for trackID in milliseconds,
+// clamped to ±30000; missing or unparsable values return 0.
+func cliLyricsOffsetMs(st *store.Store, trackID string) int64 {
+	raw, err := st.GetSetting(store.KeyLyricsOffsetPrefix + trackID)
+	if err != nil || strings.TrimSpace(raw) == "" {
+		return 0
+	}
+	ms, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+	if err != nil {
+		return 0
+	}
+	if ms > 30000 {
+		ms = 30000
+	} else if ms < -30000 {
+		ms = -30000
+	}
+	return ms
 }
 
 // runTrackInfoJSON prints a track's metadata as a single JSON object.
@@ -447,6 +470,7 @@ func runTrackInfoJSON(st *store.Store, path string, stdout, stderr io.Writer) in
 	if ms, ok, err := st.ResumePosition(t.ID); err == nil && ok && ms > 0 {
 		res.ResumePositionMs = ms
 	}
+	res.LyricsOffsetMs = cliLyricsOffsetMs(st, t.ID)
 	data, err := json.MarshalIndent(res, "", "  ")
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "music-tui: track info: %v\n", err)

@@ -4075,3 +4075,13 @@ CLI SHALL 提供 `--lyrics-offset-add <毫秒>` 修饰旗标，与 `--lyrics-off
 #### Scenario: 显示跳过数与主题
 - **WHEN** 队列中 1 条被标记跳过且主题设置为 `latte`
 - **THEN** `--session` 输出 `Queue skipped: 1` 与 `Theme: latte`，JSON 中 `queue_skipped` 为 1 且 `theme` 为 `latte`
+
+### Requirement: CLI 曲目信息歌词偏移字段
+
+`--track-info` SHALL 在已保存非零歌词偏移时输出 `Lyrics offset: <±秒>s`
+行；`--track-info-json` SHALL 始终包含整数 `lyrics_offset_ms`（毫秒，未设置
+为 0）。
+
+#### Scenario: JSON 包含偏移
+- **WHEN** 曲目已保存 -1000 毫秒歌词偏移并运行 `--track-info-json`
+- **THEN** JSON 中 `lyrics_offset_ms` 为 -1000 且文本输出包含 `Lyrics offset: -1.0s`
