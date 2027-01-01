@@ -331,6 +331,40 @@ const (
 	playlistListSortOrderCount
 )
 
+// parsePlaylistListSort converts a stored playlist-list sort value back to
+// its enum; unknown or empty values map to the default (no field).
+func parsePlaylistListSort(s string) playlistListSortOrder {
+	switch s {
+	case "name":
+		return playlistListSortName
+	case "tracks":
+		return playlistListSortTracks
+	case "duration":
+		return playlistListSortDuration
+	case "added":
+		return playlistListSortAdded
+	default:
+		return playlistListSortDefault
+	}
+}
+
+// playlistListSortValue returns the stored settings string for a
+// playlist-list sort field.
+func playlistListSortValue(o playlistListSortOrder) string {
+	switch o {
+	case playlistListSortName:
+		return "name"
+	case playlistListSortTracks:
+		return "tracks"
+	case playlistListSortDuration:
+		return "duration"
+	case playlistListSortAdded:
+		return "added"
+	default:
+		return "default"
+	}
+}
+
 // playlistListSortLabel returns the localized label for a list sort order.
 func playlistListSortLabel(o playlistListSortOrder) string {
 	switch o {

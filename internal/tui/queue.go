@@ -9,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/lonsty/music-tui/internal/library"
+	"github.com/lonsty/music-tui/internal/store"
 )
 
 // findTrackByID returns a copy of the track with the given ID, or nil.
@@ -767,7 +768,9 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			next = library.NextSortOrder(a.queueSortOrder)
 			a.queueSortOrder = next
 			a.queueSortDesc = false
+			a.saveSetting(store.KeyQueueSortOrder, library.SortOrderKey(next))
 		}
+		a.saveSetting(store.KeyQueueSortDesc, sortDescValue(a.queueSortDesc))
 		// Sort only the entries that still exist in the library; missing
 		// entries keep their original queue positions.
 		present := make([]library.Track, 0, len(a.ids))

@@ -7,6 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/lonsty/music-tui/internal/library"
+	"github.com/lonsty/music-tui/internal/store"
 )
 
 // playlistTrackCtx returns the TrackListContext for the Playlist tab's track
@@ -424,7 +425,9 @@ func (a *App) playlistTrackCtx() TrackListContext {
 					next = library.NextSortOrder(a.plSortOrder)
 					a.plSortOrder = next
 					a.plSortDesc = false
+					a.saveSetting(store.KeyPlaylistSortOrder, library.SortOrderKey(next))
 				}
+				a.saveSetting(store.KeyPlaylistSortDesc, sortDescValue(a.plSortDesc))
 				order := playlistIDSequence(a.plTracks)
 				if a.plFiltered != nil {
 					a.clearPlaylistSearch(false)

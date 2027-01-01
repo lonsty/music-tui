@@ -181,6 +181,14 @@ func (a *App) toggleSortDescCmd() tea.Cmd {
 	return nil
 }
 
+// sortDescValue maps a sort direction to its persisted settings value.
+func sortDescValue(desc bool) string {
+	if desc {
+		return store.ValSortDescYes
+	}
+	return store.ValSortDescNo
+}
+
 // clampGroupCursor keeps groupCursor inside the active group list.
 func (a *App) clampGroupCursor() {
 	n := a.activeGroupCount()

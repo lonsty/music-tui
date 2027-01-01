@@ -385,6 +385,8 @@ func (a *App) sortPlaylistList() tea.Cmd {
 	}
 	a.plListSort = next
 	a.plListSortDesc = false
+	a.saveSetting(store.KeyPlaylistListSort, playlistListSortValue(next))
+	a.saveSetting(store.KeyPlaylistListSortDesc, sortDescValue(false))
 	return a.applyPlaylistListSort()
 }
 
@@ -396,6 +398,8 @@ func (a *App) togglePlaylistListSortDesc() tea.Cmd {
 		a.plListSortDesc = false
 	}
 	a.plListSortDesc = !a.plListSortDesc
+	a.saveSetting(store.KeyPlaylistListSort, playlistListSortValue(a.plListSort))
+	a.saveSetting(store.KeyPlaylistListSortDesc, sortDescValue(a.plListSortDesc))
 	return a.applyPlaylistListSort()
 }
 

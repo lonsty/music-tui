@@ -90,6 +90,22 @@ const (
 	// KeySearchHistory stores committed search queries as a JSON array of
 	// strings, newest first (see DecodeSearchHistory / EncodeSearchHistory).
 	KeySearchHistory = "search_history"
+	// KeyPlaylistSortOrder stores the playlist track-level sort field
+	// (library.SortOrderKey values).
+	KeyPlaylistSortOrder = "playlist_sort_order"
+	// KeyPlaylistSortDesc stores whether the playlist track-level sort runs
+	// in reverse ("1" yes / "0" no).
+	KeyPlaylistSortDesc = "playlist_sort_desc"
+	// KeyQueueSortOrder stores the queue overlay sort field.
+	KeyQueueSortOrder = "queue_sort_order"
+	// KeyQueueSortDesc stores whether the queue overlay sort runs in reverse.
+	KeyQueueSortDesc = "queue_sort_desc"
+	// KeyPlaylistListSort stores the playlist-list sort field
+	// (default, name, tracks, duration, added).
+	KeyPlaylistListSort = "playlist_list_sort"
+	// KeyPlaylistListSortDesc stores whether the playlist-list sort runs in
+	// reverse.
+	KeyPlaylistListSortDesc = "playlist_list_sort_desc"
 	// KeySortDesc stores whether the Local library sort order runs in reverse
 	// ("1" on, anything else off; missing means off).
 	KeySortDesc = "sort_desc"

@@ -125,6 +125,10 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 			trackCursor:       prefs.trackCursor,
 			nameInput:         ni,
 			restorePlaylistID: prefs.playlistID,
+			plSortOrder:       prefs.plSortOrder,
+			plSortDesc:        prefs.plSortDesc,
+			plListSort:        prefs.plListSort,
+			plListSortDesc:    prefs.plListSortDesc,
 		},
 		OverlayState: OverlayState{
 			addInput: ai,
@@ -133,6 +137,10 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 			volume:   vol,
 			playMode: mode,
 			retroIdx: rIdx,
+		},
+		QueueState: QueueState{
+			queueSortOrder: prefs.queueSortOrder,
+			queueSortDesc:  prefs.queueSortDesc,
 		},
 		LibraryState: LibraryState{
 			formatPref:    prefs.formatPref,
@@ -219,6 +227,13 @@ type restoredPrefs struct {
 	favoritesOnly  bool
 	localView      libraryView
 	searchHistory  []string
+	// Per-view sort preferences restored at startup.
+	plSortOrder    library.SortOrder
+	plSortDesc     bool
+	queueSortOrder library.SortOrder
+	queueSortDesc  bool
+	plListSort     playlistListSortOrder
+	plListSortDesc bool
 }
 
 // applyGlobalPrefs restores process-global preferences (UI language and icon
@@ -262,7 +277,9 @@ func restorePreferences(st *store.Store) restoredPrefs {
 	return restorePreferencesMap(loadSettingMap(st, store.KeyFormatPreference,
 		store.KeySortOrder, store.KeyRightCollapsed, store.KeyLocalCursor, store.KeyRightPanelMode,
 		store.KeyLastActiveTab, store.KeyPlaylistDepth, store.KeyPlaylistCursor,
-		store.KeyPlaylistTrackCursor, store.KeyPlaylistID, store.KeySearchHistory, store.KeyFavoritesOnly, store.KeySortDesc, store.KeyLocalView))
+		store.KeyPlaylistTrackCursor, store.KeyPlaylistID, store.KeySearchHistory, store.KeyFavoritesOnly, store.KeySortDesc, store.KeyLocalView,
+		store.KeyPlaylistSortOrder, store.KeyPlaylistSortDesc, store.KeyQueueSortOrder, store.KeyQueueSortDesc,
+		store.KeyPlaylistListSort, store.KeyPlaylistListSortDesc))
 }
 
 // loadSettingMap reads the given keys in one batched query (nil store yields
@@ -304,6 +321,18 @@ func restorePreferencesMap(settings map[string]string) restoredPrefs {
 	prefs.favoritesOnly = settings[store.KeyFavoritesOnly] == store.ValFavoritesOnlyYes
 	prefs.sortDesc = settings[store.KeySortDesc] == store.ValSortDescYes
 	prefs.localView = parseLocalView(settings[store.KeyLocalView])
+	if raw := settings[store.KeyPlaylistSortOrder]; raw != "" {
+		prefs.plSortOrder = library.ParseSortOrder(raw)
+	}
+	prefs.plSortDesc = settings[store.KeyPlaylistSortDesc] == store.ValSortDescYes
+	if raw := settings[store.KeyQueueSortOrder]; raw != "" {
+		prefs.queueSortOrder = library.ParseSortOrder(raw)
+	}
+	prefs.queueSortDesc = settings[store.KeyQueueSortDesc] == store.ValSortDescYes
+	if raw := settings[store.KeyPlaylistListSort]; raw != "" {
+		prefs.plListSort = parsePlaylistListSort(raw)
+	}
+	prefs.plListSortDesc = settings[store.KeyPlaylistListSortDesc] == store.ValSortDescYes
 
 	// Restore last active tab. Default to tabLocal on first run.
 	if v := settings[store.KeyLastActiveTab]; v != "" {
