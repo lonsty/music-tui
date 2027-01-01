@@ -253,6 +253,9 @@ func (a *App) renderSharedTrackList(ctx TrackListContext, innerW, innerH int) st
 	}
 
 	start, end := visibleWindow(cursor, total, maxRows)
+	if ctx.HitKind != hitNone {
+		a.setHitRegion(ctx.HitKind, borderW/2, innerW, topPad+tabBarH+borderH/2+headerLines, start, end-start, total)
+	}
 
 	// Column widths are identical for every row; compute them once.
 	const leftFixW = 2

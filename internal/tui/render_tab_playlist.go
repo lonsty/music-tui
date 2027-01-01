@@ -188,6 +188,7 @@ func (a *App) renderPlaylistListLevel(innerW, innerH int) string {
 		midAvail, rightColW := playlistListCols(innerW, leftFixW, a.plListMaxColW)
 
 		start, end := visibleWindow(a.listCursor, a.playlistListViewLen(), maxRows)
+		a.setHitRegion(hitPlaylistList, borderW/2, innerW, topPad+tabBarH+borderH/2+headerLines+inputLines, start, end-start, a.playlistListViewLen())
 		sb.Grow(innerW*(end-start+2) + 256)
 		useFg := profile == "TrueColor"
 		plain := profile == "Ascii"
@@ -417,6 +418,7 @@ func (a *App) renderAddTrackResults(sb *strings.Builder, innerW, maxRows int) {
 	}
 
 	start, end := visibleWindow(a.addCursor, len(results), maxRows)
+	a.setHitRegion(hitAddTracks, borderW/2, innerW, topPad+tabBarH+borderH/2+5, start, end-start, len(results))
 	if end > start {
 		sb.Grow((end - start) * (innerW + 64))
 	}

@@ -178,6 +178,7 @@ func (a *App) renderGroupList(innerW, innerH int) string {
 	}
 
 	start, end := visibleWindow(a.groupCursor, len(groups), maxRows)
+	a.setHitRegion(hitLocalGroups, borderW/2, innerW, topPad+tabBarH+borderH/2+headerLines, start, end-start, len(groups))
 	visible := end - start
 	if visible < 0 {
 		visible = 0

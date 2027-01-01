@@ -25,6 +25,7 @@ func (a *App) localTrackListCtx() TrackListContext {
 			return a.tracks[a.filteredIdxs[pos]]
 		},
 		CursorPos: &a.cursorPos,
+		HitKind:   hitLocalTracks,
 		PlayingPos: func(id string) int {
 			return a.filteredPos(id)
 		},

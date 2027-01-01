@@ -728,6 +728,7 @@ func (a *App) clipToTerminalHeight(s string) string {
 // can be skipped).
 func (a *App) renderUnclippedWidthSafe() (string, bool) {
 	a.framePlayback = a.snapshotPlayback()
+	a.frameHit = hitRegion{}
 	a.frameWidthSafe = false
 	a.bodyWidthKnown = false
 	a.frameLeftPanel = panelBlock{}

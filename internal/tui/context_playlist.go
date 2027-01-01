@@ -25,6 +25,7 @@ func (a *App) playlistTrackCtx() TrackListContext {
 		},
 		TrackAt:    a.playlistTrackAt,
 		CursorPos:  &a.trackCursor,
+		HitKind:    hitPlaylistTracks,
 		PlayingPos: a.playlistPlayingPos,
 		PageSize:   a.trackPageSize,
 

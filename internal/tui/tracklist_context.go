@@ -25,6 +25,10 @@ type TrackListContext struct {
 	// CursorPos is a pointer to the cursor index within the displayed list.
 	CursorPos *int
 
+	// HitKind identifies the surface for mouse hit testing (local tracks or
+	// playlist tracks).
+	HitKind hitKind
+
 	// PlayingPos returns the position of the track with the given ID inside
 	// the displayed list, or -1 if the track is not present.
 	// Used to show "N/total" in the header and to highlight the playing row.

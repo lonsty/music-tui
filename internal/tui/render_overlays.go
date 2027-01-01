@@ -1059,6 +1059,18 @@ func (a *App) renderScrollableOverlayLazy(titleRows []string, total int, rowAt f
 	// fits inside a.W, centring is padding each box line with left/right
 	// spaces and surrounding it with blank lines — write that directly.
 	if boxW > 0 && boxW <= a.W {
+		// Record the visible data-row rectangle for left-click hit testing
+		// using the same centred-box geometry centerBoxDirect applies.
+		if kind := a.overlayHitKind(); kind != hitNone {
+			boxRows := nRows + 4 // border(2) + vertical padding(2)
+			gap := (a.H - topPad) - boxRows
+			top := topPad
+			if gap > 0 {
+				top += gap / 2
+			}
+			left := (a.W - boxW) / 2
+			a.setHitRegion(kind, left+3, left+boxW-4, top+2+len(titleRows), offset, end-offset, total)
+		}
 		// centerBoxDirect pads every line to exactly a.W columns, so the
 		// caller can skip the terminal-width clip pass.
 		a.frameWidthSafe = true

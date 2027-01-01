@@ -73,6 +73,10 @@ type App struct {
 	// of one per call site.
 	framePlayback playbackFrame
 
+	// frameHit records the rectangle of visible data rows of the focused
+	// surface for the most recent frame, used for left-click hit testing.
+	frameHit hitRegion
+
 	// frameWidthSafe is set by render helpers when every produced line is
 	// known to have display width ≤ a.W (e.g. centreBoxDirect output), letting
 	// render skip the terminal-width clip pass for that frame.

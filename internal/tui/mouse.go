@@ -7,24 +7,6 @@ import (
 // wheelScrollLines is how many navigation steps one mouse-wheel notch moves.
 const wheelScrollLines = 3
 
-// handleMouse translates mouse wheel events into repeated navigation steps in
-// the active scope; other mouse buttons and motion are ignored.
-func (a *App) handleMouse(msg tea.MouseMsg) tea.Cmd {
-	var delta int
-	switch msg.Button {
-	case tea.MouseButtonWheelDown:
-		delta = wheelScrollLines
-	case tea.MouseButtonWheelUp:
-		delta = -wheelScrollLines
-	default:
-		return nil
-	}
-	if delta > 0 {
-		return a.mouseScroll("j", delta)
-	}
-	return a.mouseScroll("k", -delta)
-}
-
 // mouseScroll dispatches the navigation key rune (j or k) steps times through
 // the normal key pipeline so every scope keeps its own clamping and cursor
 // rules.  A command returned by an intermediate step (e.g. a settings cycle)
