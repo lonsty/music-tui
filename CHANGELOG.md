@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **Persistent speed chip** — while the playback speed differs from 1.0x the status bar shows a persistent ` 1.5x ` chip after the sleep-timer chip in both the TrueColor and quantized/ASCII renderers; it disappears at 1.0x and is dropped after the offset and sleep chips on very narrow terminals.
 - **CLI queue skip flags** — repeatable `--queue-skip <path>` and `--queue-unskip <path>` flags mark or clear the skipped flag of queued library tracks in the persisted `queue_skipped` setting (unknown or non-queued paths are ignored; both flags may be combined and clearing wins for a path in both; prints `Skipped N queued tracks` / `Unskipped N queued tracks`; supports `--dry-run`).
 - **Mouse wheel scrolling** — the TUI now enables mouse cell-motion reporting and maps wheel down/up in the active scope to three `j`/`k` navigation steps (track lists, group views, playlist list and tracks, queue/recent/top-played/duplicates/listening-stats/help/info/settings/add-to-playlist overlays and fullscreen lyrics browsing); other mouse buttons and motion are ignored.
 - **Configurable recent-plays limit** — the `recent_plays_limit` setting (default 5, range 1–20, set via `--set-setting recent_plays_limit=N`) now controls how many recent plays the track-info overlay (`i`), `--track-info` and `--track-info-json` load; missing, non-numeric or out-of-range values fall back to 5 or clamp to the bounds.

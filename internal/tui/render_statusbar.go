@@ -183,6 +183,14 @@ func (a *App) renderStatusBar() string {
 		sleepW = 2 + strWidth(sleepText)
 	}
 
+	// Persistent playback-speed chip after the sleep chip (hidden at 1.0x).
+	var speedText string
+	speedW := 0
+	if sp := speedChipText(); sp != "" {
+		speedText = sp
+		speedW = 2 + strWidth(speedText)
+	}
+
 	// Hints are generated once; pinned chips define the width that must be
 	// reserved for the status message.
 	hints := a.shortHints(a.currentHintScope())
@@ -196,7 +204,7 @@ func (a *App) renderStatusBar() string {
 	// Dynamic statusMsg width: truncate so the pinned chips always fit.
 	var msgText string
 	msgW := 0
-	fixedW := 1 + stateW + retroW + chipW + queueW + offsetW + sleepW
+	fixedW := 1 + stateW + retroW + chipW + queueW + offsetW + sleepW + speedW
 	if a.statusMsg != "" {
 		msgText = a.statusMsg
 		maxMsgW := a.W - fixedW - 1 - pinnedW - 2
@@ -235,13 +243,19 @@ func (a *App) renderStatusBar() string {
 	if offsetText != "" && fixedW+2 > a.W {
 		offsetText = ""
 		offsetW = 0
-		fixedW = 1 + stateW + retroW + chipW + queueW + offsetW + sleepW
+		fixedW = 1 + stateW + retroW + chipW + queueW + offsetW + sleepW + speedW
 		recomputeMsg(fixedW)
 	}
 	if sleepText != "" && fixedW+2 > a.W {
 		sleepText = ""
 		sleepW = 0
-		fixedW = 1 + stateW + retroW + chipW + queueW + offsetW + sleepW
+		fixedW = 1 + stateW + retroW + chipW + queueW + offsetW + sleepW + speedW
+		recomputeMsg(fixedW)
+	}
+	if speedText != "" && fixedW+2 > a.W {
+		speedText = ""
+		speedW = 0
+		fixedW = 1 + stateW + retroW + chipW + queueW + offsetW + sleepW + speedW
 		recomputeMsg(fixedW)
 	}
 
@@ -318,6 +332,15 @@ func (a *App) renderStatusBar() string {
 			sb.WriteString(sleepText)
 		}
 	}
+	if speedText != "" {
+		if tc {
+			sb.WriteString("  ")
+			writeChip(&sb, blue, surface0, true, speedText)
+		} else {
+			sb.WriteString("  ")
+			sb.WriteString(speedText)
+		}
+	}
 	if msgText != "" {
 		if tc {
 			sb.WriteString(" ")
@@ -385,15 +408,22 @@ func (a *App) renderStatusBarQuantized(displayState audio.State) string {
 	if sleep := a.sleepTimerChip(time.Now()); sleep != "" {
 		sleepChip = "  " + ansiStyled(sleep, blue, surface0, true)
 	}
+	var speedChip string
+	if sp := speedChipText(); sp != "" {
+		speedChip = "  " + ansiStyled(sp, blue, surface0, true)
+	}
 	fixedChipsW := func() int {
 		return 1 + strWidth(stateChipStr) + strWidth(retroChip) + strWidth(chipChip) +
-			strWidth(queueChip) + strWidth(offsetChip) + strWidth(sleepChip)
+			strWidth(queueChip) + strWidth(offsetChip) + strWidth(sleepChip) + strWidth(speedChip)
 	}
 	if offsetChip != "" && fixedChipsW()+2 > a.W {
 		offsetChip = ""
 	}
 	if sleepChip != "" && fixedChipsW()+2 > a.W {
 		sleepChip = ""
+	}
+	if speedChip != "" && fixedChipsW()+2 > a.W {
+		speedChip = ""
 	}
 
 	hints := a.shortHints(a.currentHintScope())
@@ -407,7 +437,7 @@ func (a *App) renderStatusBarQuantized(displayState audio.State) string {
 	var msgChip string
 	if a.statusMsg != "" {
 		msgText := a.statusMsg
-		basePrefix := " " + stateChipStr + retroChip + chipChip + queueChip + offsetChip + sleepChip + " "
+		basePrefix := " " + stateChipStr + retroChip + chipChip + queueChip + offsetChip + sleepChip + speedChip + " "
 		maxMsgW := a.W - strWidth(basePrefix) - pinnedW - 2
 		if maxMsgW >= 4 {
 			if strWidth(msgText) > maxMsgW {
@@ -416,7 +446,7 @@ func (a *App) renderStatusBarQuantized(displayState audio.State) string {
 			msgChip = " " + ansiStyled(" "+msgText+" ", blue, surface0, true)
 		}
 	}
-	prefix := " " + stateChipStr + retroChip + chipChip + queueChip + offsetChip + sleepChip + msgChip + "  "
+	prefix := " " + stateChipStr + retroChip + chipChip + queueChip + offsetChip + sleepChip + speedChip + msgChip + "  "
 	prefixW := strWidth(prefix)
 
 	available := a.W - prefixW

@@ -46,6 +46,16 @@ func parsePlaybackSpeed(s string) float64 {
 
 func speedKeyText(v float64) string { return fmt.Sprintf("%.2f", v) }
 
+// speedChipText returns the persistent status-bar badge text (" 1.5x ") when
+// the active speed differs from 1.0x, or "" at normal speed.
+func speedChipText() string {
+	v := ActiveSpeed()
+	if v == 1 {
+		return ""
+	}
+	return fmt.Sprintf(" %.1fx ", v)
+}
+
 // applyActiveSpeed pushes the process-wide speed to the player.
 func applyActiveSpeed(player *audio.Player) {
 	if player == nil {
