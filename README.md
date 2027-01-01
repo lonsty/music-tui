@@ -828,6 +828,8 @@ pkill xbindkeys; xbindkeys
 | `--queue-remove-search <查询>…` | 按共享搜索语义（字段前缀、引号短语、`-` 排除词项）匹配曲库曲目并从持久化队列移除命中条目（可重复，多条取并集；可与 `--queue-remove`、`--queue-remove-playlist` 组合为同一次移除；支持 `--dry-run`；空查询退出 2） |
 | `--queue-remove <路径>` | 从队列移除指定路径（可重复；支持 `--dry-run`） |
 | `--queue-prune` | 移除队列中已不在曲库的条目（支持 `--dry-run`） |
+| `--queue-skip <路径>` | 把仍在持久化队列中的对应曲库曲目标记为跳过（写入 `queue_skipped`；可重复；未知或未入队路径忽略；打印 `Skipped N queued tracks`；支持 `--dry-run` 打印 `Would skip ...`） |
+| `--queue-unskip <路径>` | 清除队列曲目的跳过标记（可重复；可与 `--queue-skip` 同用，同一路径以取消为准；打印 `Unskipped N queued tracks`；支持 `--dry-run`） |
 | `--queue-missing-last` | 把持久化队列中已不在曲库的缺失条目移到末尾（保持两组内部相对顺序；打印 `Moved N missing entries to the end of the queue`；支持 `--dry-run` 仅打印 `Would move ...` 预览） |
 | `--queue-move <路径> --to-index <下标>` | 移动队列曲目到 0 起始下标（越界自动收敛；支持 `--dry-run`） |
 | `--queue-insert <路径>… --to-index <下标>` | 把曲库中对应曲目按参数顺序插入持久化队列的 0 起始下标（越界夹紧到 `[0, 队列长度]`；已在队列中的曲目跳过；保留已失效条目；打印 `Inserted N tracks into the queue at position <n+1>`；支持 `--dry-run` 仅打印预览） |

@@ -665,6 +665,11 @@ func main() {
 		_ = st.Close()
 		os.Exit(code)
 	}
+	if len(cli.queueSkip) > 0 || len(cli.queueUnskip) > 0 {
+		code := runQueueSkip(st, cli.queueSkip, cli.queueUnskip, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
 	if len(cli.queueRemove) > 0 || len(cli.queueRemovePlaylist) > 0 || len(cli.queueRemoveSearch) > 0 {
 		code := runQueueRemoveMixed(st, cli.queueRemovePlaylist, cli.queueRemove, cli.queueRemoveSearch, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()

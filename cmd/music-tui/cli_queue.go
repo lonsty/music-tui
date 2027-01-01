@@ -1148,3 +1148,97 @@ func runQueueJSON(st *store.Store, query, sortBy string, limit int, stdout, stde
 
 // runListPlaylists prints one tab-separated "name<TAB>track count" line per
 // playlist in display order (Favorites first) and returns the exit code.
+
+// runQueueSkip marks (skipPaths) and clears (unskipPaths) skipped flags for
+// queued library tracks, persisting the queue_skipped setting in queue order.
+// Unknown paths and paths not currently in the queue are ignored.  Both lists
+// may be combined; clearing wins for a path listed in both.  With dryRun the
+// counts are printed without writing.
+func runQueueSkip(st *store.Store, skipPaths, unskipPaths []string, dryRun bool, stdout, stderr io.Writer) int {
+	tracks, err := st.AllTracks()
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: load library: %v\n", err)
+		return 1
+	}
+	byPath := make(map[string]string, len(tracks))
+	for i := range tracks {
+		byPath[filepath.Clean(tracks[i].Path)] = tracks[i].ID
+	}
+	rawQueue, _ := st.GetSetting(store.KeyQueueIDs)
+	ids := parseQueueIDs(rawQueue)
+	inQueue := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		inQueue[id] = true
+	}
+	rawSkipped, _ := st.GetSetting(store.KeyQueueSkipped)
+	skipped := make(map[string]bool)
+	for _, id := range parseQueueIDs(rawSkipped) {
+		if inQueue[id] {
+			skipped[id] = true
+		}
+	}
+	skippedCount := 0
+	unskippedCount := 0
+	for _, p := range skipPaths {
+		id, ok := byPath[filepath.Clean(strings.TrimSpace(p))]
+		if !ok || !inQueue[id] || skipped[id] {
+			continue
+		}
+		skipped[id] = true
+		skippedCount++
+	}
+	for _, p := range unskipPaths {
+		id, ok := byPath[filepath.Clean(strings.TrimSpace(p))]
+		if !ok || !inQueue[id] {
+			continue
+		}
+		if skipped[id] {
+			delete(skipped, id)
+			unskippedCount++
+		}
+	}
+	if dryRun {
+		if len(skipPaths) > 0 {
+			_, _ = fmt.Fprintf(stdout, "Would skip %d queued tracks\n", skippedCount)
+		}
+		if len(unskipPaths) > 0 {
+			_, _ = fmt.Fprintf(stdout, "Would unskip %d queued tracks\n", unskippedCount)
+		}
+		return 0
+	}
+	if err := st.SetSetting(store.KeyQueueSkipped, encodeQueueSkippedIDs(ids, skipped)); err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: queue skip: %v\n", err)
+		return 1
+	}
+	if len(skipPaths) > 0 {
+		_, _ = fmt.Fprintf(stdout, "Skipped %d queued tracks\n", skippedCount)
+	}
+	if len(unskipPaths) > 0 {
+		_, _ = fmt.Fprintf(stdout, "Unskipped %d queued tracks\n", unskippedCount)
+	}
+	return 0
+}
+
+// encodeQueueSkippedIDs serialises the skipped IDs of ids in queue order as a
+// JSON array ("" when none are flagged, matching the TUI encoder).
+func encodeQueueSkippedIDs(ids []string, skipped map[string]bool) string {
+	if len(skipped) == 0 || len(ids) == 0 {
+		return ""
+	}
+	out := make([]string, 0, len(skipped))
+	seen := make(map[string]bool, len(skipped))
+	for _, id := range ids {
+		if skipped[id] && !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	b, err := json.Marshal(out)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
