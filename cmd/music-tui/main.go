@@ -835,6 +835,21 @@ func main() {
 		_ = st.Close()
 		os.Exit(code)
 	}
+	if cli.listResumePositions {
+		code := runListResumePositions(st, cli.exportQuery, cli.sortBy, cli.historyLimit, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
+	if cli.listResumePositionsJSON {
+		code := runListResumePositionsJSON(st, cli.exportQuery, cli.sortBy, cli.historyLimit, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
+	if cli.clearResumePositions {
+		code := runClearResumePositions(st, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
 	if cli.history {
 		code := runHistory(st, cli.exportOut, cli.exportQuery, cli.historySortField, cli.historyLimit, cli.historyDays, cli.absoluteExport, cli.csvExport, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()

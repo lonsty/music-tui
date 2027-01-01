@@ -759,6 +759,14 @@ func (a *App) renderSettingsOverlay() string {
 	rgLabel := fieldLabel(T("settings_replay_gain_label"), rgPad, rgActive)
 	rgLine := buildFieldLine(rgLabel, fieldValue(replayGainModeDisplayLabel(ActiveReplayGainMode()), rgActive), rgActive)
 
+	rmActive := a.settingsActive == settingsFieldResumeMemory
+	rmPad := labelColW - 2 - strWidth(T("settings_resume_memory_label"))
+	if rmPad < 0 {
+		rmPad = 0
+	}
+	rmLabel := fieldLabel(T("settings_resume_memory_label"), rmPad, rmActive)
+	rmLine := buildFieldLine(rmLabel, fieldValue(resumeMemoryDisplayLabel(ActiveResumeMemory()), rmActive), rmActive)
+
 	// ── Footer ────────────────────────────────────────────────────────────
 	footerScope := scopeOverlaySettingsBrowse
 	if a.settingsEditing {
@@ -810,6 +818,8 @@ func (a *App) renderSettingsOverlay() string {
 			return onlineLine
 		case settingsRowReplayGain:
 			return rgLine
+		case settingsRowResumeMemory:
+			return rmLine
 		default:
 			return ""
 		}

@@ -33,11 +33,12 @@ A terminal music player built with Go and Bubble Tea. Plays local MP3, FLAC, WAV
 | 复制路径 | 在曲目列表、歌单曲目、分组视图与队列 / 最近播放 / 最常播放 / 重复曲目 / 收听统计浮层按 `y` 把当前选中曲目的文件路径以 OSC 52 序列写入终端剪贴板（无需 xclip/wl-copy 等外部工具，SSH 内同样可用；列表无选中项时回退到正在播放曲目），状态栏提示 `Copied path: <路径>`（2 秒后清除），无可复制曲目时提示 `No track to copy`；歌单列表的 `y` 仍为复制歌单 |
 | 搜索过滤 | `/` 键实时搜索（搜索框内 `Ctrl+G` / `Ctrl+O` 跳到结果首行 / 末行，歌单添加曲目面板同理；`Ctrl+P` / `Ctrl+N` 在本次会话已提交的搜索查询历史中回退 / 前进，`Ctrl+X` 删除当前回填的历史条目并前移游标，前进越过最新一条恢复草稿，历史去重并保留最近 50 条），曲目列表与歌单曲目列表支持 `A` 把当前显示的全部曲目（过滤 / 排序后）整批加入队尾（跳过已在队列的曲目，5 秒内 `u` 撤销）、`w` 导出当前显示曲目为 M3U；支持 `s:` 艺术家 `a:` 专辑 `t:` 标题 `f:` 格式 `g:` 流派 `y:` 年份 `p:` 路径 `n:` 曲目编号 `c:` 备注 `r:` 评分 `d:` 时长 前缀（`r:N` 精确匹配 N 星，`r:>=N` / `r:>N` / `r:<=N` / `r:<N` 区间比较，0–5 截断，`-r:...` 排除；`d:N` 秒、`d:m:ss`、`d:h:mm:ss` 与 `d:>=` / `d:>` / `d:<=` / `d:<` 比较，未知时长按 0，格式非法不匹配，`-d:...` 排除）；曲目列表按 `S` 随机播放当前显示列表；空格分隔多个词项按 AND 匹配，双引号保留短语（如 `a:"kind of blue"`），前缀 `-` 排除词项（如 `-live`、`-f:mp3`、`-a:"kind of blue"`，单独的 `-` 与引号内的 `-` 按字面处理，歌单列表/设置列表名称过滤同样支持）；本地曲库、歌单、队列浮层、最近播放浮层与最常播放浮层使用同一套搜索语义 |
 | 歌单与收藏 | 「添加到歌单」浮层支持 `/` 实时过滤（统一搜索语义，`Enter` 确认显示歌单，`Esc` 先清过滤再关闭，无匹配显示查询词空态）；歌单列表右侧显示曲目数与总时长（`N tracks · mm:ss`）；曲目列表行首在心形列标记已收藏曲目（收藏集合加载后显示，`L` 切换即时更新）；新建（提交后光标定位到新歌单；重名自动追加 ` (2)` 后缀，保留名 `favorites` 与空白名称被拒绝）/重命名/删除/复制歌单、`w` 导出 / `W` 批量导出过滤结果 / `b` 导入 M3U（如 `--export-playlist` / `--import-playlist` / `--list-playlists` / `--search` / `--stats` 等一次性命令行选项见[命令行](#命令行--command-line)）、`P` 从头播放整单、`I`/`H` 整单追加到队尾 / 下一首播放、`J`/`K` 调整歌单顺序、`V` 反转歌单列表、`o` 按字段排序歌单列表、`O` 反转当前排序方向、`S` 随机重排、`o` 按字段排序、`D` 去重（写回歌单）、`C` 清空当前歌单全部曲目（状态栏提示清空数量，5 秒内 `u` 撤销按原顺序恢复，空歌单按 `C` 无操作）、`X` 移除光标之后的全部曲目（保留光标曲目，5 秒内 `u` 撤销恢复原顺序）、移除与删除撤销（`u`，5 秒内）、歌单列表层 `L` 整单切换收藏（任一曲目已收藏则取消歌单内全部已收藏曲目，否则全部加入并提示变化数量）、缺失行提示（曲目数后显示 ` · N missing`）与 `X` 清理当前歌单缺失行、内置收藏歌单 |
-| 设置面板 | `,` 键配置音乐目录、p2chip 参数、语言、格式偏好、图标集、主题（Mocha / Macchiato / Frappé / Latte，选中即切换并持久化）、右面板模式与折叠状态、曲库排序、在线歌词开关与 ReplayGain 模式（关 / 曲目 / 专辑，选中即生效并持久化），`Ctrl+R` 触发增量扫描 |
+| 设置面板 | `,` 键配置音乐目录、p2chip 参数、语言、格式偏好、图标集、主题（Mocha / Macchiato / Frappé / Latte，选中即切换并持久化）、右面板模式与折叠状态、曲库排序、在线歌词开关、ReplayGain 模式（关 / 曲目 / 专辑，选中即生效并持久化）与续播记忆开关（默认开，`resume_memory`），`Ctrl+R` 触发增量扫描 |
 | 多播放模式 | 顺序 / 循环 / 单曲 / 随机 / 加权随机（按 `1 + 累计播放次数 + 3 × 收藏 + 2 × 评分` 权重从可见列表抽取下一首并排除刚播放曲目，切换时异步加载累计播放次数，评分变更下次抽取即生效） |
 | 睡眠定时 | `t` 在 15 / 30 / 60 分钟与关闭之间循环，`T` 取消；状态栏显示剩余分钟倒计时，到期自动暂停并保留播放位置 |
 | ReplayGain | 扫描时读取 FLAC/OGG Vorbis Comment 与 MP3 ID3v2 TXXX 的 `REPLAYGAIN_TRACK_GAIN` / `REPLAYGAIN_ALBUM_GAIN` 标签（`+3.2 dB`、`-6.5dB` 等格式，缺失或非法为 0，重扫更新），存入曲库；设置面板 `ReplayGain` 字段在关 / 曲目 / 专辑间循环（设置键 `replay_gain_mode`，启动恢复、退出保存），播放（含切歌、恢复会话与芯片模式淡入淡出）时按所选模式把增益叠加到音量输出上（截断 ±15 dB，音量百分比与静音显示不变）；`--track-info` 与 `--track-info-json` 输出增益字段 |
 | 从头重播 | 列表视图、歌单曲目与全屏播放器按 `z` 把正在播放曲目跳回开头并继续播放（暂停中恢复播放），状态栏提示 `已从头重播` |
+| 续播位置记忆 | 播放、暂停、停止、退出与切歌时记录当前曲目位置（每 5 秒至多一次常规写入；`z` 重播清除该曲目位置），再次播放该曲目时从保存位置继续（位置 ≥5 秒且距曲尾 >5 秒，否则从头播放；播放到距曲尾 3 秒或 97% 以上清除保存位置）；设置面板 `续播记忆` 可整体开关（默认开），位置保存在 `track_resume` 表，`--clear-resume-positions` / `--list-resume-positions[-json]` 管理 |
 | 状态反馈 | 音量、播放模式、Lo-Fi、歌词偏移与快进快退在状态栏显示本地化瞬态提示（2 秒自动清除） |
 
 ---
@@ -863,6 +864,8 @@ pkill xbindkeys; xbindkeys
 | `--remove-lyrics-offset-search <查询>…` / `--remove-lyrics-offset-playlist <名称>…` | 删除匹配曲库曲目（查询取并集，可重复组合）已保存的歌词偏移设置，其他偏移不变；仅统计实际删除的条数，打印 `Removed N lyrics offsets`；支持 `--dry-run` 预览 `Would remove N lyrics offsets` |
 | `--lyrics-export <路径>` / `--lyrics-export-json <路径>` | 导出曲目的本地歌词（同目录 `.lrc` / `Lyrics/` / `lyrics/` / `.srt` / 内嵌 USLT；同步歌词带 `[MM:SS.CC]` 前缀并应用已保存的歌词偏移（负值钳制到 0，JSON 另含 `offset_ms`），末尾 `<N> lines` / JSON 对象），只读 |
 | `--list-lyrics-offsets` / `--list-lyrics-offsets-json` | 列出已保存歌词偏移（文本 / JSON，JSON 保留孤立键；可用 `--query <查询>` 按路径或 ID 过滤（每个词项匹配路径或 ID 任一）、`--sort-by path|offset|id` 排序、`--limit <N>` 截断，文本模式先跳过孤立键再截断） |
+| `--list-resume-positions` / `--list-resume-positions-json` | 列出已保存的逐曲续播位置（文本 `路径<TAB>位置<TAB>时长` 与 `<N> resume positions`；JSON 数组含 `track_id`、`path`、`title`、`artist`、`position_ms`、`duration_ms`、`percent`；支持 `--query <查询>`、`--sort-by <字段>`（`path` / `position` / `percent` / `duration`）与 `--limit <N>`） |
+| `--clear-resume-positions` | 清除全部已保存的续播位置并打印 `Cleared N resume positions`（支持 `--dry-run`） |
 | `--clear-lyrics-offsets` / `--clear-lyrics-cache` | 清除全部歌词偏移 / 在线歌词缓存 |
 | `--lyrics-cache-info` | 打印在线歌词缓存条目数与总大小（`Lyrics cache: N files, X`；空缓存为 `0 B`） |
 | `--list-search-history` / `--list-search-history-json` | 列出持久化的搜索查询历史（默认最新在前；文本每条一行后打印 `<N> search history entries`，JSON 字符串数组；可用 `--query <查询>` 过滤、`--sort-by text|length` 排序、`--limit <N>` 截断），只读 |

@@ -80,9 +80,17 @@ func (a *App) cmdPlayTrackValueAuto(track library.Track, auto bool) tea.Cmd {
 		if a.player == nil {
 			return noopMsg{}
 		}
+		// Save where the previously playing track stopped before switching.
+		a.flushResumePosition(false)
 		src := audio.LocalSource{Path: track.Path}
 		a.player.SetReplayGain(replayGainForTrack(&track, ActiveReplayGainMode()))
-		if err := a.player.PlaySource(src); err != nil {
+		var err error
+		if pos := a.resumePositionFor(track); pos > 0 {
+			err = a.player.PlaySourceAt(src, pos)
+		} else {
+			err = a.player.PlaySource(src)
+		}
+		if err != nil {
 			return playResultMsg{err: err, trackID: track.ID, auto: auto}
 		}
 		t := track

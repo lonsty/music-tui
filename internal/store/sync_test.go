@@ -605,7 +605,7 @@ func TestMigrationUpgradeFromV7AddsAudioColumns(t *testing.T) {
 			       mtime, added_at FROM tracks;
 		DROP TABLE tracks;
 		ALTER TABLE tracks_v7 RENAME TO tracks;
-		DELETE FROM schema_migrations WHERE version IN (8, 9, 11, 12);
+		DELETE FROM schema_migrations WHERE version IN (8, 9, 11, 12, 13);
 	`); err != nil {
 		t.Fatal(err)
 	}

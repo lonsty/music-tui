@@ -45,6 +45,12 @@ type PlaybackState struct {
 	preMuteVolume float64  // volume to restore when un-muting (>0 when muted)
 	playMode      playMode // sequential / loop / single / random
 	retroIdx      int      // retro effect preset index (0 = off)
+	// lastResumeFlush throttles periodic resume-position saves to one per
+	// resumeFlushInterval.
+	lastResumeFlush time.Time
+	// suppressResumeFlush is set by restart so the position is not written
+	// back until playback advances again.
+	suppressResumeFlush bool
 }
 
 // LibraryState holds the local track library and filter/cursor state.

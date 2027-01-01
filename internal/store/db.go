@@ -326,6 +326,15 @@ func migrate(db *sql.DB) error {
 			ALTER TABLE tracks ADD COLUMN replay_gain REAL NOT NULL DEFAULT 0;
 			ALTER TABLE tracks ADD COLUMN replay_album_gain REAL NOT NULL DEFAULT 0;
 		`},
+		{13, `
+			-- Per-track resume positions (milliseconds).  Rows reference
+			-- tracks by ID and are cleared when the track leaves the library.
+			CREATE TABLE IF NOT EXISTS track_resume (
+				track_id    TEXT    PRIMARY KEY,
+				position_ms INTEGER NOT NULL DEFAULT 0,
+				updated_at  INTEGER NOT NULL DEFAULT 0
+			);
+		`},
 	}
 
 	for _, m := range migrations {
@@ -769,16 +778,17 @@ func (s *Store) PruneMissing(existingPaths map[string]struct{}) (int, error) {
 // OrphanReport counts rows in tables keyed by track ID that point at tracks
 // no longer present in the library.
 type OrphanReport struct {
-	PlaylistTracks int `json:"playlist_tracks"`
-	PlayHistory    int `json:"play_history"`
-	TrackStats     int `json:"track_stats"`
-	PlayLog        int `json:"play_log"`
-	LyricsOffsets  int `json:"lyrics_offsets"`
+	PlaylistTracks  int `json:"playlist_tracks"`
+	PlayHistory     int `json:"play_history"`
+	TrackStats      int `json:"track_stats"`
+	PlayLog         int `json:"play_log"`
+	LyricsOffsets   int `json:"lyrics_offsets"`
+	ResumePositions int `json:"resume_positions"`
 }
 
 // Total returns the total number of orphan rows across all categories.
 func (r OrphanReport) Total() int {
-	return r.PlaylistTracks + r.PlayHistory + r.TrackStats + r.PlayLog + r.LyricsOffsets
+	return r.PlaylistTracks + r.PlayHistory + r.TrackStats + r.PlayLog + r.LyricsOffsets + r.ResumePositions
 }
 
 // OrphanCounts reports how many rows reference tracks that no longer exist
@@ -793,6 +803,7 @@ func (s *Store) OrphanCounts() (OrphanReport, error) {
 		{"play_history", &r.PlayHistory},
 		{"track_stats", &r.TrackStats},
 		{"play_log", &r.PlayLog},
+		{"track_resume", &r.ResumePositions},
 	}
 	for _, t := range tables {
 		if err := s.db.QueryRow(
@@ -828,6 +839,7 @@ func orphanDeleteStatements() []struct {
 		{`DELETE FROM play_history WHERE track_id NOT IN (SELECT id FROM tracks)`, nil},
 		{`DELETE FROM track_stats WHERE track_id NOT IN (SELECT id FROM tracks)`, nil},
 		{`DELETE FROM play_log WHERE track_id NOT IN (SELECT id FROM tracks)`, nil},
+		{`DELETE FROM track_resume WHERE track_id NOT IN (SELECT id FROM tracks)`, nil},
 		{`DELETE FROM settings
 		  WHERE key LIKE ? AND SUBSTR(key, ?) NOT IN (SELECT id FROM tracks)`,
 			[]any{prefix + "%", len(prefix) + 1}},

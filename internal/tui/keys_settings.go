@@ -193,6 +193,13 @@ func (a *App) settingsActivateField() tea.Cmd {
 		}
 		a.applyReplayGainForTrack(a.currentTrack)
 		return nil
+
+	case settingsFieldResumeMemory:
+		next := a.cycleResumeMemory(time.Now())
+		if a.st != nil {
+			a.saveSetting(store.KeyResumeMemory, resumeMemoryKey(next))
+		}
+		return nil
 	}
 	return nil
 }

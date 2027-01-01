@@ -764,6 +764,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.tickMarquees()
 		a.syncLyricsActive()
 		a.checkSleepTimer(time.Now())
+		a.flushResumePosition(true)
 		// Clear transient status messages after their expiry time.
 		if !a.statusMsgExpiry.IsZero() && time.Now().After(a.statusMsgExpiry) {
 			a.statusMsg = ""

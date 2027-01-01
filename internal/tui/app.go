@@ -193,6 +193,7 @@ func (a *App) Cleanup() {
 	if a.chipCancel != nil {
 		a.chipCancel()
 	}
+	a.flushResumePosition(false)
 	a.saveSession()
 	if a.tmpDir != "" {
 		_ = os.RemoveAll(a.tmpDir)
@@ -246,6 +247,7 @@ func (a *App) saveSession() {
 		store.KeyIconSet:        iconSetKey(ActiveIconSet()),
 		store.KeyTheme:          themeKey(ActiveTheme()),
 		store.KeyReplayGainMode: replayGainModeKey(ActiveReplayGainMode()),
+		store.KeyResumeMemory:   resumeMemoryKey(ActiveResumeMemory()),
 		store.KeyLastActiveTab:  strconv.Itoa(int(a.activeTab)),
 		store.KeyLocalCursor:    strconv.Itoa(a.cursorPos),
 		store.KeyLocalView:      localViewKey(a.view),

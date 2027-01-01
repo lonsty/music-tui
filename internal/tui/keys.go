@@ -15,7 +15,7 @@ import (
 // cmdQuit saves the session and stops playback before quitting.
 func (a *App) cmdQuit() tea.Cmd {
 	return tea.Sequence(
-		func() tea.Msg { a.saveSession(); a.stopPlayer(); return noopMsg{} },
+		func() tea.Msg { a.flushResumePosition(false); a.saveSession(); a.stopPlayer(); return noopMsg{} },
 		tea.Quit,
 	)
 }
@@ -306,6 +306,7 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 		}
 		return a.reloadLibrary(), true
 	case actionPause:
+		a.flushResumePosition(false)
 		return a.cmdTogglePause(), true
 	case actionNext:
 		return a.cmdAdvance(), true
@@ -319,6 +320,10 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 		if a.currentTrack == nil {
 			return nil, true
 		}
+		if a.st != nil && a.currentTrack.ID != "" {
+			_ = a.st.ClearResumePosition(a.currentTrack.ID)
+		}
+		a.suppressResumeFlush = true
 		a.statusMsg = T("restart_status")
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 		return a.cmdSeekAndResume(0), true
@@ -357,6 +362,7 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 	case actionMediaPlay:
 		return a.cmdTogglePause(), true
 	case actionMediaStop:
+		a.flushResumePosition(false)
 		a.saveSession()
 		a.stopPlayer()
 		a.clearSleepTimer()

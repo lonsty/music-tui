@@ -36,6 +36,12 @@ const (
 	// Valid values are defined by the iconSet enum in the tui package.
 	// Absent or unknown values default to ValIconSetNerdFont.
 	KeyIconSet = "icon_set"
+	// KeyResumeMemory toggles per-track resume positions ("on" / "off";
+	// missing means on).
+	KeyResumeMemory = "resume_memory"
+	// ValResumeMemoryOn / ValResumeMemoryOff are the values for KeyResumeMemory.
+	ValResumeMemoryOn  = "on"
+	ValResumeMemoryOff = "off"
 	// KeyTheme stores the UI colour theme (Catppuccin flavor).
 	// Absent or unknown values default to ValThemeMocha.
 	KeyTheme = "theme"
