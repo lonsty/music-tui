@@ -326,7 +326,17 @@ func (a *App) handlePlaylistListSearchAction(action ActionID, msg tea.KeyMsg) te
 		return nil
 	case actionSearchCancel:
 		a.activeOvl = overlayNone
-		a.clearPlaylistListSearch()
+		a.searchInput.Blur()
+		if a.plListMissingOnly {
+			// A missing-only filter is active underneath: Esc clears the name
+			// query first and keeps the missing filter.
+			selectedID := a.currentPlaylist().ID
+			a.plListQuery = ""
+			a.searchInput.SetValue("")
+			a.rebuildPlaylistListFilter(selectedID)
+		} else {
+			a.clearPlaylistListSearch()
+		}
 		a.syncPlaylistRowMarquee()
 		return nil
 	case actionNavDown:

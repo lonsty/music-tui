@@ -245,6 +245,7 @@ const (
 	actionPlaylistListReverse         ActionID = "playlist.list_reverse"
 	actionPlaylistListSort            ActionID = "playlist.list_sort"
 	actionPlaylistListSortDesc        ActionID = "playlist.list_sort_desc"
+	actionPlaylistListFilterMissing   ActionID = "playlist.list_filter_missing"
 	actionPlaylistDuplicate           ActionID = "playlist.duplicate"
 	actionPlaylistExport              ActionID = "playlist.export_m3u"
 	actionPlaylistExportFiltered      ActionID = "playlist.export_filtered"
@@ -721,6 +722,8 @@ var keyBindings = []Binding{
 		allScopes(scopePlaylistList, scopeOverlayAddList)),
 	b(actionPlaylistListSortDesc, []string{"O"}, "O", "O", "hint_sort_desc", "action_playlist_list_sort_desc", groupObject, 37,
 		allScopes(scopePlaylistList, scopeOverlayAddList)),
+	b(actionPlaylistListFilterMissing, []string{"M"}, "M", "M", "hint_playlist_missing_filter", "action_playlist_list_filter_missing", groupObject, 35,
+		allScopes(scopePlaylistList)),
 	b(actionPlaylistDuplicate, []string{"y"}, "y", "y", "hint_playlist_duplicate", "action_playlist_duplicate", groupObject, 38,
 		allScopes(scopePlaylistList)),
 	b(actionPlaylistExport, []string{"w"}, "w", "w", "hint_playlist_export", "action_playlist_export", groupObject, 37,

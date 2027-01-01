@@ -1,7 +1,9 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
+	"time"
 
 	"github.com/lonsty/music-tui/internal/library"
 	"github.com/lonsty/music-tui/internal/store"
@@ -55,7 +57,80 @@ func (a *App) playlistListCursor() store.Playlist {
 // playlistListFilterVisible reports whether a playlist list-level filter is
 // active; used by the registry to enable library.clear_filter.
 func (a *App) playlistListFilterVisible() bool {
-	return a.plListQuery != ""
+	return a.plListQuery != "" || a.plListMissingOnly
+}
+
+// playlistListMatches reports whether playlist pl passes the active list-level
+// name query (q, trimmed) and missing-only filter.
+func (a *App) playlistListMatches(pl store.Playlist, q string) bool {
+	if a.plListMissingOnly && pl.MissingCount <= 0 {
+		return false
+	}
+	if q == "" {
+		return true
+	}
+	return playlistNameMatches(a.playlistDisplayName(pl), q)
+}
+
+// rebuildPlaylistListFilter rebuilds plListFiltered from a.playlists for the
+// active query and missing-only filter, keeps the cursor on wantID when it is
+// still visible and clamps it otherwise.  With no active filter plListFiltered
+// stays nil and the cursor maps directly into playlists.
+func (a *App) rebuildPlaylistListFilter(wantID string) {
+	q := strings.TrimSpace(a.plListQuery)
+	if q == "" && !a.plListMissingOnly {
+		keep := a.playlistListIndexOfForID(wantID)
+		a.plListFiltered = nil
+		if keep >= 0 {
+			a.listCursor = keep
+		}
+		a.clampPlaylistCursor()
+		return
+	}
+	idxs := make([]int, 0, len(a.playlists))
+	for i := range a.playlists {
+		if a.playlistListMatches(a.playlists[i], q) {
+			idxs = append(idxs, i)
+		}
+	}
+	a.plListFiltered = idxs
+	a.listCursor = 0
+	if wantID != "" {
+		for i, idx := range idxs {
+			if a.playlists[idx].ID == wantID {
+				a.listCursor = i
+				break
+			}
+		}
+	}
+	a.clampPlaylistCursor()
+}
+
+// togglePlaylistListMissingFilter flips the missing-only playlist-list filter
+// and shows a status message with the number of playlists now shown.
+func (a *App) togglePlaylistListMissingFilter() {
+	selectedID := a.currentPlaylist().ID
+	a.plListMissingOnly = !a.plListMissingOnly
+	a.rebuildPlaylistListFilter(selectedID)
+	a.syncPlaylistRowMarquee()
+	if a.plListMissingOnly {
+		a.statusMsg = fmt.Sprintf(T("playlist_missing_filter_on"), a.playlistListViewLen())
+	} else {
+		a.statusMsg = T("playlist_missing_filter_off")
+	}
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+}
+
+// clearPlaylistListMissingFilter turns off the missing-only filter while
+// keeping any active name query.
+func (a *App) clearPlaylistListMissingFilter() {
+	if !a.plListMissingOnly {
+		return
+	}
+	selectedID := a.currentPlaylist().ID
+	a.plListMissingOnly = false
+	a.rebuildPlaylistListFilter(selectedID)
+	a.syncPlaylistRowMarquee()
 }
 
 // applyPlaylistListFilter rebuilds plListFiltered from playlists and the
@@ -64,6 +139,12 @@ func (a *App) playlistListFilterVisible() bool {
 func (a *App) applyPlaylistListFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
 	if raw == "" {
+		if a.plListMissingOnly {
+			selectedID := a.currentPlaylist().ID
+			a.plListQuery = ""
+			a.rebuildPlaylistListFilter(selectedID)
+			return
+		}
 		if a.plListFiltered == nil && a.plListQuery == "" {
 			return
 		}
@@ -96,7 +177,7 @@ func (a *App) applyPlaylistListFilter() {
 	}
 	idxs := make([]int, 0, len(a.playlists))
 	for i := range a.playlists {
-		if playlistNameMatches(a.playlistDisplayName(a.playlists[i]), raw) {
+		if a.playlistListMatches(a.playlists[i], raw) {
 			idxs = append(idxs, i)
 		}
 	}
@@ -149,6 +230,7 @@ func playlistNameMatches(name, raw string) bool {
 func (a *App) clearPlaylistListSearch() {
 	a.plListFiltered = nil
 	a.plListQuery = ""
+	a.plListMissingOnly = false
 	a.searchInput.SetValue("")
 	a.searchInput.Blur()
 	a.listCursor = a.plListAnchor
@@ -160,27 +242,11 @@ func (a *App) clearPlaylistListSearch() {
 // are reloaded.  prevID is the playlist that was selected before the reload;
 // the cursor stays on it when it is still visible.
 func (a *App) refreshPlaylistListFilter(prevID string) {
-	if a.plListQuery == "" {
+	if a.plListQuery == "" && !a.plListMissingOnly {
 		a.clampPlaylistCursor()
 		return
 	}
-	idxs := make([]int, 0, len(a.playlists))
-	for i := range a.playlists {
-		if playlistNameMatches(a.playlistDisplayName(a.playlists[i]), a.plListQuery) {
-			idxs = append(idxs, i)
-		}
-	}
-	a.plListFiltered = idxs
-	a.listCursor = 0
-	if prevID != "" {
-		for i, idx := range idxs {
-			if a.playlists[idx].ID == prevID {
-				a.listCursor = i
-				break
-			}
-		}
-	}
-	a.clampPlaylistCursor()
+	a.rebuildPlaylistListFilter(prevID)
 }
 
 // playlistListIndexOfForID returns the real index of playlist id, or -1.

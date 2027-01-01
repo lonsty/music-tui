@@ -316,6 +316,10 @@ type PlaylistState struct {
 	// plListSortDesc reverses the playlist-list sort direction while
 	// playlist.list_sort_desc is active.
 	plListSortDesc bool
+
+	// plListMissingOnly restricts the playlist list to playlists with
+	// missing tracks (session-only, toggled by playlist.list_filter_missing).
+	plListMissingOnly bool
 }
 
 // playlistListSortOrder selects the playlist-list sort field cycled by

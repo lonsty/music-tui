@@ -61,8 +61,26 @@ func (a *App) handlePlaylistListAction(action ActionID, msg tea.KeyMsg) tea.Cmd 
 			a.syncPlaylistRowMarquee()
 		}
 	case actionClearFilter:
-		a.clearPlaylistListSearch()
-		a.syncPlaylistRowMarquee()
+		if strings.TrimSpace(a.plListQuery) != "" {
+			// Esc clears the name query first; a missing-only filter stays.
+			selectedID := a.currentPlaylist().ID
+			a.plListQuery = ""
+			a.searchInput.SetValue("")
+			a.searchInput.Blur()
+			if a.plListMissingOnly {
+				a.rebuildPlaylistListFilter(selectedID)
+			} else {
+				a.plListFiltered = nil
+				a.listCursor = a.plListAnchor
+				a.plListAnchor = 0
+				a.clampPlaylistCursor()
+			}
+			a.syncPlaylistRowMarquee()
+		} else {
+			a.clearPlaylistListMissingFilter()
+		}
+	case actionPlaylistListFilterMissing:
+		a.togglePlaylistListMissingFilter()
 	case actionOpenPlaylist:
 		if n == 0 {
 			return nil
@@ -76,7 +94,9 @@ func (a *App) handlePlaylistListAction(action ActionID, msg tea.KeyMsg) tea.Cmd 
 		a.plListAnchor = 0
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
-		if idx := a.playlistListIndexOfForID(pl.ID); idx >= 0 {
+		if a.plListMissingOnly {
+			a.rebuildPlaylistListFilter(pl.ID)
+		} else if idx := a.playlistListIndexOfForID(pl.ID); idx >= 0 {
 			a.listCursor = idx
 		}
 		a.depth = playlistDepthTracks

@@ -88,6 +88,9 @@ func (a *App) renderPlaylistListLevel(innerW, innerH int) string {
 		if a.plListQuery != "" {
 			filterChip = a.searchFilterChip(a.plListQuery)
 		}
+		if a.plListMissingOnly {
+			filterChip += ansiStyled("  "+T("playlist_missing_only_chip"), yellow, "", true) + " " + a.renderChip(actionPlaylistListFilterMissing)
+		}
 		headerWritten := false
 		if profile == "TrueColor" || profile == "Ascii" {
 			titleIcon := iconWithSpace(iconPlaylist())
@@ -178,7 +181,11 @@ func (a *App) renderPlaylistListLevel(innerW, innerH int) string {
 		}
 		sb.WriteString(centerEmptyLines(lines, innerW, maxRows))
 	} else if a.playlistListViewLen() == 0 {
-		emptyText := fmt.Sprintf(T("no_search_results"), a.plListQuery) + "\n" + T("search_clear_hint") +
+		emptyMsg := fmt.Sprintf(T("no_search_results"), a.plListQuery)
+		if a.plListQuery == "" && a.plListMissingOnly {
+			emptyMsg = T("playlist_missing_filter_empty")
+		}
+		emptyText := emptyMsg + "\n" + T("search_clear_hint") +
 			" " + a.renderChip(actionClearFilter)
 		sb.WriteString(centerEmptyLines(strings.Split(emptyText, "\n"), innerW, maxRows))
 	} else {
