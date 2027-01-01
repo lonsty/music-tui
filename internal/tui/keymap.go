@@ -117,6 +117,9 @@ const (
 	actionChip              ActionID = "playback.chip"
 	actionLofiDown          ActionID = "playback.lofi_down"
 	actionLofiUp            ActionID = "playback.lofi_up"
+	actionSpeedDown         ActionID = "playback.speed_down"
+	actionSpeedUp           ActionID = "playback.speed_up"
+	actionSpeedReset        ActionID = "playback.speed_reset"
 	actionOffsetEarlier     ActionID = "lyrics.offset_earlier"
 	actionOffsetLater       ActionID = "lyrics.offset_later"
 	actionResetLyricsOffset ActionID = "lyrics.reset_offset"
@@ -479,6 +482,12 @@ var keyBindings = []Binding{
 	b(actionLofiDown, []string{"r"}, "r", "r/R", "hint_retro", "action_lofi_down", groupPlayback, 66,
 		allScopes(scopeGlobal)),
 	b(actionLofiUp, []string{"R"}, "R", "r/R", "hint_retro", "action_lofi_up", groupPlayback, 65,
+		allScopes(scopeGlobal)),
+	b(actionSpeedUp, []string{"}"}, "}", "} / {", "hint_speed", "action_speed_up", groupPlayback, 64,
+		allScopes(scopeGlobal)),
+	b(actionSpeedDown, []string{"{"}, "{", "} / {", "hint_speed", "action_speed_down", groupPlayback, 63,
+		allScopes(scopeGlobal)),
+	b(actionSpeedReset, []string{"|"}, "|", "|", "hint_speed_reset", "action_speed_reset", groupPlayback, 62,
 		allScopes(scopeGlobal)),
 	b(actionOffsetEarlier, []string{"[", ","}, "[ / ,", "[ ]", "hint_offset", "action_offset_earlier", groupPlayback, 64,
 		allScopes(scopeFullscreen)),

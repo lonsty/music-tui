@@ -64,6 +64,7 @@ func (a *App) cmdToggleChip() tea.Cmd {
 			pos := a.player.Position()
 			a.player.SetReplayGain(gainDB)
 			applyActiveEQ(a.player)
+			applyActiveSpeed(a.player)
 			if err := a.player.CrossfadeTo(originPath, pos); err != nil {
 				return chipCrossfadeDoneMsg{gen: gen, chipMode: true, err: err}
 			}
@@ -84,6 +85,7 @@ func (a *App) cmdToggleChip() tea.Cmd {
 			pos := a.player.Position()
 			a.player.SetReplayGain(gainDB)
 			applyActiveEQ(a.player)
+			applyActiveSpeed(a.player)
 			if err := a.player.CrossfadeTo(cachedPath, pos); err != nil {
 				return chipCrossfadeDoneMsg{gen: gen, chipMode: false, err: err}
 			}

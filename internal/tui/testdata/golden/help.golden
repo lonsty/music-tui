@@ -39,6 +39,9 @@
            │    ❮b❯             Toggle 8-bit chip mode  (converts + crossfades)         │           
            │    ❮r❯             Lo-Fi lower sample rate                                 │           
            │    ❮R❯             Lo-Fi raise sample rate                                 │           
+           │    ❮}❯             Increase playback speed                                 │           
+           │    ❮{❯             Decrease playback speed                                 │           
+           │    ❮|❯             Reset playback speed                                    │           
            │    ❮t❯             Cycle sleep timer                                       │           
            │    ❮T❯             Cancel sleep timer                                      │           
            │    ❮4❯             Open play queue                                         │           
@@ -109,9 +112,6 @@
            │    ❮J❯             Move track down                                         │           
            │    ❮K❯             Move track up                                           │           
            │    ❮T❯             Move track to top                                       │           
-           │    ❮S❯             Shuffle playlist order                                  │           
-           │    ❮B❯             Move track to bottom                                    │           
-           │    ❮o❯             Sort playlist tracks                                    │           
            │                                                                            │           
            │    ❮↑/↓❯ Scroll  ❮?❯ Close  ❮Esc❯ Cancel                                   │           
            │    Close this panel  ↓                                                     │           

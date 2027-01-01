@@ -691,6 +691,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, func() tea.Msg {
 			a.player.SetReplayGain(gainDB)
 			applyActiveEQ(a.player)
+			applyActiveSpeed(a.player)
 			if err := a.player.CrossfadeTo(msg.chipPath, pos); err != nil {
 				return chipCrossfadeDoneMsg{gen: gen, chipMode: false, err: err}
 			}

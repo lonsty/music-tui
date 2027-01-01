@@ -144,6 +144,9 @@ type Player struct {
 	retro        *retroProcessor
 	eq           *eqProcessor
 	ctrl         *beep.Ctrl
+	resampler    *beep.Resampler
+	formatSR     beep.SampleRate
+	speed        float64
 	vol          *effects.Volume
 	format       beep.Format
 	state        State
@@ -215,9 +218,12 @@ func (p *Player) playAt(src StreamSource, offsetDur time.Duration) error {
 		}
 	}
 
+	baseResample := format.SampleRate != defaultSampleRate
+	var resampler *beep.Resampler
 	var beepSrc beep.Streamer = streamer
-	if format.SampleRate != defaultSampleRate {
-		beepSrc = beep.Resample(4, format.SampleRate, defaultSampleRate, streamer)
+	if baseResample {
+		resampler = beep.Resample(4, format.SampleRate, defaultSampleRate, streamer)
+		beepSrc = resampler
 	}
 	retro := &retroProcessor{Streamer: beepSrc}
 	ctrl := &beep.Ctrl{Streamer: retro, Paused: false}
@@ -227,6 +233,18 @@ func (p *Player) playAt(src StreamSource, offsetDur time.Duration) error {
 
 	p.mu.Lock()
 	onDone := p.onDone
+	p.formatSR = format.SampleRate
+	speed := p.speed
+	if speed <= 0 {
+		speed = 1
+	}
+	if !baseResample && speed != 1 {
+		resampler = beep.ResampleRatio(4, speed, streamer)
+		beepSrc = resampler
+		retro.Streamer = beepSrc
+	} else if resampler != nil && speed != 1 {
+		resampler.SetRatio(speed)
+	}
 	retro.holdLen, retro.alpha = retroParams(int(defaultSampleRate), retroTargetRate(p.retroIdx))
 	eq := newEQProcessor(retro, float64(defaultSampleRate), p.eqLowDB, p.eqMidDB, p.eqHighDB)
 	ctrl.Streamer = eq
@@ -239,6 +257,7 @@ func (p *Player) playAt(src StreamSource, offsetDur time.Duration) error {
 	p.retro = retro
 	p.eq = eq
 	p.ctrl = ctrl
+	p.resampler = resampler
 	p.vol = vol
 	p.format = format
 	p.state = StatePlaying
@@ -280,6 +299,7 @@ func (p *Player) stopCurrent() beep.StreamSeekCloser {
 	p.retro = nil
 	p.eq = nil
 	p.ctrl = nil
+	p.resampler = nil
 	p.vol = nil
 	p.format = beep.Format{}
 	p.state = StateStopped
@@ -353,6 +373,7 @@ func (p *Player) Position() time.Duration {
 	p.mu.Lock()
 	streamer := p.streamer
 	format := p.format
+	speed := p.speedForLocked()
 	p.mu.Unlock()
 
 	if streamer == nil {
@@ -362,7 +383,7 @@ func (p *Player) Position() time.Duration {
 	speaker.Lock()
 	pos := streamer.Position()
 	speaker.Unlock()
-	return format.SampleRate.D(pos)
+	return time.Duration(float64(format.SampleRate.D(pos)) / speed)
 }
 
 // Duration returns the total length of the current track.
@@ -386,13 +407,14 @@ func (p *Player) Seek(d time.Duration) error {
 	p.mu.Lock()
 	streamer := p.streamer
 	format := p.format
+	speed := p.speedForLocked()
 	p.mu.Unlock()
 
 	if streamer == nil {
 		return nil
 	}
 	speaker.Lock()
-	err := streamer.Seek(format.SampleRate.N(d))
+	err := streamer.Seek(format.SampleRate.N(time.Duration(float64(d) * speed)))
 	speaker.Unlock()
 	if err != nil {
 		return fmt.Errorf("seek: %w", err)
@@ -420,6 +442,56 @@ func (p *Player) SetVolume(v float64) {
 	vol.Volume = volumeDB(v) + p.replayGainDB
 	vol.Silent = v == 0
 	speaker.Unlock()
+}
+
+// Speed limits for playback speed adjustments.
+const (
+	MinSpeed = 0.5
+	MaxSpeed = 2.0
+)
+
+// speedForLocked returns the effective playback speed; p.mu must be held.
+func (p *Player) speedForLocked() float64 {
+	if p.speed <= 0 {
+		return 1
+	}
+	return p.speed
+}
+
+// SetSpeed sets the playback speed multiplier, clamped to [MinSpeed, MaxSpeed].
+// A nil/zero value resets to 1.0.  The active stream is updated live via its
+// resampler when one exists; otherwise the ratio applies on the next stream.
+func (p *Player) SetSpeed(factor float64) {
+	if math.IsNaN(factor) || math.IsInf(factor, 0) || factor <= 0 {
+		factor = 1
+	}
+	if factor < MinSpeed {
+		factor = MinSpeed
+	} else if factor > MaxSpeed {
+		factor = MaxSpeed
+	}
+	p.mu.Lock()
+	p.speed = factor
+	resampler := p.resampler
+	base := p.formatSR
+	p.mu.Unlock()
+	if resampler == nil {
+		return
+	}
+	speaker.Lock()
+	if base == defaultSampleRate {
+		resampler.SetRatio(factor)
+	} else {
+		resampler.SetRatio(factor * float64(base) / float64(defaultSampleRate))
+	}
+	speaker.Unlock()
+}
+
+// Speed returns the configured playback speed multiplier (1.0 when unset).
+func (p *Player) Speed() float64 {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.speedForLocked()
 }
 
 // MaxReplayGainDB is the largest absolute ReplayGain offset (dB) applied to
@@ -636,9 +708,12 @@ func (p *Player) CrossfadeToSource(src StreamSource, positionOffset time.Duratio
 		_ = old.Close()
 	}
 
+	baseResample := format.SampleRate != defaultSampleRate
+	var resampler *beep.Resampler
 	var beepSrc beep.Streamer = streamer
-	if format.SampleRate != defaultSampleRate {
-		beepSrc = beep.Resample(4, format.SampleRate, defaultSampleRate, streamer)
+	if baseResample {
+		resampler = beep.Resample(4, format.SampleRate, defaultSampleRate, streamer)
+		beepSrc = resampler
 	}
 	retro := &retroProcessor{Streamer: beepSrc}
 	ctrl := &beep.Ctrl{Streamer: retro, Paused: false}
@@ -646,6 +721,18 @@ func (p *Player) CrossfadeToSource(src StreamSource, positionOffset time.Duratio
 	p.mu.Lock()
 	onDone := p.onDone
 	newVol := newCrossfadeVolume(ctrl, p.volume)
+	p.formatSR = format.SampleRate
+	speed := p.speed
+	if speed <= 0 {
+		speed = 1
+	}
+	if !baseResample && speed != 1 {
+		resampler = beep.ResampleRatio(4, speed, streamer)
+		beepSrc = resampler
+		retro.Streamer = beepSrc
+	} else if resampler != nil && speed != 1 {
+		resampler.SetRatio(speed)
+	}
 	retro.holdLen, retro.alpha = retroParams(int(defaultSampleRate), retroTargetRate(p.retroIdx))
 	eq := newEQProcessor(retro, float64(defaultSampleRate), p.eqLowDB, p.eqMidDB, p.eqHighDB)
 	ctrl.Streamer = eq
@@ -653,6 +740,7 @@ func (p *Player) CrossfadeToSource(src StreamSource, positionOffset time.Duratio
 	p.retro = retro
 	p.eq = eq
 	p.ctrl = ctrl
+	p.resampler = resampler
 	p.vol = newVol
 	p.format = format
 	p.state = StatePlaying

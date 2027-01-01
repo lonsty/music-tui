@@ -344,6 +344,12 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 		return a.cmdRetroUp(), true
 	case actionLofiUp:
 		return a.cmdRetroDown(), true
+	case actionSpeedUp:
+		return a.cycleSpeed(+speedStep, time.Now()), true
+	case actionSpeedDown:
+		return a.cycleSpeed(-speedStep, time.Now()), true
+	case actionSpeedReset:
+		return a.resetSpeed(time.Now()), true
 	case actionOffsetEarlier:
 		a.adjustLyricsOffset(-lyricsOffsetStep)
 		return nil, true
