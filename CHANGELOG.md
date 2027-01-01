@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **Recent-plays limit settings field** — new settings field `Recent plays` cycles the track-info recent-plays limit through 5, 10, 15 and 20, persists it as `recent_plays_limit`, restores it at startup and shows a `Recent plays: 10` notice; the track-info overlay now uses the active value.
 - **Configurable volume step** — new settings field `Volume step` cycles the `+` / `-` and media-key volume step through 5, 10, 15, 20 and 25 percent, persists it as `volume_step` (default `0.10`), restores it at startup and shows a `Volume step: 15%` notice.
 - **Track-info lyrics offset** — the track-info overlay (`i`) now shows a `Lyrics offset` row (`+0.5s` / `-1.0s`) when the track carries a saved non-zero offset, `--track-info` prints `Lyrics offset: <±秒>s`, and `--track-info-json` adds `lyrics_offset_ms` (0 when unset).
 - **Session summary details** — `--session` now prints `Queue skipped: N` after `Queue: N tracks` and `Theme:` / `Icon set:` after `Local view:` (defaults `mocha` / `nerd`); `--session-json` adds `queue_skipped`, `theme` and `icon_set` fields.

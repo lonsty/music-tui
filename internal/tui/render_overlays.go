@@ -800,6 +800,14 @@ func (a *App) renderSettingsOverlay() string {
 	vsLabel := fieldLabel(T("settings_volume_step_label"), vsPad, vsActive)
 	vsLine := buildFieldLine(vsLabel, fieldValue(volumeStepLabel(ActiveVolumeStep()), vsActive), vsActive)
 
+	rpActive := a.settingsActive == settingsFieldRecentPlays
+	rpPad := labelColW - 2 - strWidth(T("settings_recent_plays_label"))
+	if rpPad < 0 {
+		rpPad = 0
+	}
+	rpLabel := fieldLabel(T("settings_recent_plays_label"), rpPad, rpActive)
+	rpLine := buildFieldLine(rpLabel, fieldValue(recentPlaysLimitLabel(ActiveRecentPlaysLimit()), rpActive), rpActive)
+
 	// ── Footer ────────────────────────────────────────────────────────────
 	footerScope := scopeOverlaySettingsBrowse
 	if a.settingsEditing {
@@ -859,6 +867,8 @@ func (a *App) renderSettingsOverlay() string {
 			return ssLine
 		case settingsRowVolumeStep:
 			return vsLine
+		case settingsRowRecentPlays:
+			return rpLine
 		default:
 			return ""
 		}

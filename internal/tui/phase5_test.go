@@ -198,6 +198,7 @@ func TestSettingsFieldRowsMatchPlan(t *testing.T) {
 		settingsFieldEQ:           settingsRowEQ,
 		settingsFieldSeekStep:     settingsRowSeekStep,
 		settingsFieldVolumeStep:   settingsRowVolumeStep,
+		settingsFieldRecentPlays:  settingsRowRecentPlays,
 	}
 	prev := -1
 	for f := settingsField(0); f < settingsFieldCount; f++ {

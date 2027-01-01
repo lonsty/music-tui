@@ -221,6 +221,13 @@ func (a *App) settingsActivateField() tea.Cmd {
 			a.saveSetting(store.KeyVolumeStep, volumeStepKey(next))
 		}
 		return nil
+
+	case settingsFieldRecentPlays:
+		next := a.cycleRecentPlaysLimit(time.Now())
+		if a.st != nil {
+			a.saveSetting(store.KeyRecentPlaysLimit, recentPlaysLimitKey(next))
+		}
+		return nil
 	}
 	return nil
 }

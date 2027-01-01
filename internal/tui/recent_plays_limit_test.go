@@ -36,9 +36,8 @@ func TestCurrentTrackStatsHonoursRecentPlaysLimit(t *testing.T) {
 	if len(msg.history.Recent) != 5 {
 		t.Fatalf("default recent plays = %d, want 5", len(msg.history.Recent))
 	}
-	if err := st.SetSetting(store.KeyRecentPlaysLimit, "8"); err != nil {
-		t.Fatal(err)
-	}
+	setRecentPlaysLimit(8)
+	t.Cleanup(func() { setRecentPlaysLimit(store.DefaultPlayHistoryRecent) })
 	msg, _ = a.cmdLoadTrackStats("t1")().(trackStatsLoadedMsg)
 	if len(msg.history.Recent) != 8 {
 		t.Fatalf("configured recent plays = %d, want 8", len(msg.history.Recent))

@@ -76,6 +76,7 @@ const (
 	settingsFieldEQ                                // equalizer preset cycle
 	settingsFieldSeekStep                          // seek distance cycle
 	settingsFieldVolumeStep                        // volume step cycle
+	settingsFieldRecentPlays                       // recent plays limit cycle
 	settingsFieldCount                             // sentinel — must be last
 )
 
@@ -142,6 +143,7 @@ const (
 	settingsRowEQ
 	settingsRowSeekStep
 	settingsRowVolumeStep
+	settingsRowRecentPlays
 )
 
 var settingsBodyPlan = []settingsRow{
@@ -182,6 +184,7 @@ var settingsBodyPlan = []settingsRow{
 	settingsRowEQ,
 	settingsRowSeekStep,
 	settingsRowVolumeStep,
+	settingsRowRecentPlays,
 }
 
 // settingsFieldRows returns the body row index of each settings field.
@@ -219,6 +222,8 @@ func settingsFieldRows() [settingsFieldCount]int {
 			rows[settingsFieldSeekStep] = i
 		case settingsRowVolumeStep:
 			rows[settingsFieldVolumeStep] = i
+		case settingsRowRecentPlays:
+			rows[settingsFieldRecentPlays] = i
 		}
 	}
 	return rows

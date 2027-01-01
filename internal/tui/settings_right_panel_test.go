@@ -129,12 +129,23 @@ func TestSettingsRightPanelNavigationReachesNewFields(t *testing.T) {
 		t.Fatalf("scroll row = %d, want %d", a.ovlScrollRow, rows[settingsFieldVolumeStep])
 	}
 	a.settingsMoveNext()
+	if a.settingsActive != settingsFieldRecentPlays {
+		t.Fatalf("next after volume step = %v, want recent plays", a.settingsActive)
+	}
+	if a.ovlScrollRow != rows[settingsFieldRecentPlays] {
+		t.Fatalf("scroll row = %d, want %d", a.ovlScrollRow, rows[settingsFieldRecentPlays])
+	}
+	a.settingsMoveNext()
 	if a.settingsActive != settingsFieldMusicDir {
-		t.Fatalf("next after volume step = %v, want wrap to music dir", a.settingsActive)
+		t.Fatalf("next after recent plays = %v, want wrap to music dir", a.settingsActive)
+	}
+	a.settingsMovePrev()
+	if a.settingsActive != settingsFieldRecentPlays {
+		t.Fatalf("prev from music dir = %v, want recent plays", a.settingsActive)
 	}
 	a.settingsMovePrev()
 	if a.settingsActive != settingsFieldVolumeStep {
-		t.Fatalf("prev from music dir = %v, want volume step", a.settingsActive)
+		t.Fatalf("prev from recent plays = %v, want volume step", a.settingsActive)
 	}
 	a.settingsMovePrev()
 	if a.settingsActive != settingsFieldSeekStep {

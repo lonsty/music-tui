@@ -660,7 +660,7 @@ func (a *App) cmdLoadTrackStats(trackID string) tea.Cmd {
 		if err != nil {
 			return trackStatsLoadedMsg{trackID: trackID}
 		}
-		history, err := a.st.TrackPlaySummary(trackID, a.st.RecentPlaysLimit())
+		history, err := a.st.TrackPlaySummary(trackID, ActiveRecentPlaysLimit())
 		if err != nil {
 			history = store.PlayHistorySummary{}
 		}
