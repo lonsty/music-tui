@@ -652,11 +652,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			present = append(present, a.tracks[pos])
 			slots = append(slots, i)
 		}
-		if a.queueSortDesc {
-			library.SortTracksDesc(present, next)
-		} else {
-			library.SortTracks(present, next)
-		}
+		sortTracksByOrder(present, next, a.queueSortDesc, a.playCounts)
 		sorted := append([]string(nil), a.ids...)
 		for k, slot := range slots {
 			sorted[slot] = present[k].ID
@@ -682,6 +678,9 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			a.statusMsg = fmt.Sprintf(T("sort_status"), sortOrderLabel(next))
 		}
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		if next == library.SortPlayCount && action == actionQueueSort {
+			return a.cmdLoadPlayCounts()
+		}
 	case actionJumpPlaying:
 		a.jumpQueueToPlaying()
 	case actionQueueSavePlaylist:

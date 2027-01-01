@@ -429,11 +429,7 @@ func (a *App) playlistTrackCtx() TrackListContext {
 					a.clearPlaylistSearch(false)
 				}
 				sorted := append([]library.Track(nil), a.plTracks...)
-				if a.plSortDesc {
-					library.SortTracksDesc(sorted, next)
-				} else {
-					library.SortTracks(sorted, next)
-				}
+				sortTracksByOrder(sorted, next, a.plSortDesc, a.playCounts)
 				target := playlistIDSequence(sorted)
 				a.undoRemove = &undoRemove{
 					kind:       undoKindOrder,
@@ -462,7 +458,11 @@ func (a *App) playlistTrackCtx() TrackListContext {
 					a.statusMsg = fmt.Sprintf(T("sort_status"), sortOrderLabel(next))
 				}
 				a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
-				return true, a.cmdReorderPlaylist(pl.ID, target)
+				reorder := a.cmdReorderPlaylist(pl.ID, target)
+				if next == library.SortPlayCount && action == actionPlaylistSort {
+					return true, tea.Batch(reorder, a.cmdLoadPlayCounts())
+				}
+				return true, reorder
 			case actionPlaylistDedupe:
 				pl := a.currentPlaylist()
 				if pl.ID == "" || len(a.plTracks) <= 1 {

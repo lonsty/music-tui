@@ -99,22 +99,31 @@ func (a *App) resyncPlayCountsOrder() {
 	}
 }
 
-// sortLocalTracks orders tracks by the active library sort order and
-// direction.
-func (a *App) sortLocalTracks(tracks []library.Track) {
-	if a.sortOrder == library.SortPlayCount {
-		if a.sortDesc {
-			library.SortTracksWithPlaysDesc(tracks, a.sortOrder, a.playCounts)
+// sortTracksByOrder orders tracks in place by a shared library sort order
+// and direction, injecting cumulative play counts for library.SortPlayCount.
+// A nil plays map treats every track as unplayed.  Local library, queue
+// overlay and playlist track-level sorts all go through this helper so the
+// three surfaces share identical semantics for every field.
+func sortTracksByOrder(tracks []library.Track, order library.SortOrder, desc bool, plays map[string]int) {
+	if order == library.SortPlayCount {
+		if desc {
+			library.SortTracksWithPlaysDesc(tracks, order, plays)
 		} else {
-			library.SortTracksWithPlays(tracks, a.sortOrder, a.playCounts)
+			library.SortTracksWithPlays(tracks, order, plays)
 		}
 		return
 	}
-	if a.sortDesc {
-		library.SortTracksDesc(tracks, a.sortOrder)
+	if desc {
+		library.SortTracksDesc(tracks, order)
 		return
 	}
-	library.SortTracks(tracks, a.sortOrder)
+	library.SortTracks(tracks, order)
+}
+
+// sortLocalTracks orders tracks by the active library sort order and
+// direction.
+func (a *App) sortLocalTracks(tracks []library.Track) {
+	sortTracksByOrder(tracks, a.sortOrder, a.sortDesc, a.playCounts)
 }
 
 // toggleSortDesc flips the local library sort direction, persists it and

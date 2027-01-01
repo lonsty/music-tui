@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **Play-count sort in the queue and playlist track level** — cycling `o` to `plays` in the queue overlay or playlist track level now orders tracks by cumulative play counts (unplayed last, descending by default, reversed with `O`); clearing, removing or restoring play statistics invalidates the cached counts.
 - **TUI queue save respects the filter** — pressing `s` (`queue.save_playlist`) in the queue overlay while a search filter is active saves only the currently visible entries in display order; an empty filtered view reports `Queue is empty` and creates no playlist.
 - **CLI save queue playlist filters** — `--save-queue-playlist <name>` now honours `--query` (shared search semantics), `--sort-by` (including `plays`) / `--sort-desc` and `--limit`, and previews the processed count with `--dry-run`; an empty filter result still creates an empty playlist.
 - **TUI queue all visible tracks** — `A` (`queue.append_visible`) in the local library track list (honouring search, drill-down, favorites-only filter and sort) and the playlist track level appends every currently displayed track to the queue tail in display order, skipping IDs already queued, with a single 5-second undo snapshot and a `Queued N tracks` status.

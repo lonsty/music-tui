@@ -41,7 +41,7 @@ func (a *App) cmdClearPlayStats() tea.Cmd {
 			return noopMsg{}
 		}
 		_ = a.st.ClearPlayStats()
-		return noopMsg{}
+		return playCountsDirtyMsg{}
 	}
 }
 
@@ -52,7 +52,7 @@ func (a *App) cmdRemovePlayStats(trackID string) tea.Cmd {
 			return noopMsg{}
 		}
 		_ = a.st.RemovePlayStats(trackID)
-		return noopMsg{}
+		return playCountsDirtyMsg{}
 	}
 }
 
@@ -66,7 +66,7 @@ func (a *App) cmdRestorePlayStats(entries []store.PlayStatEntry) tea.Cmd {
 			return noopMsg{}
 		}
 		_ = a.st.RestorePlayStats(copied)
-		return noopMsg{}
+		return playCountsDirtyMsg{}
 	}
 }
 
