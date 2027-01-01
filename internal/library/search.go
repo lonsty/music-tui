@@ -222,59 +222,106 @@ func durationMatches(d time.Duration, q string) bool {
 	if q == "" {
 		return false
 	}
-	op := "="
-	for _, prefix := range []string{">=", "<=", ">", "<"} {
-		if strings.HasPrefix(q, prefix) {
-			op = prefix
-			q = strings.TrimSpace(strings.TrimPrefix(q, prefix))
-			break
-		}
-	}
-	if q == "" {
-		return false
-	}
-	parts := strings.Split(q, ":")
-	if len(parts) > 3 {
-		return false
-	}
-	var total int64
-	for _, part := range parts {
-		if part == "" {
-			return false
-		}
-		for i := 0; i < len(part); i++ {
-			if part[i] < '0' || part[i] > '9' {
-				return false
-			}
-		}
-		n, err := strconv.ParseInt(part, 10, 64)
-		if err != nil {
-			return false
-		}
-		if len(parts) > 1 && n >= 60 {
-			return false
-		}
-		total = total*60 + n
-		if total > int64(1<<52) {
-			return false
-		}
-	}
-	want := time.Duration(total) * time.Second
 	have := d
 	if have < 0 {
 		have = 0
 	}
-	switch op {
-	case ">=":
-		return have >= want
-	case "<=":
-		return have <= want
-	case ">":
-		return have > want
-	case "<":
-		return have < want
+	if op, rest, ok := cutDurationOp(q); ok {
+		want, valid := parseDurationSpec(rest)
+		if !valid {
+			return false
+		}
+		switch op {
+		case ">=":
+			return have >= want
+		case "<=":
+			return have <= want
+		case ">":
+			return have > want
+		case "<":
+			return have < want
+		}
+		return have == want
+	}
+	if strings.Contains(q, "..") {
+		// Range form d:[min]..[max] with inclusive bounds; an empty side is
+		// unbounded.  Only a single ".." separator is accepted and both
+		// sides empty matches nothing.
+		lo, hi, found := strings.Cut(q, "..")
+		if !found || strings.Contains(hi, "..") {
+			return false
+		}
+		lo, hi = strings.TrimSpace(lo), strings.TrimSpace(hi)
+		if lo == "" && hi == "" {
+			return false
+		}
+		if lo != "" {
+			want, valid := parseDurationSpec(lo)
+			if !valid || have < want {
+				return false
+			}
+		}
+		if hi != "" {
+			want, valid := parseDurationSpec(hi)
+			if !valid || have > want {
+				return false
+			}
+		}
+		return true
+	}
+	want, valid := parseDurationSpec(q)
+	if !valid {
+		return false
 	}
 	return have == want
+}
+
+// cutDurationOp splits an optional comparison operator (>=, <=, >, <) from a
+// duration spec.
+func cutDurationOp(q string) (op, rest string, ok bool) {
+	for _, prefix := range []string{">=", "<=", ">", "<"} {
+		if strings.HasPrefix(q, prefix) {
+			return prefix, strings.TrimSpace(strings.TrimPrefix(q, prefix)), true
+		}
+	}
+	return "", q, false
+}
+
+// parseDurationSpec parses a duration spec (seconds, m:ss or h:mm:ss) into a
+// time.Duration.  Multi-part specs reject components >= 60; more than three
+// parts, empty parts and non-digits are invalid.
+func parseDurationSpec(q string) (time.Duration, bool) {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return 0, false
+	}
+	parts := strings.Split(q, ":")
+	if len(parts) > 3 {
+		return 0, false
+	}
+	var total int64
+	for _, part := range parts {
+		if part == "" {
+			return 0, false
+		}
+		for i := 0; i < len(part); i++ {
+			if part[i] < '0' || part[i] > '9' {
+				return 0, false
+			}
+		}
+		n, err := strconv.ParseInt(part, 10, 64)
+		if err != nil {
+			return 0, false
+		}
+		if len(parts) > 1 && n >= 60 {
+			return 0, false
+		}
+		total = total*60 + n
+		if total > int64(1<<52) {
+			return 0, false
+		}
+	}
+	return time.Duration(total) * time.Second, true
 }
 
 // trackNumberMatches reports whether the raw TRCK value trackNum matches the
