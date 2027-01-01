@@ -173,7 +173,7 @@ func validArtistListSortBy(field string) bool {
 // --list-playlists[-json]: name, tracks, duration or added.
 func validPlaylistSortBy(field string) bool {
 	switch strings.TrimSpace(field) {
-	case "name", "tracks", "duration", "added":
+	case "name", "tracks", "duration", "added", "missing":
 		return true
 	}
 	return false
@@ -246,6 +246,10 @@ func sortPlaylistList(pls []store.Playlist, sortBy string) {
 				return b.IsZero()
 			}
 			return a.Before(b)
+		})
+	case "missing":
+		sort.SliceStable(pls, func(i, j int) bool {
+			return pls[i].MissingCount > pls[j].MissingCount
 		})
 	}
 	reverseIfSortDesc(pls)
