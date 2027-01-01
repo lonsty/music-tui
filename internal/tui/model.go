@@ -74,6 +74,7 @@ const (
 	settingsFieldReplayGain                        // ReplayGain mode cycle (off / track / album)
 	settingsFieldResumeMemory                      // per-track resume positions on / off
 	settingsFieldEQ                                // equalizer preset cycle
+	settingsFieldSeekStep                          // seek distance cycle
 	settingsFieldCount                             // sentinel — must be last
 )
 
@@ -138,6 +139,7 @@ const (
 	settingsRowReplayGain
 	settingsRowResumeMemory
 	settingsRowEQ
+	settingsRowSeekStep
 )
 
 var settingsBodyPlan = []settingsRow{
@@ -176,6 +178,7 @@ var settingsBodyPlan = []settingsRow{
 	settingsRowReplayGain,
 	settingsRowResumeMemory,
 	settingsRowEQ,
+	settingsRowSeekStep,
 }
 
 // settingsFieldRows returns the body row index of each settings field.
@@ -209,6 +212,8 @@ func settingsFieldRows() [settingsFieldCount]int {
 			rows[settingsFieldResumeMemory] = i
 		case settingsRowEQ:
 			rows[settingsFieldEQ] = i
+		case settingsRowSeekStep:
+			rows[settingsFieldSeekStep] = i
 		}
 	}
 	return rows

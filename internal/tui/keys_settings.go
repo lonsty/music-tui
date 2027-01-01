@@ -207,6 +207,13 @@ func (a *App) settingsActivateField() tea.Cmd {
 			a.saveSetting(store.KeyEQPreset, eqPresetKey(next))
 		}
 		return nil
+
+	case settingsFieldSeekStep:
+		next := a.cycleSeekStep(time.Now())
+		if a.st != nil {
+			a.saveSetting(store.KeySeekStep, seekStepKey(next))
+		}
+		return nil
 	}
 	return nil
 }

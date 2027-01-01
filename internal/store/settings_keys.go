@@ -46,6 +46,8 @@ const (
 	// KeyRecentPlaysLimit stores how many recent plays the track-info
 	// views load (default 5, clamped to 1..20).
 	KeyRecentPlaysLimit = "recent_plays_limit"
+	// KeySeekStep stores the seek distance in seconds for < and > (default 5).
+	KeySeekStep = "seek_step"
 	// ValResumeMemoryOn / ValResumeMemoryOff are the values for KeyResumeMemory.
 	ValResumeMemoryOn  = "on"
 	ValResumeMemoryOff = "off"

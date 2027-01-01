@@ -313,9 +313,9 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 	case actionPrev:
 		return a.cmdPlayPrev(), true
 	case actionSeekBack:
-		return a.cmdSeek(-seekStep), true
+		return a.cmdSeek(-ActiveSeekStep()), true
 	case actionSeekForward:
-		return a.cmdSeek(+seekStep), true
+		return a.cmdSeek(+ActiveSeekStep()), true
 	case actionRestartTrack:
 		if a.currentTrack == nil {
 			return nil, true

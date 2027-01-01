@@ -781,6 +781,14 @@ func (a *App) renderSettingsOverlay() string {
 	eqLabel := fieldLabel(T("settings_eq_label"), eqPad, eqActive)
 	eqLine := buildFieldLine(eqLabel, fieldValue(eqPresetDisplayLabel(ActiveEQPreset()), eqActive), eqActive)
 
+	ssActive := a.settingsActive == settingsFieldSeekStep
+	ssPad := labelColW - 2 - strWidth(T("settings_seek_step_label"))
+	if ssPad < 0 {
+		ssPad = 0
+	}
+	ssLabel := fieldLabel(T("settings_seek_step_label"), ssPad, ssActive)
+	ssLine := buildFieldLine(ssLabel, fieldValue(seekStepLabel(ActiveSeekStep()), ssActive), ssActive)
+
 	// ── Footer ────────────────────────────────────────────────────────────
 	footerScope := scopeOverlaySettingsBrowse
 	if a.settingsEditing {
@@ -836,6 +844,8 @@ func (a *App) renderSettingsOverlay() string {
 			return rmLine
 		case settingsRowEQ:
 			return eqLine
+		case settingsRowSeekStep:
+			return ssLine
 		default:
 			return ""
 		}
