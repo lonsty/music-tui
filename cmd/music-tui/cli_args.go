@@ -546,7 +546,7 @@ func parseArgsFull(args []string, out, errOut io.Writer) cliArgs {
 			"    --dedupe-playlist <name>       remove duplicate tracks from the named playlist and exit\n" +
 			"    --dedupe-all-playlists         remove duplicate tracks from every playlist and exit\n" +
 			"    --create-playlist <name>       create an empty playlist and exit (with --track or --query)\n" +
-			"    --save-queue-playlist <name>   save the persisted queue as a new playlist and exit\n" +
+			"    --save-queue-playlist <name>   save the persisted queue as a new playlist and exit (with --query / --sort-by / --limit / --dry-run)\n" +
 			"    --favorite <path>              add a track path to the built-in favorites playlist (repeatable)\n" +
 			"    --unfavorite <path>            remove a track path from the favorites playlist (repeatable)\n" +
 			"    --favorite-search <query>      add tracks matching a search query to favorites (repeatable)\n" +
@@ -1644,7 +1644,7 @@ func parseArgsFull(args []string, out, errOut io.Writer) cliArgs {
 		!*listAlbums && !*listAlbumsJSON && !*listArtists && !*listArtistsJSON && !*listGenres && !*listGenresJSON &&
 		!missingFilesSet && !missingFilesJSONSet && !listSettingsSet && !listSettingsJSONSet &&
 		!playlistDiffSet && !playlistDiffJSONSet && !searchQueueSet && !queuePlaylistSet && !queuePlaylistNextSet && !queuePlaylistInsertSet && !createPlaylistSet && !queueInsertSearchSet && !mergeSet && !prependSet &&
-		!playlistAddSearchSet && !playlistRemoveSearchSet && !playlistInsertSearchSet && !listFavoritesSet && !listFavoritesJSONSet &&
+		!playlistAddSearchSet && !playlistRemoveSearchSet && !playlistInsertSearchSet && !saveQueuePlaylistSet && !listFavoritesSet && !listFavoritesJSONSet &&
 		!duplicateReportSet && !duplicateReportJSONSet && !listSearchHistorySet && !listSearchHistoryJSONSet {
 		_, _ = fmt.Fprintf(errOut, "music-tui: --sort-by requires --sort-playlist, --sort-queue, --list-tracks, --search, --search-queue, --playlist-tracks, --queue-tracks, --queue-playlist, --create-playlist, --playlist-add-search, --playlist-remove-search, --playlist-insert-search, --queue-playlist-insert, --export-playlist, --export-queue, --export-all-playlists, --list-lyrics-offsets, --list-playlists, --missing-files, --list-settings, --duplicate-report, --merge-playlist or --playlist-diff (or their -json forms)\n")
 		return cliArgs{code: 2}
@@ -1659,7 +1659,7 @@ func parseArgsFull(args []string, out, errOut io.Writer) cliArgs {
 			!scrobbleExportSet && !scrobbleExportJSONSet && !duplicateReportSet && !duplicateReportJSONSet &&
 			!listeningStatsSet && !listeningStatsJSONSet && !playLogSet && !playLogJSONSet &&
 			!playlistDiffSet && !playlistDiffJSONSet && !searchQueueSet && !queuePlaylistSet && !queuePlaylistNextSet && !queuePlaylistInsertSet && !createPlaylistSet && !queueInsertSearchSet && !mergeSet && !prependSet &&
-			!playlistAddSearchSet && !playlistRemoveSearchSet && !playlistInsertSearchSet && !listFavoritesSet && !listFavoritesJSONSet && !listSearchHistorySet && !listSearchHistoryJSONSet {
+			!playlistAddSearchSet && !playlistRemoveSearchSet && !playlistInsertSearchSet && !saveQueuePlaylistSet && !listFavoritesSet && !listFavoritesJSONSet && !listSearchHistorySet && !listSearchHistoryJSONSet {
 			_, _ = fmt.Fprintf(errOut, "music-tui: --limit requires --history, --top-played, --list-tracks, --search, --search-queue, --queue-tracks, --playlist-tracks, --queue-playlist, --create-playlist, --playlist-add-search, --playlist-remove-search, --playlist-insert-search, --queue-playlist-insert, --export-playlist, --export-queue, --export-all-playlists, --list-lyrics-offsets, --list-playlists, --missing-files, --list-settings, --duplicate-report, --scrobble-export, --merge-playlist or --playlist-diff (or their -json forms)\n")
 			return cliArgs{code: 2}
 		}
@@ -1738,7 +1738,7 @@ func parseArgsFull(args []string, out, errOut io.Writer) cliArgs {
 		_, _ = fmt.Fprintf(errOut, "music-tui: --playlist-add-search and --playlist-remove-search require --query\n")
 		return cliArgs{code: 2}
 	}
-	if playlistQuerySet && !playlistAddSearchSet && !playlistRemoveSearchSet && !playlistInsertSearchSet && !mergeSet && !prependSet && !exportPlaylistSet && !playlistTracksSet && !playlistTracksJSONSet && !createPlaylistSet &&
+	if playlistQuerySet && !playlistAddSearchSet && !playlistRemoveSearchSet && !playlistInsertSearchSet && !mergeSet && !prependSet && !exportPlaylistSet && !playlistTracksSet && !playlistTracksJSONSet && !createPlaylistSet && !saveQueuePlaylistSet &&
 		!listTracksSet && !listTracksJSONSet && !queueTracksSet && !queueJSONSet && !exportAllSet &&
 		!exportAllLyricsSet && !exportAlbumsSet && !exportArtistsSet && !exportGenresSet &&
 		!*listGenres && !*listGenresJSON &&

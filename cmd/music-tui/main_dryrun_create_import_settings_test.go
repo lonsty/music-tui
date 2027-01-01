@@ -70,7 +70,7 @@ func TestRunDryRunCreateImportPreviewsDoNotWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	out.Reset()
-	if code := runSaveQueuePlaylist(st, "Road", true, &out, &errOut); code != 0 || out.String() != "Would save 2 tracks to Road (2)\n" {
+	if code := runSaveQueuePlaylist(st, "Road", "", "", 0, true, &out, &errOut); code != 0 || out.String() != "Would save 2 tracks to Road (2)\n" {
 		t.Fatalf("save dry-run code=%d out=%q stderr=%q", code, out.String(), errOut.String())
 	}
 	// Import all playlists preview (two M3U files).

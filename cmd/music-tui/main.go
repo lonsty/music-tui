@@ -631,7 +631,7 @@ func main() {
 		os.Exit(code)
 	}
 	if cli.saveQueuePlaylist != "" {
-		code := runSaveQueuePlaylist(st, cli.saveQueuePlaylist, cli.dryRun, os.Stdout, os.Stderr)
+		code := runSaveQueuePlaylist(st, cli.saveQueuePlaylist, cli.exportQuery, cli.sortBy, cli.historyLimit, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()
 		os.Exit(code)
 	}

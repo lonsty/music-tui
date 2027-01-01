@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **CLI save queue playlist filters** — `--save-queue-playlist <name>` now honours `--query` (shared search semantics), `--sort-by` (including `plays`) / `--sort-desc` and `--limit`, and previews the processed count with `--dry-run`; an empty filter result still creates an empty playlist.
 - **TUI queue all visible tracks** — `A` (`queue.append_visible`) in the local library track list (honouring search, drill-down, favorites-only filter and sort) and the playlist track level appends every currently displayed track to the queue tail in display order, skipping IDs already queued, with a single 5-second undo snapshot and a `Queued N tracks` status.
 - **TUI playlist-list reverse sort** — `O` (`playlist.list_sort_desc`) in the playlist list level reverses the current sort field (defaulting to name descending), keeps the cursor on the same playlist, persists the new order, supports the 5-second `u` undo and shows the `↓` status marker.
 - **Sort library by play count** — new `plays` sort order at the end of the `o` cycle (and `--sort-by plays` in every CLI sort/export mode): most-played first, never-played last, ties fall back to the default artist/album order; reversed (`O`, `--sort-desc`) keeps never-played last. TUI loads cumulative play counts at startup and refreshes them after recorded plays when the order or weighted shuffle needs them.

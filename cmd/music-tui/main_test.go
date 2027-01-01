@@ -2568,7 +2568,7 @@ func TestRunSaveQueuePlaylist(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
-	if code := runSaveQueuePlaylist(st, "Saved Queue", false, &out, &errOut); code != 0 || out.String() != "Saved 2 tracks to Saved Queue\n" {
+	if code := runSaveQueuePlaylist(st, "Saved Queue", "", "", 0, false, &out, &errOut); code != 0 || out.String() != "Saved 2 tracks to Saved Queue\n" {
 		t.Fatalf("code=%d out=%q stderr=%q", code, out.String(), errOut.String())
 	}
 	pl, err := st.GetPlaylistByName("Saved Queue")
@@ -2585,13 +2585,13 @@ func TestRunSaveQueuePlaylist(t *testing.T) {
 	}
 	// Name collision gets a numeric suffix.
 	out.Reset()
-	if code := runSaveQueuePlaylist(st, "Saved Queue", false, &out, &errOut); code != 0 || out.String() != "Saved 2 tracks to Saved Queue (2)\n" {
+	if code := runSaveQueuePlaylist(st, "Saved Queue", "", "", 0, false, &out, &errOut); code != 0 || out.String() != "Saved 2 tracks to Saved Queue (2)\n" {
 		t.Fatalf("second code=%d out=%q stderr=%q", code, out.String(), errOut.String())
 	}
 	// Empty queue still creates an empty playlist.
 	st2, _ := seedPlaylistCLIStore(t)
 	out.Reset()
-	if code := runSaveQueuePlaylist(st2, "Empty", false, &out, &errOut); code != 0 || out.String() != "Saved 0 tracks to Empty\n" {
+	if code := runSaveQueuePlaylist(st2, "Empty", "", "", 0, false, &out, &errOut); code != 0 || out.String() != "Saved 0 tracks to Empty\n" {
 		t.Fatalf("empty code=%d out=%q", code, out.String())
 	}
 	pl2, err := st2.GetPlaylistByName("Empty")

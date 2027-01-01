@@ -215,11 +215,11 @@ func TestSaveQueuePlaylistUniqueAndReserved(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
-	if code := runSaveQueuePlaylist(st, "Saved", false, &out, &errOut); code != 0 || out.String() != "Saved 2 tracks to Saved (2)\n" {
+	if code := runSaveQueuePlaylist(st, "Saved", "", "", 0, false, &out, &errOut); code != 0 || out.String() != "Saved 2 tracks to Saved (2)\n" {
 		t.Fatalf("duplicate save code=%d out=%q err=%q", code, out.String(), errOut.String())
 	}
 	out.Reset()
-	if code := runSaveQueuePlaylist(st, "favorites", false, &out, &errOut); code != 0 || out.String() != "Saved 2 tracks to favorites (2)\n" {
+	if code := runSaveQueuePlaylist(st, "favorites", "", "", 0, false, &out, &errOut); code != 0 || out.String() != "Saved 2 tracks to favorites (2)\n" {
 		t.Fatalf("reserved save code=%d out=%q err=%q", code, out.String(), errOut.String())
 	}
 	// Importing under the reserved name also lands in the (2) family.

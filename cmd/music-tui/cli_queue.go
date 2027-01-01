@@ -302,41 +302,54 @@ func runSortQueue(st *store.Store, field string, dryRun bool, stdout, stderr io.
 // runSaveQueuePlaylist saves the persisted play queue as a new playlist in
 // queue order; missing tracks are skipped and name collisions get a numeric
 // suffix. The queue itself is not modified.
-func runSaveQueuePlaylist(st *store.Store, name string, dryRun bool, stdout, stderr io.Writer) int {
+func runSaveQueuePlaylist(st *store.Store, name, query, sortBy string, limit int, dryRun bool, stdout, stderr io.Writer) int {
 	raw, err := st.GetSetting(store.KeyQueueIDs)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "music-tui: save queue playlist: %v\n", err)
 		return 1
 	}
 	ids := parseQueueIDs(raw)
+	tracks, err := st.AllTracks()
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: save queue playlist: %v\n", err)
+		return 1
+	}
+	byID := make(map[string]library.Track, len(tracks))
+	for i := range tracks {
+		byID[tracks[i].ID] = tracks[i]
+	}
+	// Resolve queue IDs to library tracks in queue order, skipping missing and
+	// duplicate IDs, then apply the shared filter, sort and limit modifiers.
+	seen := make(map[string]bool, len(ids))
+	queueTracks := make([]library.Track, 0, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		tr, ok := byID[id]
+		if !ok {
+			continue
+		}
+		seen[id] = true
+		queueTracks = append(queueTracks, tr)
+	}
+	queueTracks = filterTracksByQuery(queueTracks, query)
+	sortTracksByField(queueTracks, sortBy)
+	queueTracks = applyLimit(queueTracks, limit)
+	saveIDs := make([]string, len(queueTracks))
+	for i := range queueTracks {
+		saveIDs[i] = queueTracks[i].ID
+	}
 	if dryRun {
 		unique, err := st.NewPlaylistNameAvoidingFavorites(strings.TrimSpace(name))
 		if err != nil {
 			_, _ = fmt.Fprintf(stderr, "music-tui: save queue playlist: %v\n", err)
 			return 1
 		}
-		tracks, err := st.AllTracks()
-		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "music-tui: save queue playlist: %v\n", err)
-			return 1
-		}
-		known := make(map[string]struct{}, len(tracks))
-		for i := range tracks {
-			known[tracks[i].ID] = struct{}{}
-		}
-		seen := make(map[string]bool, len(ids))
-		count := 0
-		for _, id := range ids {
-			if _, ok := known[id]; !ok || seen[id] {
-				continue
-			}
-			seen[id] = true
-			count++
-		}
-		_, _ = fmt.Fprintf(stdout, "Would save %d tracks to %s\n", count, unique)
+		_, _ = fmt.Fprintf(stdout, "Would save %d tracks to %s\n", len(saveIDs), unique)
 		return 0
 	}
-	pl, count, err := st.CreatePlaylistFromTrackIDs(name, ids)
+	pl, count, err := st.CreatePlaylistFromTrackIDs(name, saveIDs)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "music-tui: save queue playlist: %v\n", err)
 		return 1
