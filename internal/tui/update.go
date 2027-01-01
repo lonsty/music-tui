@@ -798,6 +798,9 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		return a, a.handleKey(msg)
 
+	case tea.MouseMsg:
+		return a, a.handleMouse(msg)
+
 	case cursor.BlinkMsg:
 		return a, a.blinkActiveInput(msg)
 
