@@ -148,7 +148,7 @@ func TrackMatchesQueryPre(t Track, field SearchField, q string, qASCII bool) boo
 	case SearchFieldGenre:
 		return ContainsFoldPre(t.Genre, q, qASCII)
 	case SearchFieldYear:
-		return ContainsFoldPre(t.Year, q, qASCII)
+		return yearMatches(t.Year, q)
 	case SearchFieldPath:
 		return ContainsFoldPre(SanitizeDisplayText(t.Path), q, qASCII)
 	case SearchFieldTrackNumber:
@@ -177,14 +177,36 @@ func ratingMatches(rating int, q string) bool {
 	if q == "" {
 		return false
 	}
-	op := "="
-	for _, prefix := range []string{">=", "<=", ">", "<"} {
-		if strings.HasPrefix(q, prefix) {
-			op = prefix
-			q = strings.TrimSpace(strings.TrimPrefix(q, prefix))
-			break
+	have := NormalizeRating(rating)
+	if strings.Contains(q, "..") {
+		// Closed range r:[min]..[max] with inclusive bounds clamped to the
+		// 0..MaxRating scale; an empty side is unbounded.  Both sides empty,
+		// non-numeric values, out-of-range values and reversed ranges match
+		// nothing.
+		lo, hi, found := strings.Cut(q, "..")
+		if !found || strings.Contains(hi, "..") {
+			return false
 		}
+		lo, hi = strings.TrimSpace(lo), strings.TrimSpace(hi)
+		if lo == "" && hi == "" {
+			return false
+		}
+		if lo != "" {
+			n, ok := parseRatingSpec(lo)
+			if !ok || have < n {
+				return false
+			}
+		}
+		if hi != "" {
+			n, ok := parseRatingSpec(hi)
+			if !ok || have > n {
+				return false
+			}
+		}
+		return true
 	}
+	op, rest := cutCompareOp(q)
+	q = rest
 	if q == "" {
 		return false
 	}
@@ -198,7 +220,6 @@ func ratingMatches(rating int, q string) bool {
 		return false
 	}
 	n = NormalizeRating(n)
-	have := NormalizeRating(rating)
 	switch op {
 	case ">=":
 		return have >= n
@@ -210,6 +231,130 @@ func ratingMatches(rating int, q string) bool {
 		return have < n
 	}
 	return have == n
+}
+
+// parseRatingSpec parses a plain decimal rating value in the supported 0..5
+// range.  Out-of-range or non-numeric values are rejected for range bounds.
+func parseRatingSpec(q string) (int, bool) {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return 0, false
+	}
+	for i := 0; i < len(q); i++ {
+		if q[i] < '0' || q[i] > '9' {
+			return 0, false
+		}
+	}
+	n, err := strconv.Atoi(q)
+	if err != nil || n < 0 || n > MaxRating {
+		return 0, false
+	}
+	return n, true
+}
+
+// yearMatches reports whether the raw track year satisfies a y: search term.
+// A term carrying a comparison operator (>=, >, <=, <) or a ".." range is
+// matched numerically against the year (4-digit year or YYYY-MM-DD date);
+// tracks with an empty or unparseable year never satisfy a numeric form.
+// Any other term keeps the plain case-insensitive substring match.
+func yearMatches(rawYear, q string) bool {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return false
+	}
+	op, rest := cutCompareOp(q)
+	if op != "=" || strings.Contains(q, "..") {
+		have := parseTrackYear(rawYear)
+		if have <= 0 {
+			return false
+		}
+		if op != "=" {
+			want, ok := parseYearSpec(rest)
+			if !ok {
+				return false
+			}
+			switch op {
+			case ">=":
+				return have >= want
+			case "<=":
+				return have <= want
+			case ">":
+				return have > want
+			case "<":
+				return have < want
+			}
+			return have == want
+		}
+		lo, hi, found := strings.Cut(q, "..")
+		if !found || strings.Contains(hi, "..") {
+			return false
+		}
+		lo, hi = strings.TrimSpace(lo), strings.TrimSpace(hi)
+		if lo == "" && hi == "" {
+			return false
+		}
+		if lo != "" {
+			want, ok := parseYearSpec(lo)
+			if !ok || have < want {
+				return false
+			}
+		}
+		if hi != "" {
+			want, ok := parseYearSpec(hi)
+			if !ok || have > want {
+				return false
+			}
+		}
+		return true
+	}
+	return ContainsFold(rawYear, q)
+}
+
+// cutCompareOp splits an optional comparison operator (>=, <=, >, <) from a
+// numeric search term.
+func cutCompareOp(q string) (op, rest string) {
+	for _, prefix := range []string{">=", "<=", ">", "<"} {
+		if strings.HasPrefix(q, prefix) {
+			return prefix, strings.TrimSpace(strings.TrimPrefix(q, prefix))
+		}
+	}
+	return "=", q
+}
+
+// parseYearSpec parses a year bound: a 4-digit year or a YYYY-MM-DD-style
+// date (first four digits used).  Anything else is invalid.
+func parseYearSpec(q string) (int, bool) {
+	q = strings.TrimSpace(q)
+	if len(q) < 4 {
+		return 0, false
+	}
+	if len(q) > 4 && q[4] != '-' {
+		return 0, false
+	}
+	for i := 0; i < 4; i++ {
+		if q[i] < '0' || q[i] > '9' {
+			return 0, false
+		}
+	}
+	if len(q) > 4 {
+		// Reject malformed date tails like "1990-xx".
+		for i := 5; i < len(q); i++ {
+			if (q[i] < '0' || q[i] > '9') && q[i] != '-' {
+				return 0, false
+			}
+		}
+	}
+	n, err := strconv.Atoi(q[:4])
+	if err != nil || n <= 0 {
+		return 0, false
+	}
+	return n, true
+}
+
+// parseTrackYear extracts the numeric year from a track tag; returns 0 when
+// the value is empty or unparseable.
+func parseTrackYear(raw string) int {
+	return normaliseYear(raw)
 }
 
 // durationMatches reports whether track duration d satisfies the duration
