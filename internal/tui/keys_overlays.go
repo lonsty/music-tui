@@ -49,6 +49,38 @@ func (a *App) handleHelpSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	return a.forwardToInput(msg, []Scope{scopeInputSearch})
 }
 
+// enterSettingsSearch switches the open settings overlay into its search
+// input state, seeding the shared input with the active settings query.
+func (a *App) enterSettingsSearch() {
+	a.activeOvl = overlaySettingsSearch
+	a.syncSearchInputWidth(a.overlayInnerW(idealOverlayW, minOverlayW))
+	a.searchInput.SetValue(a.settingsQuery)
+	a.searchInput.Focus()
+	a.searchInput.CursorEnd()
+}
+
+// handleSettingsSearchAction routes actions resolved in the settings search
+// input: Enter keeps the filter and returns to browse mode, Esc cancels and
+// clears the filter, and all other keys go to the shared text input.
+func (a *App) handleSettingsSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
+	switch action {
+	case actionSearchPlay:
+		a.activeOvl = overlaySettings
+		a.settingsQuery = strings.TrimSpace(a.searchInput.Value())
+		a.searchInput.Blur()
+		a.settingsSyncActiveToFilter()
+		return nil
+	case actionSearchCancel:
+		a.activeOvl = overlaySettings
+		a.settingsQuery = ""
+		a.searchInput.SetValue("")
+		a.searchInput.Blur()
+		a.settingsSyncActiveToFilter()
+		return nil
+	}
+	return a.forwardToInput(msg, []Scope{scopeInputSearch})
+}
+
 func (a *App) handleInfoKey(msg tea.KeyMsg) tea.Cmd {
 	return a.runAction([]Scope{scopeOverlayInfo, scopeGlobal}, msg, a.handleOverlayScrollAction)
 }

@@ -283,6 +283,7 @@ const (
 	overlayNone                 overlay = iota
 	overlayHelp                         // ? key
 	overlayHelpSearch                   // / inside the help overlay — filter help rows
+	overlaySettingsSearch               // / inside the settings overlay — filter fields
 	overlaySearch                       // / key
 	overlayInfo                         // i key — track detail
 	overlaySettings                     // , key — settings

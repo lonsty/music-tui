@@ -399,6 +399,9 @@ func playlistListSortLabel(o playlistListSortOrder) string {
 type OverlayState struct {
 	// helpQuery is the active help-overlay search filter (empty = all rows).
 	helpQuery string
+	// settingsQuery is the active settings-overlay search filter (empty = all
+	// fields).
+	settingsQuery string
 
 	// infoStats holds the play statistics of the track the track-info overlay
 	// is currently showing; infoStatsTrackID guards against stale async loads.

@@ -90,6 +90,7 @@ const (
 	actionSettingsCommit      ActionID = "settings.commit"
 	actionSettingsCancel      ActionID = "settings.cancel"
 	actionSettingsClose       ActionID = "settings.close"
+	actionSettingsSearch      ActionID = "settings.search"
 	actionSettingsScrollUp    ActionID = "overlay.scroll_up"
 	actionSettingsScrollDown  ActionID = "overlay.scroll_down"
 	actionOverlayScroll       ActionID = "overlay.scroll"
@@ -354,6 +355,8 @@ var keyBindings = []Binding{
 		allScopes(scopeOverlayListeningStats), func(a *App) bool { return a.listeningStatsFilterVisible() }),
 	b(actionListeningStatsClose, []string{"esc"}, "Esc", "Esc", "queue_close", "action_close", groupExit, 98,
 		allScopes(scopeOverlayListeningStats)),
+	b(actionSettingsSearch, []string{"/"}, "/", "/", "hint_search", "action_settings_search", groupObject, 36,
+		allScopes(scopeOverlaySettingsBrowse)),
 	b(actionSettingsClose, []string{"esc"}, "Esc", "Esc", "settings_cancel", "action_close", groupExit, 98,
 		allScopes(scopeOverlaySettingsBrowse)),
 	b(actionSettingsCancel, []string{"esc"}, "Esc", "Esc", "settings_cancel", "action_cancel", groupExit, 98,
@@ -924,7 +927,7 @@ func (a *App) activeScopes() []Scope {
 	switch {
 	case a.activeOvl == overlaySettings && a.settingsEditing:
 		scopes = append(scopes, scopeOverlaySettingsEdit)
-	case a.activeOvl == overlaySearch, a.activeOvl == overlayHelpSearch, a.activeOvl == overlayQueueSearch, a.activeOvl == overlayRecentSearch, a.activeOvl == overlayTopPlayedSearch || a.activeOvl == overlayDuplicatesSearch, a.activeOvl == overlayListeningStatsSearch, a.activeOvl == overlayAddToPlaylistSearch:
+	case a.activeOvl == overlaySearch, a.activeOvl == overlayHelpSearch, a.activeOvl == overlaySettingsSearch, a.activeOvl == overlayQueueSearch, a.activeOvl == overlayRecentSearch, a.activeOvl == overlayTopPlayedSearch || a.activeOvl == overlayDuplicatesSearch, a.activeOvl == overlayListeningStatsSearch, a.activeOvl == overlayAddToPlaylistSearch:
 		scopes = append(scopes, scopeInputSearch)
 	case a.activeOvl == overlayAddToPlaylist && a.overlayCreating:
 		scopes = append(scopes, scopeOverlayAddCreate)
@@ -965,6 +968,8 @@ func (a *App) activeScopes() []Scope {
 		if !a.settingsEditing {
 			scopes = append(scopes, scopeOverlaySettingsBrowse)
 		}
+	case overlaySettingsSearch:
+		// handled above as scopeInputSearch (modal)
 	}
 
 	// 4. Fullscreen.

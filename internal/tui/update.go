@@ -816,7 +816,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	// Forward to search input while search overlay is active.
-	if a.activeOvl == overlaySearch || a.activeOvl == overlayHelpSearch || a.activeOvl == overlayQueueSearch || a.activeOvl == overlayRecentSearch || a.activeOvl == overlayTopPlayedSearch || a.activeOvl == overlayDuplicatesSearch || a.activeOvl == overlayListeningStatsSearch || a.activeOvl == overlayAddToPlaylistSearch {
+	if a.activeOvl == overlaySearch || a.activeOvl == overlayHelpSearch || a.activeOvl == overlaySettingsSearch || a.activeOvl == overlayQueueSearch || a.activeOvl == overlayRecentSearch || a.activeOvl == overlayTopPlayedSearch || a.activeOvl == overlayDuplicatesSearch || a.activeOvl == overlayListeningStatsSearch || a.activeOvl == overlayAddToPlaylistSearch {
 		var cmd tea.Cmd
 		before := a.searchInput.Value()
 		a.searchInput, cmd = a.searchInput.Update(msg)
@@ -876,7 +876,7 @@ func (a *App) blinkActiveInput(msg tea.Msg) tea.Cmd {
 		a.nameInput, cmd = a.nameInput.Update(msg)
 	case a.addingTracks:
 		a.addInput, cmd = a.addInput.Update(msg)
-	case a.activeOvl == overlaySearch, a.activeOvl == overlayHelpSearch, a.activeOvl == overlayAddToPlaylistSearch:
+	case a.activeOvl == overlaySearch, a.activeOvl == overlayHelpSearch, a.activeOvl == overlaySettingsSearch, a.activeOvl == overlayAddToPlaylistSearch:
 		a.searchInput, cmd = a.searchInput.Update(msg)
 	default:
 		return nil

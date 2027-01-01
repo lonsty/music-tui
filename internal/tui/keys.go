@@ -79,6 +79,9 @@ func (a *App) closeSettings() {
 	a.activeOvl = overlayNone
 	a.ovlScrollRow = 0
 	a.settingsEditing = false
+	a.settingsQuery = ""
+	a.searchInput.SetValue("")
+	a.searchInput.Blur()
 	a.musicDirInput.Blur()
 	a.settingsInput.Blur()
 }
@@ -298,7 +301,7 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 		a.ovlScrollRow = 0
 		return nil, true
 	case actionReload:
-		if a.activeOvl == overlaySettings {
+		if a.activeOvl == overlaySettings || a.activeOvl == overlaySettingsSearch {
 			return a.settingsReloadLibrary(), true
 		}
 		return a.reloadLibrary(), true
@@ -480,6 +483,11 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 	case actionHelpSearch:
 		if a.activeOvl == overlayHelp {
 			a.enterHelpSearch()
+		}
+		return nil, true
+	case actionSettingsSearch:
+		if a.activeOvl == overlaySettings && !a.settingsEditing {
+			a.enterSettingsSearch()
 		}
 		return nil, true
 	case actionSearch:
@@ -735,6 +743,9 @@ func (a *App) dispatchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	top := scopes[0]
 	switch {
 	case isInputScope(top):
+		if a.activeOvl == overlaySettingsSearch {
+			return a.handleSettingsSearchAction(action, msg)
+		}
 		return a.handleInputAction(action, msg, top)
 	case top == scopeConfirm:
 		return a.handleDeletePlaylistAction(action, msg)
@@ -809,6 +820,11 @@ func (a *App) applySearchInputValue() {
 	if a.activeOvl == overlayHelpSearch {
 		a.helpQuery = strings.TrimSpace(a.searchInput.Value())
 		a.ovlScrollRow = 0
+		return
+	}
+	if a.activeOvl == overlaySettingsSearch {
+		a.settingsQuery = strings.TrimSpace(a.searchInput.Value())
+		a.settingsSyncActiveToFilter()
 		return
 	}
 	if a.ovlAddSearchScope() {

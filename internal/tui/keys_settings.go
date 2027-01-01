@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/lonsty/music-tui/internal/library"
 	"github.com/lonsty/music-tui/internal/store"
 )
 
@@ -57,23 +58,179 @@ func (a *App) handleSettingsAction(action ActionID, msg tea.KeyMsg, top Scope) t
 	return nil
 }
 
-// settingsMoveNext moves the selection to the next field, wrapping around,
-// and scrolls ovlScrollRow to keep the selected field visible.
+// settingsFieldLabel returns the localized label of a settings field.
+func settingsFieldLabel(f settingsField) string {
+	switch f {
+	case settingsFieldMusicDir:
+		return T("settings_dir_label")
+	case settingsFieldChipOpts:
+		return T("settings_opts_label")
+	case settingsFieldLanguage:
+		return T("settings_lang_label")
+	case settingsFieldFormat:
+		return T("settings_fmt_label")
+	case settingsFieldIconSet:
+		return T("settings_icon_set_label")
+	case settingsFieldTheme:
+		return T("settings_theme_label")
+	case settingsFieldRightMode:
+		return T("settings_right_mode_label")
+	case settingsFieldCollapsed:
+		return T("settings_collapsed_label")
+	case settingsFieldSort:
+		return T("settings_sort_label")
+	case settingsFieldOnlineLyrics:
+		return T("settings_online_lyrics_label")
+	case settingsFieldReplayGain:
+		return T("settings_replay_gain_label")
+	case settingsFieldResumeMemory:
+		return T("settings_resume_memory_label")
+	case settingsFieldEQ:
+		return T("settings_eq_label")
+	case settingsFieldSeekStep:
+		return T("settings_seek_step_label")
+	case settingsFieldVolumeStep:
+		return T("settings_volume_step_label")
+	case settingsFieldRecentPlays:
+		return T("settings_recent_plays_label")
+	case settingsFieldPlaybackSpeed:
+		return T("settings_speed_label")
+	}
+	return ""
+}
+
+// settingsFieldValueLabel returns the plain current value text of a field (used
+// for search matching; color/styling is not included).
+func (a *App) settingsFieldValueLabel(f settingsField) string {
+	switch f {
+	case settingsFieldMusicDir:
+		return a.musicDir
+	case settingsFieldChipOpts:
+		return a.chip8Options
+	case settingsFieldLanguage:
+		if ActiveLang() == LangZH {
+			return T("settings_lang_zh")
+		}
+		return T("settings_lang_en")
+	case settingsFieldFormat:
+		return formatPrefLabel(a.formatPref)
+	case settingsFieldIconSet:
+		return iconSetDisplayLabel(ActiveIconSet())
+	case settingsFieldTheme:
+		return themeDisplayLabel(ActiveTheme())
+	case settingsFieldRightMode:
+		if a.rightMode == rightPanelLyrics {
+			return T("settings_right_mode_lyrics")
+		}
+		return T("settings_right_mode_player")
+	case settingsFieldCollapsed:
+		if a.rightCollapsed {
+			return T("settings_collapsed_on")
+		}
+		return T("settings_collapsed_off")
+	case settingsFieldSort:
+		return sortOrderLabel(a.sortOrder)
+	case settingsFieldOnlineLyrics:
+		if a.lyricsOnline {
+			return T("settings_online_lyrics_on")
+		}
+		return T("settings_online_lyrics_off")
+	case settingsFieldReplayGain:
+		return replayGainModeDisplayLabel(ActiveReplayGainMode())
+	case settingsFieldResumeMemory:
+		return resumeMemoryDisplayLabel(ActiveResumeMemory())
+	case settingsFieldEQ:
+		return eqPresetDisplayLabel(ActiveEQPreset())
+	case settingsFieldSeekStep:
+		return seekStepLabel(ActiveSeekStep())
+	case settingsFieldVolumeStep:
+		return volumeStepLabel(ActiveVolumeStep())
+	case settingsFieldRecentPlays:
+		return recentPlaysLimitLabel(ActiveRecentPlaysLimit())
+	case settingsFieldPlaybackSpeed:
+		return fmt.Sprintf("%.2fx", ActiveSpeed())
+	}
+	return ""
+}
+
+// settingsFilteredFields returns the fields matching settingsQuery in display
+// order.  An empty query returns every field.
+func (a *App) settingsFilteredFields() []settingsField {
+	q := strings.TrimSpace(a.settingsQuery)
+	if q == "" {
+		out := make([]settingsField, settingsFieldCount)
+		for i := range out {
+			out[i] = settingsField(i)
+		}
+		return out
+	}
+	tokens := library.TokenizeSearch(q)
+	out := make([]settingsField, 0, settingsFieldCount)
+	for f := settingsField(0); f < settingsFieldCount; f++ {
+		if library.SearchTermsMatch([]string{settingsFieldLabel(f), a.settingsFieldValueLabel(f)}, tokens) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// settingsSyncActiveToFilter keeps settingsActive on a field still visible
+// under the active query (first match when the old one is hidden).
+func (a *App) settingsSyncActiveToFilter() {
+	fields := a.settingsFilteredFields()
+	if len(fields) == 0 {
+		return
+	}
+	for _, f := range fields {
+		if f == a.settingsActive {
+			return
+		}
+	}
+	a.settingsActive = fields[0]
+}
+
+// settingsMoveNext moves the selection to the next visible field, wrapping
+// around, and scrolls ovlScrollRow to keep the selected field visible.
 func (a *App) settingsMoveNext() {
+	fields := a.settingsFilteredFields()
+	if len(fields) == 0 {
+		return
+	}
 	rows := settingsFieldRows()
-	a.settingsActive = (a.settingsActive + 1) % settingsFieldCount
+	for i, f := range fields {
+		if f == a.settingsActive {
+			a.settingsActive = fields[(i+1)%len(fields)]
+			a.ovlScrollRow = rows[a.settingsActive]
+			return
+		}
+	}
+	a.settingsActive = fields[0]
 	a.ovlScrollRow = rows[a.settingsActive]
 }
 
-// settingsMovePrev moves the selection to the previous field, wrapping around.
+// settingsMovePrev moves the selection to the previous visible field, wrapping around.
 func (a *App) settingsMovePrev() {
+	fields := a.settingsFilteredFields()
+	if len(fields) == 0 {
+		return
+	}
 	rows := settingsFieldRows()
-	a.settingsActive = (a.settingsActive + settingsFieldCount - 1) % settingsFieldCount
+	for i, f := range fields {
+		if f == a.settingsActive {
+			a.settingsActive = fields[(i+len(fields)-1)%len(fields)]
+			a.ovlScrollRow = rows[a.settingsActive]
+			return
+		}
+	}
+	a.settingsActive = fields[len(fields)-1]
 	a.ovlScrollRow = rows[a.settingsActive]
 }
 
 // settingsActivateField handles the edit action in browse mode.
 func (a *App) settingsActivateField() tea.Cmd {
+	if len(a.settingsFilteredFields()) == 0 {
+		return nil
+	}
 	switch a.settingsActive {
 	case settingsFieldMusicDir:
 		a.settingsEditing = true

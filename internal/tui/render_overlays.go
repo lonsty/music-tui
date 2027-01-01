@@ -886,7 +886,39 @@ func (a *App) renderSettingsOverlay() string {
 	}
 	footer := a.renderFooterChips(footerScope)
 
-	titleRows := []string{title, topDiv}
+	var titleRows []string
+	if a.activeOvl == overlaySettingsSearch {
+		a.syncSearchInputWidth(lineW)
+		view := a.searchInput.View()
+		if fast {
+			var rb strings.Builder
+			rb.Grow(lineW + 64)
+			if tc {
+				writeStyledOpen(&rb, yellow, "", true)
+				rb.WriteString(iconSearch())
+				rb.WriteByte(' ')
+				rb.WriteString("\x1b[0m")
+			} else {
+				rb.WriteString(iconSearch())
+				rb.WriteByte(' ')
+			}
+			rb.WriteString(view)
+			row := rb.String()
+			if strWidth(row) > lineW {
+				row = clipToWidth(ansiStyled(iconSearch()+" ", yellow, "", true)+view, lineW)
+			}
+			titleRows = append(titleRows, row)
+		} else {
+			prompt := ansiStyled(iconSearch()+" ", yellow, "", true)
+			titleRows = append(titleRows, clipToWidth(prompt+view, lineW))
+		}
+		titleRows = append(titleRows, clipToWidth(a.renderFooterChips(scopeInputSearch), lineW), topDiv)
+	} else {
+		if a.settingsQuery != "" {
+			title += a.searchFilterChip(a.settingsQuery)
+		}
+		titleRows = []string{title, topDiv}
+	}
 
 	rowText := func(row settingsRow) string {
 		switch row {
@@ -946,9 +978,70 @@ func (a *App) renderSettingsOverlay() string {
 			return ""
 		}
 	}
-	bodyRows := make([]string, 0, len(settingsBodyPlan))
-	for _, row := range settingsBodyPlan {
-		bodyRows = append(bodyRows, rowText(row))
+	fieldRow := map[settingsField]settingsRow{
+		settingsFieldMusicDir:      settingsRowDir,
+		settingsFieldChipOpts:      settingsRowOpts,
+		settingsFieldLanguage:      settingsRowLang,
+		settingsFieldFormat:        settingsRowFmt,
+		settingsFieldIconSet:       settingsRowIcon,
+		settingsFieldTheme:         settingsRowTheme,
+		settingsFieldRightMode:     settingsRowRightMode,
+		settingsFieldCollapsed:     settingsRowCollapsed,
+		settingsFieldSort:          settingsRowSort,
+		settingsFieldOnlineLyrics:  settingsRowOnlineLyrics,
+		settingsFieldReplayGain:    settingsRowReplayGain,
+		settingsFieldResumeMemory:  settingsRowResumeMemory,
+		settingsFieldEQ:            settingsRowEQ,
+		settingsFieldSeekStep:      settingsRowSeekStep,
+		settingsFieldVolumeStep:    settingsRowVolumeStep,
+		settingsFieldRecentPlays:   settingsRowRecentPlays,
+		settingsFieldPlaybackSpeed: settingsRowPlaybackSpeed,
+	}
+	sectionForRow := func(row settingsRow) settingsRow {
+		switch row {
+		case settingsRowDir, settingsRowReload:
+			return settingsRowSectionLib
+		case settingsRowOpts, settingsRowOptsHint, settingsRowOptsEx:
+			return settingsRowSectionChip
+		case settingsRowLang:
+			return settingsRowSectionLang
+		case settingsRowFmt:
+			return settingsRowSectionFmt
+		case settingsRowIcon, settingsRowTheme:
+			return settingsRowSectionIcon
+		default:
+			return settingsRowSectionUI
+		}
+	}
+	var bodyRows []string
+	filterActive := strings.TrimSpace(a.settingsQuery) != ""
+	if filterActive {
+		fields := a.settingsFilteredFields()
+		if len(fields) == 0 {
+			emptyText := fmt.Sprintf(T("no_search_results"), a.settingsQuery) + "\n" + T("search_clear_hint") +
+				" " + a.renderChip(actionSettingsSearch)
+			bodyRows = []string{centerEmptyLines(strings.Split(emptyText, "\n"), lineW, 1)}
+		} else {
+			lastSection := settingsRow(-1)
+			bodyRows = append(bodyRows, "\n")
+			for _, f := range fields {
+				row := fieldRow[f]
+				if sec := sectionForRow(row); sec != lastSection {
+					if lastSection != settingsRow(-1) {
+						bodyRows = append(bodyRows, "\n")
+					}
+					bodyRows = append(bodyRows, rowText(sec), "\n")
+					lastSection = sec
+				}
+				bodyRows = append(bodyRows, rowText(row))
+			}
+			bodyRows = append(bodyRows, "\n")
+		}
+	} else {
+		bodyRows = make([]string, 0, len(settingsBodyPlan))
+		for _, row := range settingsBodyPlan {
+			bodyRows = append(bodyRows, rowText(row))
+		}
 	}
 
 	hintRows := []string{topDiv, footer}
