@@ -328,6 +328,7 @@ const (
 	playlistListSortTracks
 	playlistListSortDuration
 	playlistListSortAdded
+	playlistListSortMissing
 	playlistListSortOrderCount
 )
 
@@ -343,6 +344,8 @@ func parsePlaylistListSort(s string) playlistListSortOrder {
 		return playlistListSortDuration
 	case "added":
 		return playlistListSortAdded
+	case "missing":
+		return playlistListSortMissing
 	default:
 		return playlistListSortDefault
 	}
@@ -360,6 +363,8 @@ func playlistListSortValue(o playlistListSortOrder) string {
 		return "duration"
 	case playlistListSortAdded:
 		return "added"
+	case playlistListSortMissing:
+		return "missing"
 	default:
 		return "default"
 	}
@@ -374,6 +379,8 @@ func playlistListSortLabel(o playlistListSortOrder) string {
 		return T("sort_playlist_duration")
 	case playlistListSortAdded:
 		return T("sort_playlist_added")
+	case playlistListSortMissing:
+		return T("sort_playlist_missing")
 	default:
 		return T("sort_name")
 	}

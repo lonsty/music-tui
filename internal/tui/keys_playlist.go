@@ -413,6 +413,8 @@ func playlistListSortKey(o playlistListSortOrder) string {
 		return "duration"
 	case playlistListSortAdded:
 		return "added"
+	case playlistListSortMissing:
+		return "missing"
 	default:
 		return "name"
 	}
@@ -438,6 +440,10 @@ func sortPlaylistSlice(pls []store.Playlist, field string) {
 				return cb.IsZero()
 			}
 			return ca.Before(cb)
+		})
+	case "missing":
+		sort.SliceStable(pls, func(i, j int) bool {
+			return pls[i].MissingCount > pls[j].MissingCount
 		})
 	default:
 		sort.SliceStable(pls, func(i, j int) bool {

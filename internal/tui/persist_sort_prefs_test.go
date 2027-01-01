@@ -129,7 +129,7 @@ func TestSortPreferencesInvalidValuesFallBack(t *testing.T) {
 }
 
 func TestParsePlaylistListSortRoundTrip(t *testing.T) {
-	for _, o := range []playlistListSortOrder{playlistListSortDefault, playlistListSortName, playlistListSortTracks, playlistListSortDuration, playlistListSortAdded} {
+	for _, o := range []playlistListSortOrder{playlistListSortDefault, playlistListSortName, playlistListSortTracks, playlistListSortDuration, playlistListSortAdded, playlistListSortMissing} {
 		if got := parsePlaylistListSort(playlistListSortValue(o)); got != o {
 			t.Fatalf("round trip %v -> %v", o, got)
 		}

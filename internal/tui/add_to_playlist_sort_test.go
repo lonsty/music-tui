@@ -115,8 +115,8 @@ func TestAddToPlaylistOverlaySortCycleFilterAndReverse(t *testing.T) {
 			t.Fatalf("filtered row %q lacks query", a.ovlPlaylistAt(i).Name)
 		}
 	}
-	// Cycle through tracks / duration / added / back to name.
-	for i := 0; i < 3; i++ {
+	// Cycle through tracks / duration / added / missing / back to name.
+	for i := 0; i < 4; i++ {
 		a.handleAddToPlaylistKey(runeMsg("o"))
 	}
 	if a.ovlSortOrder != playlistListSortName {

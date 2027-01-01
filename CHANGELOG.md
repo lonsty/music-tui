@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **TUI playlist-list missing-count sort** — the playlist list level and the add-to-playlist overlay `o` cycle now include a `missing` field after `added` (descending by missing-track count, `O` reverses); the field persists as `playlist_list_sort=missing` like the other fields, and the CLI help/README/completions for the playlist-list `--sort-by` now list `missing`.
 - **Persist sort preferences across restarts** — playlist track-level (`playlist_sort_order` / `playlist_sort_desc`), queue overlay (`queue_sort_order` / `queue_sort_desc`) and playlist-list (`playlist_list_sort` / `playlist_list_sort_desc`) sort fields and directions are now saved whenever changed and restored at startup as the starting point for the next `o` / `O` cycle, without reordering saved playlists or the queue; invalid values fall back to the defaults.
 - **CLI record play history** — new repeatable `--record-play <path>` and `--record-play-search <query>` modes record plays (play history, cumulative stats and play log) for existing library tracks using the same store rules as TUI playback, with `--played-at <unix-seconds>` to set the timestamp and `--dry-run` to preview; unknown paths exit 1 without writing.
 - **Hide skipped queue rows and reverse clears skips** — the queue overlay gains `M` (`queue.toggle_hide_skipped`) to hide/show entries flagged skipped (combinable with the search filter, with localized hidden-count status), and `V` (`queue.reverse`) now clears all skip markers when reversing while `u` restores the previous order and markers.

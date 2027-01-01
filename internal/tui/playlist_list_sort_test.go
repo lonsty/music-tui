@@ -48,7 +48,12 @@ func TestPlaylistListSortCyclesAndPersists(t *testing.T) {
 		t.Fatalf("status after fourth o = %q", a.statusMsg)
 	}
 	a.Update(cmd())
-	// Fifth o wraps to name.
+	// Fifth o sorts by missing count, sixth wraps to name.
+	cmd = a.handlePlaylistListKey(runeMsg("o"))
+	if a.statusMsg != "Sort: Missing" && a.statusMsg != "排序：缺失" {
+		t.Fatalf("status after missing sort = %q", a.statusMsg)
+	}
+	a.Update(cmd())
 	cmd = a.handlePlaylistListKey(runeMsg("o"))
 	if a.statusMsg != "Sort: Name" && a.statusMsg != "排序：名称" {
 		t.Fatalf("status after wrap = %q", a.statusMsg)
@@ -119,7 +124,7 @@ func TestPlaylistListSortAddedAndNoop(t *testing.T) {
 	a.playlists[1].CreatedAt = time.Unix(300, 0) // Alpha
 	a.playlists[2].CreatedAt = time.Unix(200, 0) // Bravo
 	a.playlists[3].CreatedAt = time.Unix(100, 0) // Charlie
-	// Cycle: name, tracks, duration, added.
+	// Cycle: name, tracks, duration, added, missing.
 	for i := 0; i < 4; i++ {
 		cmd := a.handlePlaylistListKey(runeMsg("o"))
 		if cmd == nil {
@@ -129,6 +134,17 @@ func TestPlaylistListSortAddedAndNoop(t *testing.T) {
 	if got := strings.Join(listNames(a), ","); got != "Favorites,Charlie,Bravo,Alpha" {
 		t.Fatalf("added sort = %s", got)
 	}
+	// Fifth o sorts by missing count (all 0 -> stable), sixth wraps to name.
+	cmd := a.handlePlaylistListKey(runeMsg("o"))
+	if a.statusMsg != "Sort: Missing" && a.statusMsg != "排序：缺失" {
+		t.Fatalf("status after missing sort = %q", a.statusMsg)
+	}
+	a.Update(cmd)
+	cmd = a.handlePlaylistListKey(runeMsg("o"))
+	if a.statusMsg != "Sort: Name" && a.statusMsg != "排序：名称" {
+		t.Fatalf("status after wrap = %q", a.statusMsg)
+	}
+	a.Update(cmd)
 
 	// Single non-Favorites playlist: silent no-op.
 	b, _ := reorderTestApp(t)

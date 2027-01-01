@@ -348,7 +348,7 @@ func parseArgsFull(args []string, out, errOut io.Writer) cliArgs {
 	toPosition := fs.Int("to-position", 0, "zero-based target position for --move-playlist / --move-playlist-track / --playlist-insert")
 	shufflePlaylist := fs.String("shuffle-playlist", "", "shuffle the named playlist's tracks and exit")
 	reversePlaylist := fs.String("reverse-playlist", "", "reverse the named playlist's tracks and exit")
-	sortBy := fs.String("sort-by", "", "sort field for --sort-playlist / --sort-queue / --list-tracks[-json] / --search[-json] / --playlist-tracks[-json] / --queue-tracks[-json] / --export-playlist / --export-queue / --export-all-playlists (or path / offset / id for --list-lyrics-offsets[-json], name / tracks / duration / added for --list-playlists[-json])")
+	sortBy := fs.String("sort-by", "", "sort field for --sort-playlist / --sort-queue / --list-tracks[-json] / --search[-json] / --playlist-tracks[-json] / --queue-tracks[-json] / --export-playlist / --export-queue / --export-all-playlists (or path / offset / id for --list-lyrics-offsets[-json], name / tracks / duration / added / missing for --list-playlists[-json])")
 	sortDesc := fs.Bool("sort-desc", false, "reverse the order of --sort-by sorted lists, exports and sorts")
 	sortQueue := fs.Bool("sort-queue", false, "sort the saved play queue and exit (with --sort-by)")
 	copyPlaylist := fs.String("copy-playlist", "", "duplicate the named playlist and exit")
@@ -573,7 +573,7 @@ func parseArgsFull(args []string, out, errOut io.Writer) cliArgs {
 			"    --reverse-playlist <name>      reverse the named playlist's tracks and exit\n" +
 			"    --sort-by <field>              sort field for --sort-playlist / --sort-queue / read-only lists / M3U exports (title, album, year, duration, format, added, genre, plays, rating, artist_album; --list-settings[-json]: key, value)\n" +
 			"    --sort-desc                    reverse the --sort-by / --sort-by-field order\n" +
-			"                                   (--list-lyrics-offsets[-json]: path, offset, id; --list-playlists[-json]: name, tracks, duration, added)\n" +
+			"                                   (--list-lyrics-offsets[-json]: path, offset, id; --list-playlists[-json]: name, tracks, duration, added, missing)\n" +
 			"    --copy-playlist <name>         duplicate the named playlist and exit\n" +
 			"    --copy-to <name>               new name for --copy-playlist\n" +
 			"    --merge-playlist <name>        append the named playlist's tracks into --into-playlist and exit\n" +
@@ -2458,7 +2458,7 @@ func escapeFishDesc(desc string) string {
 // flags; each slice is sorted and duplicates removed.
 var completionValueFlags = map[string][]string{
 	"completion":    {"bash", "fish", "zsh"},
-	"sort-by":       {"added", "album", "albums", "artist", "artist_album", "duration", "format", "genre", "id", "key", "last_played", "name", "offset", "path", "plays", "rating", "title", "tracks", "value", "year"},
+	"sort-by":       {"added", "album", "albums", "artist", "artist_album", "duration", "format", "genre", "id", "key", "last_played", "missing", "name", "offset", "path", "plays", "rating", "title", "tracks", "value", "year"},
 	"sort-by-field": {"album", "artist", "duration", "format", "genre", "rating", "title", "year"},
 }
 
