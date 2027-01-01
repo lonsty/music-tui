@@ -42,8 +42,19 @@ func (a *App) handleSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	case actionSearchHistDelete:
 		a.deleteSelectedSearchHistory()
 		return nil
-	case actionSearchPlay:
+	case actionSearchPlay, actionSearchPlayAll:
 		a.recordSearchQuery(a.searchInput.Value())
+	}
+	// Ctrl+Enter plays from the first visible match in the library search
+	// input; every other scope keeps the plain Enter semantics.
+	if action == actionSearchPlayAll {
+		action = actionSearchPlay
+		if !a.playlistSearchScope() && !a.playlistListSearchScope() && !a.ovlAddSearchScope() &&
+			!a.queueSearchScope() && !a.recentSearchScope() && !a.topPlayedSearchScope() &&
+			!a.duplicatesSearchScope() && !a.listeningStatsSearchScope() {
+			a.cursorPos = 0
+			a.syncRowMarquee()
+		}
 	}
 	if a.playlistSearchScope() {
 		return a.handlePlaylistSearchAction(action, msg)

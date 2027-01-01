@@ -81,6 +81,7 @@ const (
 	actionAddTracksToggle     ActionID = "playlist.add_tracks_toggle"
 	actionAddTracksToggleAll  ActionID = "playlist.add_tracks_toggle_all"
 	actionSearchPlay          ActionID = "library.search_play"
+	actionSearchPlayAll       ActionID = "library.search_play_all"
 	actionSearchCancel        ActionID = "library.search_cancel"
 	actionSearchHistPrev      ActionID = "library.search_history_prev"
 	actionSearchHistNext      ActionID = "library.search_history_next"
@@ -408,6 +409,8 @@ var keyBindings = []Binding{
 	b(actionSearchHistDelete, []string{"ctrl+x"}, "Ctrl+X", "Ctrl+X", "action_search_history_delete", "action_search_history_delete", groupNav, 70,
 		allScopes(scopeInputSearch)),
 	b(actionSearchPlay, []string{"enter"}, "Enter", "Enter", "hint_play", "action_play", groupPrimary, 90,
+		allScopes(scopeInputSearch)),
+	b(actionSearchPlayAll, []string{"ctrl+j"}, "Ctrl+J", "Ctrl+J", "hint_search_play_all", "action_search_play_all", groupPrimary, 89,
 		allScopes(scopeInputSearch)),
 	b(actionSettingsEdit, []string{"enter"}, "Enter", "Enter", "settings_edit", "action_settings_edit", groupPrimary, 90,
 		allScopes(scopeOverlaySettingsBrowse)),
