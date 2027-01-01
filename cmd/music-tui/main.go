@@ -766,6 +766,11 @@ func main() {
 		_ = st.Close()
 		os.Exit(code)
 	}
+	if len(cli.recordPlay) > 0 || len(cli.recordPlaySearch) > 0 {
+		code := runRecordPlays(st, cli.recordPlay, cli.recordPlaySearch, cli.playedAt, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
 	setLyricsOffsetAdjust(cli.lyricsOffsetAddSet, cli.lyricsOffsetAdd)
 	if cli.lyricsOffsetSearch != "" {
 		code := runLyricsOffsetSearch(st, cli.lyricsOffsetSearch, cli.offsetMs, cli.dryRun, os.Stdout, os.Stderr)

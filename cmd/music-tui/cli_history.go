@@ -15,6 +15,65 @@ import (
 	"github.com/lonsty/music-tui/internal/tui"
 )
 
+// runRecordPlays records one play for each library track matching paths or
+// queries (deduped, order preserved) at the given Unix-seconds timestamp (0 =
+// now).  Unknown paths fail the whole command without writing.  With dryRun
+// the counts are printed without writing.
+func runRecordPlays(st *store.Store, paths, queries []string, playedAt int64, dryRun bool, stdout, stderr io.Writer) int {
+	tracks, err := st.AllTracks()
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: record play: %v\n", err)
+		return 1
+	}
+	byPath := make(map[string]string, len(tracks))
+	for i := range tracks {
+		byPath[filepath.Clean(tracks[i].Path)] = tracks[i].ID
+	}
+	seen := make(map[string]bool)
+	ids := make([]string, 0, len(paths))
+	for _, p := range paths {
+		id, ok := byPath[filepath.Clean(strings.TrimSpace(p))]
+		if !ok {
+			_, _ = fmt.Fprintf(stderr, "music-tui: track not in library: %s\n", p)
+			return 1
+		}
+		if !seen[id] {
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	for _, q := range queries {
+		matched, err := matchLibraryTracks(st, q)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "music-tui: load library: %v\n", err)
+			return 1
+		}
+		for i := range matched {
+			id := matched[i].ID
+			if !seen[id] {
+				seen[id] = true
+				ids = append(ids, id)
+			}
+		}
+	}
+	at := time.Now()
+	if playedAt > 0 {
+		at = time.Unix(playedAt, 0)
+	}
+	if dryRun {
+		_, _ = fmt.Fprintf(stdout, "Would record %d plays for %d tracks\n", len(ids), len(ids))
+		return 0
+	}
+	for _, id := range ids {
+		if err := st.RecordPlayAt(id, at); err != nil {
+			_, _ = fmt.Fprintf(stderr, "music-tui: record play: %v\n", err)
+			return 1
+		}
+	}
+	_, _ = fmt.Fprintf(stdout, "Recorded %d plays for %d tracks\n", len(ids), len(ids))
+	return 0
+}
+
 // runClearHistory removes every play-history row and prints how many entries
 // were removed.  Cumulative play statistics are untouched.
 func runClearHistory(st *store.Store, dryRun bool, stdout, stderr io.Writer) int {

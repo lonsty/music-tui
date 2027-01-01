@@ -879,6 +879,9 @@ pkill xbindkeys; xbindkeys
 | `--remove-play-log-search <查询>…` | 按共享搜索语义匹配曲库曲目并移除其在追加播放日志中的全部记录（可重复；可与 `--remove-play-log` 同用；支持 `--dry-run` 仅打印 `Would remove N play-log entries` 预览；空查询或与其它一次性模式组合退出 2） |
 | `--clear-history` / `--clear-stats` | 清空最近播放历史 / 累计播放统计 |
 | `--clear-play-log` | 清空追加播放日志（收听统计来源；支持 `--dry-run` 预览 `Would clear N play-log entries`），不影响最近播放历史与累计播放统计 |
+| `--record-play <路径>…` | 为曲库中对应曲目各记录一次播放（更新最近播放历史、累计统计与播放日志，规则同 TUI 播放；可重复；未知路径退出 1 且不写入；打印 `Recorded N plays for N tracks`；支持 `--dry-run` 只打印 `Would record ...`） |
+| `--record-play-search <查询>…` | 按共享搜索语义匹配曲库曲目并各记录一次播放（可重复，去重保序；可与 `--record-play` 组合；空白查询退出 2） |
+| `--played-at <Unix 秒>` | `--record-play` / `--record-play-search` 的播放时间戳（缺省为当前时间；非整数或负数退出 2；缺少记录模式时退出 2） |
 | `--session` / `--session-json` | 输出已保存的播放会话（上次曲目、位置、音量、播放速度 `Speed` / `speed`、快退快进步长 `Seek step` / `seek_step_ms`、音量步长 `Volume step` / `volume_step`、最近播放条数 `Recent plays limit` / `recent_plays_limit`、播放模式、Lo-fi、队列条数、队列跳过条数 `Queue skipped: N` / `queue_skipped`、本地浏览层级 `local_view`、主题 `Theme` / `theme`、图标集 `Icon set` / `icon_set`、曲库内续播位置数量 `Resume positions: N` / `resume_positions`；文本 / JSON），只读 |
 | `--scrobble-export` / `--scrobble-export-json` | 按播放时间从旧到新导出播放历史为 `艺术家<TAB>标题<TAB>专辑<TAB>时间` 记录（文本 / JSON），可配合 `--query <查询>` 过滤与 `--limit <N>` 截断，只读 |
 
