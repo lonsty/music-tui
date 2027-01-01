@@ -738,7 +738,7 @@ func (a *App) renderUnclippedWidthSafe() (string, bool) {
 	// dispatcher uses the same order, so an overlay opened in fullscreen can
 	// always be closed with the cancel action.
 	switch a.activeOvl {
-	case overlayHelp:
+	case overlayHelp, overlayHelpSearch:
 		return a.renderHelpOverlay(), a.frameWidthSafe
 	case overlayInfo:
 		return a.renderInfoOverlay(), a.frameWidthSafe

@@ -1,6 +1,10 @@
 package tui
 
-import tea "github.com/charmbracelet/bubbletea"
+import (
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
 
 // helpInfoHintRows is the number of hint rows rendered by the help and info
 // overlays: blank spacer, footer chips, and the close-key hint line.
@@ -10,6 +14,39 @@ const helpInfoHintRows = 3
 
 func (a *App) handleHelpKey(msg tea.KeyMsg) tea.Cmd {
 	return a.runAction([]Scope{scopeOverlayHelp, scopeGlobal}, msg, a.handleOverlayScrollAction)
+}
+
+// enterHelpSearch switches the open help overlay into its search input state,
+// seeding the shared input with the active help query.
+func (a *App) enterHelpSearch() {
+	a.activeOvl = overlayHelpSearch
+	a.syncSearchInputWidth(a.overlayInnerW(idealOverlayW, minOverlayW))
+	a.searchInput.SetValue(a.helpQuery)
+	a.searchInput.Focus()
+	a.searchInput.CursorEnd()
+}
+
+// handleHelpSearchAction routes actions resolved in the help overlay's search
+// input: Enter closes the input keeping the filter, Esc cancels and clears
+// the filter and restores the plain help overlay, and all other keys go to
+// the shared text input.
+func (a *App) handleHelpSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
+	switch action {
+	case actionSearchPlay:
+		a.activeOvl = overlayHelp
+		a.helpQuery = strings.TrimSpace(a.searchInput.Value())
+		a.searchInput.Blur()
+		a.ovlScrollRow = 0
+		return nil
+	case actionSearchCancel:
+		a.activeOvl = overlayHelp
+		a.helpQuery = ""
+		a.searchInput.SetValue("")
+		a.searchInput.Blur()
+		a.ovlScrollRow = 0
+		return nil
+	}
+	return a.forwardToInput(msg, []Scope{scopeInputSearch})
 }
 
 func (a *App) handleInfoKey(msg tea.KeyMsg) tea.Cmd {

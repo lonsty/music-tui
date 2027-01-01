@@ -223,16 +223,50 @@ func (a *App) renderHelpOverlay() string {
 		b.WriteString(ansiStyled(s, fg, "", false))
 	}
 
-	var helpTitle string
-	{
-		var b strings.Builder
-		if writeOverlayTitleRow(&b, iconWithSpace(iconHelp()), T("help_title")) {
-			helpTitle = b.String()
+	var titleRows []string
+	if a.activeOvl == overlayHelpSearch {
+		// Search mode: the title row becomes the shared search input followed
+		// by the input footer and divider, matching the other overlay searches.
+		a.syncSearchInputWidth(innerW)
+		view := a.searchInput.View()
+		if fast {
+			var rb strings.Builder
+			rb.Grow(innerW + 64)
+			if tc {
+				writeStyledOpen(&rb, yellow, "", true)
+				rb.WriteString(iconSearch())
+				rb.WriteByte(' ')
+				rb.WriteString("\x1b[0m")
+			} else {
+				rb.WriteString(iconSearch())
+				rb.WriteByte(' ')
+			}
+			rb.WriteString(view)
+			row := rb.String()
+			if strWidth(row) > innerW {
+				row = clipToWidth(ansiStyled(iconSearch()+" ", yellow, "", true)+view, innerW)
+			}
+			titleRows = append(titleRows, row)
 		} else {
-			helpTitle = ansiStyled(iconWithSpace(iconHelp())+T("help_title"), mauve, "", true)
+			prompt := ansiStyled(iconSearch()+" ", yellow, "", true)
+			titleRows = append(titleRows, clipToWidth(prompt+view, innerW))
 		}
+		titleRows = append(titleRows, clipToWidth(a.renderFooterChips(scopeInputSearch), innerW), div)
+	} else {
+		var helpTitle string
+		{
+			var b strings.Builder
+			if writeOverlayTitleRow(&b, iconWithSpace(iconHelp()), T("help_title")) {
+				helpTitle = b.String()
+			} else {
+				helpTitle = ansiStyled(iconWithSpace(iconHelp())+T("help_title"), mauve, "", true)
+			}
+		}
+		if a.helpQuery != "" {
+			helpTitle += a.searchFilterChip(a.helpQuery)
+		}
+		titleRows = []string{helpTitle, div}
 	}
-	titleRows := []string{helpTitle, div}
 
 	renderBinding := func(h keyHint) string {
 		action := h.label
@@ -276,8 +310,28 @@ func (a *App) renderHelpOverlay() string {
 		return rb.String()
 	}
 
+	q := strings.TrimSpace(a.helpQuery)
+	if a.activeOvl == overlayHelpSearch {
+		q = strings.TrimSpace(a.searchInput.Value())
+	}
+	var helpTokens []library.SearchToken
+	if q != "" {
+		helpTokens = library.TokenizeSearch(q)
+	}
 	var bodyRows []string
 	for _, sec := range a.helpSectionsRendered(a.currentContextScope()) {
+		rows := sec.rows
+		if len(helpTokens) > 0 {
+			rows = nil
+			for _, row := range sec.rows {
+				if library.SearchTermsMatch([]string{row.key, row.label}, helpTokens) {
+					rows = append(rows, row)
+				}
+			}
+			if len(rows) == 0 {
+				continue
+			}
+		}
 		if fast {
 			var b strings.Builder
 			b.Grow(len(sec.title) + 64)
@@ -286,10 +340,15 @@ func (a *App) renderHelpOverlay() string {
 		} else {
 			bodyRows = append(bodyRows, ansiStyled("  "+sec.title, overlay0, "", false))
 		}
-		for _, row := range sec.rows {
+		for _, row := range rows {
 			bodyRows = append(bodyRows, renderBinding(row))
 		}
 		bodyRows = append(bodyRows, "")
+	}
+	if len(helpTokens) > 0 && len(bodyRows) == 0 {
+		emptyText := fmt.Sprintf(T("no_search_results"), q) + "\n" + T("search_clear_hint") +
+			" " + a.renderChip(actionHelpSearch)
+		bodyRows = []string{centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)}
 	}
 
 	var closeHint string
@@ -301,7 +360,11 @@ func (a *App) renderHelpOverlay() string {
 	} else {
 		closeHint = ansiStyled("  "+T("help_close_key"), overlay0, "", false)
 	}
-	hintRows := []string{"", a.renderFooterChips(scopeOverlayHelp), closeHint}
+	hintScope := scopeOverlayHelp
+	if a.activeOvl == overlayHelpSearch {
+		hintScope = scopeInputSearch
+	}
+	hintRows := []string{"", a.renderFooterChips(hintScope), closeHint}
 
 	return a.renderScrollableOverlay(titleRows, bodyRows, hintRows, innerW)
 }

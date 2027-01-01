@@ -84,6 +84,11 @@ func (a *App) closeSettings() {
 }
 
 func (a *App) closeOverlay() {
+	if a.activeOvl == overlayHelp || a.activeOvl == overlayHelpSearch {
+		a.helpQuery = ""
+		a.searchInput.SetValue("")
+		a.searchInput.Blur()
+	}
 	if a.activeOvl == overlayHelp && a.overlayBeforeHelp != overlayNone {
 		a.activeOvl = a.overlayBeforeHelp
 		a.overlayBeforeHelp = overlayNone
@@ -92,6 +97,17 @@ func (a *App) closeOverlay() {
 	}
 	if a.activeOvl == overlayInfo {
 		a.infoOverlayTrackID = ""
+	}
+	if a.activeOvl == overlayHelpSearch {
+		if a.overlayBeforeHelp != overlayNone {
+			a.activeOvl = a.overlayBeforeHelp
+			a.overlayBeforeHelp = overlayNone
+			a.ovlScrollRow = 0
+			return
+		}
+		a.activeOvl = overlayNone
+		a.ovlScrollRow = 0
+		return
 	}
 	switch a.activeOvl {
 	case overlayRecent:
@@ -480,6 +496,11 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 			return a.cmdLoadTrackStats(target.ID), true
 		}
 		return nil, true
+	case actionHelpSearch:
+		if a.activeOvl == overlayHelp {
+			a.enterHelpSearch()
+		}
+		return nil, true
 	case actionSearch:
 		a.resetSearchHistoryCursor()
 		if a.activeOvl == overlayQueue {
@@ -799,6 +820,11 @@ func (a *App) forwardToInput(msg tea.KeyMsg, scopes []Scope) tea.Cmd {
 // applySearchInputValue re-evaluates the active search scope after the
 // shared search input text changed (typing or a history recall).
 func (a *App) applySearchInputValue() {
+	if a.activeOvl == overlayHelpSearch {
+		a.helpQuery = strings.TrimSpace(a.searchInput.Value())
+		a.ovlScrollRow = 0
+		return
+	}
 	if a.ovlAddSearchScope() {
 		// Add-to-playlist overlay search: filter displayed playlists only.
 		a.applyOvlPlaylistFilter()

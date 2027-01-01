@@ -80,6 +80,9 @@ func (a *App) handleSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	if a.listeningStatsSearchScope() {
 		return a.handleListeningStatsSearchAction(action, msg)
 	}
+	if a.activeOvl == overlayHelpSearch {
+		return a.handleHelpSearchAction(action, msg)
+	}
 	switch action {
 	case actionSearchPlay:
 		// Play cursor track and close search. Keep lastQuery in sync with the

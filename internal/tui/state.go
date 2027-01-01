@@ -393,6 +393,9 @@ func playlistListSortLabel(o playlistListSortOrder) string {
 // OverlayState holds transient UI state for panels layered over the playlist
 // view: the add-to-playlist picker and the inline add-tracks search panel.
 type OverlayState struct {
+	// helpQuery is the active help-overlay search filter (empty = all rows).
+	helpQuery string
+
 	// infoStats holds the play statistics of the track the track-info overlay
 	// is currently showing; infoStatsTrackID guards against stale async loads.
 	infoStats               store.PlayStat

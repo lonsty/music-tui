@@ -94,6 +94,7 @@ const (
 	actionSettingsScrollDown  ActionID = "overlay.scroll_down"
 	actionOverlayScroll       ActionID = "overlay.scroll"
 	actionHelpClose           ActionID = "overlay.help_close"
+	actionHelpSearch          ActionID = "overlay.help_search"
 	actionInfoClose           ActionID = "overlay.info_close"
 
 	actionNavDown     ActionID = "nav.down"
@@ -450,6 +451,8 @@ var keyBindings = []Binding{
 	// close those overlays via actionCancel bindings.
 	b(actionHelpClose, []string{"?"}, "?", "?", "action_close", "action_close", groupExit, 75,
 		allScopes()),
+	b(actionHelpSearch, []string{"/"}, "/", "/", "hint_search", "action_help_search", groupObject, 35,
+		allScopes(scopeOverlayHelp)),
 	b(actionInfoClose, []string{"i"}, "i", "i", "action_close", "action_close", groupExit, 75,
 		allScopes()),
 	b(actionNavDown, []string{"down"}, "↓", "↓", "hint_nav", "action_move_down", groupNav, 76,
@@ -916,7 +919,7 @@ func (a *App) activeScopes() []Scope {
 	switch {
 	case a.activeOvl == overlaySettings && a.settingsEditing:
 		scopes = append(scopes, scopeOverlaySettingsEdit)
-	case a.activeOvl == overlaySearch, a.activeOvl == overlayQueueSearch, a.activeOvl == overlayRecentSearch, a.activeOvl == overlayTopPlayedSearch || a.activeOvl == overlayDuplicatesSearch, a.activeOvl == overlayListeningStatsSearch, a.activeOvl == overlayAddToPlaylistSearch:
+	case a.activeOvl == overlaySearch, a.activeOvl == overlayHelpSearch, a.activeOvl == overlayQueueSearch, a.activeOvl == overlayRecentSearch, a.activeOvl == overlayTopPlayedSearch || a.activeOvl == overlayDuplicatesSearch, a.activeOvl == overlayListeningStatsSearch, a.activeOvl == overlayAddToPlaylistSearch:
 		scopes = append(scopes, scopeInputSearch)
 	case a.activeOvl == overlayAddToPlaylist && a.overlayCreating:
 		scopes = append(scopes, scopeOverlayAddCreate)
