@@ -183,6 +183,9 @@ func (a *App) trackByID(id string) *library.Track {
 // the first track of the selected group; the recently-played overlay uses its
 // selected history row; track lists use the cursor row.
 func (a *App) likeTarget() *library.Track {
+	if a.activeOvl == overlayNone && a.currentView == viewFullscreen {
+		return a.currentTrack
+	}
 	if a.activeOvl == overlayQueue {
 		return a.queueCursorTrack()
 	}
@@ -576,7 +579,7 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 	case actionRate:
 		return a.handleRateAction(), true
 	case actionLike:
-		if a.activeOvl == overlayNone && a.activeTab == tabPlaylist && a.depth == playlistDepthList {
+		if a.activeOvl == overlayNone && a.currentView == viewNormal && a.activeTab == tabPlaylist && a.depth == playlistDepthList {
 			pl := a.currentPlaylist()
 			if pl.ID == "" {
 				return nil, true

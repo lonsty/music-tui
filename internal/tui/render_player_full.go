@@ -93,7 +93,11 @@ func (a *App) buildFullPlayerContent(w, h int) string {
 // into one pre-sized builder, padded to w columns and vertically centred in
 // one pass.  Callers have already verified the marquees and controls fit.
 func (a *App) buildFullPlayerContentDirect(w, h int, parts []string, textW int, profile string) string {
-	const belowRows = 9
+	belowRows := 9
+	rating := a.currentTrackRating()
+	if rating > 0 {
+		belowRows++
+	}
 	const coverPad = 2
 	coverAvailRows := h - belowRows - coverPad
 	coverOuterRows := coverAvailRows
@@ -109,7 +113,7 @@ func (a *App) buildFullPlayerContentDirect(w, h int, parts []string, textW int, 
 
 	avail := w - 2
 	var content strings.Builder
-	content.Grow(len(cover) + (rows+9)*w + 40*avail + w*24 + 256)
+	content.Grow(len(cover) + (rows+belowRows)*w + 40*avail + w*24 + 256)
 
 	content.WriteString(a.centeredCachedBlock(cover, w))
 
@@ -124,6 +128,10 @@ func (a *App) buildFullPlayerContentDirect(w, h int, parts []string, textW int, 
 	writeMarqueeCenteredProfile(&content, a.mqArtist, avail, w, subtext0, profile)
 	content.WriteByte('\n')
 	writeMarqueeCenteredProfile(&content, a.mqAlbum, avail, w, overlay1, profile)
+	if rating > 0 {
+		content.WriteByte('\n')
+		writeCenterLines(&content, ratingStars(rating), w, yellow, false)
+	}
 
 	// Blank row + progress bar + time.
 	content.WriteByte('\n')
@@ -150,10 +158,14 @@ func (a *App) buildFullPlayerContentDirect(w, h int, parts []string, textW int, 
 
 func (a *App) buildFullPlayerContentLegacy(w, h int) string {
 	// Fixed rows consumed by everything below the cover art:
-	//   ""(1) + title(1) + artist(1) + album(1) + ""(1) +
-	//   barLine(1) + timeLine(1) + ""(1) + controls(1) = 9
+	//   ""(1) + title(1) + artist(1) + album(1) + [rating(1)] + ""(1) +
+	//   barLine(1) + timeLine(1) + ""(1) + controls(1) = 9 (+1 when rated)
 	// One blank row above and below the cover box → +2 padding rows.
-	const belowRows = 9
+	rating := a.currentTrackRating()
+	belowRows := 9
+	if rating > 0 {
+		belowRows++
+	}
 	const coverPad = 2
 	coverAvailRows := h - belowRows - coverPad
 	// Largest visual square: outerCols = outerRows*2, both dimensions constrained.
@@ -220,16 +232,12 @@ func (a *App) buildFullPlayerContentLegacy(w, h int) string {
 	controls := a.buildControls(w)
 
 	// Stack without any hardcoded blank lines — Place will centre the block.
-	block := joinVerticalCenter(coverLine,
-		"",
-		title,
-		artist,
-		album,
-		"",
-		barLine,
-		timeLine,
-		"",
-		controls)
+	parts := []string{coverLine, "", title, artist, album}
+	if rating > 0 {
+		parts = append(parts, centerLines(ratingStars(rating), w, yellow, false))
+	}
+	parts = append(parts, "", barLine, timeLine, "", controls)
+	block := joinVerticalCenter(parts...)
 
 	return centerBlock(block, w, h)
 }

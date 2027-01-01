@@ -32,7 +32,19 @@ func (a *App) rateTarget() *library.Track {
 	if a.activeOvl == overlayInfo {
 		return a.infoTarget()
 	}
+	if a.activeOvl == overlayNone && a.currentView == viewFullscreen {
+		return a.currentTrack
+	}
 	return a.likeTarget()
+}
+
+// currentTrackRating returns the normalized 0..5 rating of the playing track
+// (0 when nothing is playing).
+func (a *App) currentTrackRating() int {
+	if a.currentTrack == nil {
+		return 0
+	}
+	return library.NormalizeRating(a.currentTrack.Rating)
 }
 
 // cmdSetRating persists rating for trackID off the UI goroutine and reports
@@ -62,6 +74,9 @@ func (a *App) applyRatingChanged(id string, rating int) {
 			a.tracks[i].Rating = rating
 			found = true
 		}
+	}
+	if a.currentTrack != nil && a.currentTrack.ID == id {
+		a.currentTrack.Rating = rating
 	}
 	if found && a.sortOrder == library.SortRating {
 		prevID := id

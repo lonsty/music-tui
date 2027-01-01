@@ -31,6 +31,7 @@ func TestBuildFullPlayerContentMatchesLegacy(t *testing.T) {
 			a.mqArtist.SetText("Some long artist name")
 		}},
 		{"favorite", func(a *App) { a.isFavorite = true }},
+		{"rated", func(a *App) { a.tracks[0].Rating = 4 }},
 		{"muted", func(a *App) { a.volume = 0 }},
 	}
 	for _, prof := range profiles {

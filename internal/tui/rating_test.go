@@ -6,6 +6,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/charmbracelet/bubbles/progress"
+	"github.com/charmbracelet/bubbles/textinput"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
+
+	"github.com/lonsty/music-tui/internal/audio"
 	"github.com/lonsty/music-tui/internal/library"
 	"github.com/lonsty/music-tui/internal/store"
 )
@@ -73,13 +79,10 @@ func TestRateKeymapScopes(t *testing.T) {
 			t.Errorf("scope %s: v = %q (ok=%v), want %s", scope, got, ok, want)
 		}
 	}
-	for _, sc := range []Scope{scopeLocalTracks, scopeTracklist, scopePlaylistTracks, scopeGroup, scopeOverlayQueue, scopeOverlayRecent, scopeOverlayTopPlayed, scopeOverlayDuplicates, scopeOverlayListeningStats, scopeOverlayInfo} {
+	for _, sc := range []Scope{scopeLocalTracks, scopeTracklist, scopePlaylistTracks, scopeGroup, scopeOverlayQueue, scopeOverlayRecent, scopeOverlayTopPlayed, scopeOverlayDuplicates, scopeOverlayListeningStats, scopeOverlayInfo, scopeFullscreen} {
 		check(sc, actionRate)
 	}
-	// Fullscreen does not bind v, and input scopes treat it as text.
-	if got, ok := registry.Resolve([]Scope{scopeFullscreen, scopeGlobal}, runeMsg("v"), a); ok {
-		t.Errorf("fullscreen v resolved to %q", got)
-	}
+	// Input scopes treat v as text.
 	if got, ok := registry.Resolve([]Scope{scopeInputSearch, scopeGlobal}, runeMsg("v"), a); ok {
 		t.Errorf("input search v resolved to %q", got)
 	}
@@ -312,5 +315,221 @@ func TestRateNilTargetNoop(t *testing.T) {
 	a.st = nil
 	if cmd := a.handleKey(runeMsg("v")); cmd != nil {
 		t.Fatal("empty library returned a command")
+	}
+}
+
+func fullscreenRatingApp(tracks []library.Track) *App {
+	a := &App{
+		W: 100, H: 30,
+		activeTab:     tabLocal,
+		currentView:   viewFullscreen,
+		searchInput:   textinput.New(),
+		progressBar:   progress.New(progress.WithoutPercentage()),
+		mqTitle:       NewMarquee("", marqueeSep),
+		mqArtist:      NewMarquee("", marqueeSep),
+		mqAlbum:       NewMarquee("", marqueeSep),
+		mqRow:         NewMarquee("", marqueeSep),
+		PlaybackState: PlaybackState{volume: 0.8},
+		LibraryState:  LibraryState{tracks: tracks},
+		LyricsState:   LyricsState{activeIdx: -1, prevActiveIdx: -1, browseCenterIdx: -1},
+	}
+	a.applyFilter()
+	a.syncMarquees()
+	return a
+}
+
+func TestFullscreenRateCurrentTrack(t *testing.T) {
+	restoreLangIcons(t)
+	SetLang(LangEN)
+	st := ratingTestStore(t)
+	a := fullscreenRatingApp(ratingTestTracks())
+	a.st = st
+	a.cursorPos = 2 // cursor on t3, playing t1
+	a.currentTrack = &library.Track{ID: "t1", Path: "/m/t1.mp3", Title: "One", Artist: "A", Album: "Al", FileFormat: "MP3"}
+	playing := a.currentTrack
+
+	for i := 1; i <= 2; i++ {
+		cmd := a.handleFullscreenKey(runeMsg("v"))
+		if cmd == nil {
+			t.Fatalf("fullscreen v press %d returned nil", i)
+		}
+		msg, ok := cmd().(ratingChangedMsg)
+		if !ok || msg.trackID != "t1" {
+			t.Fatalf("press %d: msg = %+v, want ratingChangedMsg for t1", i, msg)
+		}
+		a.Update(msg)
+		if got := storedRating(t, st, "t1"); got != i {
+			t.Fatalf("press %d: stored rating = %d, want %d", i, got, i)
+		}
+		if playing.Rating != i {
+			t.Fatalf("press %d: currentTrack rating = %d, want %d", i, playing.Rating, i)
+		}
+		if got := storedRating(t, st, "t3"); got != 0 {
+			t.Fatalf("press %d: cursor track t3 was rated %d", i, got)
+		}
+		if a.cursorPos != 2 {
+			t.Fatalf("press %d: cursor moved to %d", i, a.cursorPos)
+		}
+		if !strings.Contains(a.statusMsg, ratingStars(i)) {
+			t.Fatalf("press %d: status = %q", i, a.statusMsg)
+		}
+	}
+	out := auditANSI.ReplaceAllString(a.renderFullscreen(), "")
+	if !strings.Contains(out, "★★☆☆☆") {
+		t.Fatalf("fullscreen missing stars after rating:\n%s", out)
+	}
+}
+
+func TestFullscreenRateNoTrackNoop(t *testing.T) {
+	a := fullscreenRatingApp(ratingTestTracks())
+	a.currentTrack = nil
+	if cmd := a.handleFullscreenKey(runeMsg("v")); cmd != nil {
+		t.Fatalf("fullscreen v without playing track returned a command")
+	}
+	if a.statusMsg != "" {
+		t.Fatalf("status = %q, want empty", a.statusMsg)
+	}
+}
+
+func TestFullscreenRateOverlayStillTargetsOverlay(t *testing.T) {
+	st := ratingTestStore(t)
+	a := fullscreenRatingApp(ratingTestTracks())
+	a.st = st
+	a.currentTrack = &library.Track{ID: "t1", Path: "/m/t1.mp3", Title: "One"}
+	a.ids = []string{"t2"}
+	a.activeOvl = overlayQueue
+	cmd := a.handleKey(runeMsg("v"))
+	if cmd == nil {
+		t.Fatal("queue overlay v on fullscreen returned nil")
+	}
+	msg, ok := cmd().(ratingChangedMsg)
+	if !ok || msg.trackID != "t2" {
+		t.Fatalf("msg = %+v, want ratingChangedMsg for t2", msg)
+	}
+	a.Update(msg)
+	if got := storedRating(t, st, "t2"); got != 1 {
+		t.Fatalf("queue track rating = %d, want 1", got)
+	}
+	if got := storedRating(t, st, "t1"); got != 0 {
+		t.Fatalf("playing track was rated from overlay: %d", got)
+	}
+}
+
+func TestFullscreenRatingRowOnlyWhenRated(t *testing.T) {
+	restoreLangIcons(t)
+	old := lipgloss.ColorProfile()
+	t.Cleanup(func() { lipgloss.SetColorProfile(old) })
+	lipgloss.SetColorProfile(termenv.TrueColor)
+
+	tracks := []library.Track{
+		{ID: "t1", Title: "Song", Artist: "Artist", Album: "Album", FileFormat: "FLAC", Duration: 5 * time.Minute},
+	}
+	newApp := func(rating int) *App {
+		a := &App{
+			W: 120, H: 30,
+			currentView:   viewFullscreen,
+			searchInput:   textinput.New(),
+			progressBar:   progress.New(progress.WithoutPercentage()),
+			mqTitle:       NewMarquee("Song", marqueeSep),
+			mqArtist:      NewMarquee("Artist", marqueeSep),
+			mqAlbum:       NewMarquee("Album", marqueeSep),
+			mqRow:         NewMarquee("", marqueeSep),
+			PlaybackState: PlaybackState{volume: 0.8},
+			LibraryState:  LibraryState{tracks: tracks},
+			LyricsState:   LyricsState{activeIdx: -1, prevActiveIdx: -1, browseCenterIdx: -1},
+		}
+		if rating > 0 {
+			a.tracks[0].Rating = rating
+		}
+		a.currentTrack = &a.tracks[0]
+		a.framePlayback = playbackFrame{position: time.Minute, duration: 5 * time.Minute, state: audio.StatePlaying}
+		a.syncMarquees()
+		return a
+	}
+
+	out := auditANSI.ReplaceAllString(newApp(0).renderFullPlayer(), "")
+	if strings.Contains(out, "★") || strings.Contains(out, "☆") {
+		t.Fatalf("unrated fullscreen rendered a rating row:\n%s", out)
+	}
+	rated := auditANSI.ReplaceAllString(newApp(3).renderFullPlayer(), "")
+	if !strings.Contains(rated, "★★★☆☆") {
+		t.Fatalf("rated fullscreen missing stars:\n%s", rated)
+	}
+	// Stars sit directly below the album line.
+	lines := strings.Split(rated, "\n")
+	albumIdx, starIdx := -1, -1
+	for i, ln := range lines {
+		if strings.Contains(ln, "Album") && albumIdx < 0 {
+			albumIdx = i
+		}
+		if strings.Contains(ln, "★★★☆☆") {
+			starIdx = i
+		}
+	}
+	if starIdx < 0 || starIdx != albumIdx+1 {
+		t.Fatalf("rating row at %d, album at %d", starIdx, albumIdx)
+	}
+	// Direct and legacy paths agree for rated and unrated tracks.
+	for _, rating := range []int{0, 1, 5} {
+		a := newApp(rating)
+		if got, want := a.buildFullPlayerContent(a.fullPlayerInnerW(), a.fullBodyH()), a.buildFullPlayerContentLegacy(a.fullPlayerInnerW(), a.fullBodyH()); got != want {
+			t.Fatalf("rating %d: direct != legacy", rating)
+		}
+	}
+	// Narrow terminal: no line exceeds the terminal width.
+	for _, w := range []int{20, 40, 60} {
+		a := newApp(5)
+		a.W, a.H = w, 24
+		for _, ln := range strings.Split(a.renderFullscreen(), "\n") {
+			if got := strWidth(ln); got > w {
+				t.Errorf("W=%d fullscreen line width %d exceeds terminal: %q", w, got, ln)
+			}
+		}
+	}
+}
+
+func TestFullscreenLikeCurrentTrack(t *testing.T) {
+	st := ratingTestStore(t)
+	a := fullscreenRatingApp(ratingTestTracks())
+	a.st = st
+	a.cursorPos = 2
+	a.currentTrack = &library.Track{ID: "t1", Path: "/m/t1.mp3", Title: "One"}
+	cmd := a.handleFullscreenKey(runeMsg("L"))
+	if cmd == nil {
+		t.Fatal("fullscreen L returned nil")
+	}
+	msg, ok := cmd().(favoriteChangedMsg)
+	if !ok || msg.trackID != "t1" || !msg.isFavorite {
+		t.Fatalf("msg = %+v, want favoriteChangedMsg t1 favorite", msg)
+	}
+	a.Update(msg)
+	if !a.isFavorite {
+		t.Fatal("isFavorite not set for playing track")
+	}
+	in, err := st.IsTrackInPlaylist(store.FavoritesPlaylistID, "t1")
+	if err != nil || !in {
+		t.Fatalf("t1 not in favorites: in=%v err=%v", in, err)
+	}
+	if in, _ := st.IsTrackInPlaylist(store.FavoritesPlaylistID, "t3"); in {
+		t.Fatal("cursor track t3 was favorited from fullscreen")
+	}
+	// Second press unfavorites.
+	cmd = a.handleFullscreenKey(runeMsg("L"))
+	if cmd == nil {
+		t.Fatal("second fullscreen L returned nil")
+	}
+	a.Update(cmd())
+	if in, _ := st.IsTrackInPlaylist(store.FavoritesPlaylistID, "t1"); in {
+		t.Fatal("t1 still in favorites after toggle off")
+	}
+	// Overlay above fullscreen still targets the overlay row.
+	a.ids = []string{"t2"}
+	a.activeOvl = overlayQueue
+	cmd = a.handleKey(runeMsg("L"))
+	if cmd == nil {
+		t.Fatal("queue L above fullscreen returned nil")
+	}
+	if msg, ok := cmd().(favoriteChangedMsg); !ok || msg.trackID != "t2" {
+		t.Fatalf("overlay msg = %+v, want favoriteChangedMsg t2", msg)
 	}
 }
