@@ -271,6 +271,26 @@ func (a *App) renderFullLyricsBlock() panelBlock {
 		lyricsContent = centerBlock(placeholder, innerW, lyricsH)
 	default:
 		lyricsContent = a.renderLyricsScroll(innerW, lyricsH)
+		if x0, x1, rowTop, visible, ok := a.lyricsHitRegion(); ok {
+			centerIdx := a.activeIdx
+			if a.browseCenterIdx >= 0 {
+				centerIdx = a.browseCenterIdx
+			}
+			if centerIdx < 0 {
+				centerIdx = -1
+			}
+			firstLine := centerIdx - lyricsH/2
+			a.frameHit = hitRegion{
+				valid:  true,
+				kind:   hitFullscreenLyrics,
+				x0:     x0,
+				x1:     x1,
+				rowTop: rowTop,
+				rowEnd: rowTop + visible,
+				start:  firstLine,
+				total:  len(a.lines),
+			}
+		}
 	}
 
 	var content strings.Builder

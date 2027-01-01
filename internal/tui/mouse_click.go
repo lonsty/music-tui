@@ -20,6 +20,7 @@ const (
 	hitOverlayTopPlayed
 	hitOverlayDuplicates
 	hitOverlayListeningStats
+	hitFullscreenLyrics
 )
 
 // hitRegion describes the rectangle of visible data rows of the focused
@@ -76,19 +77,22 @@ func (a *App) overlayHitKind() hitKind {
 // handleLeftClick moves the cursor to the data row under (x, y) when the last
 // frame's recorded hit region covers the point.  Clicks on chrome (headers,
 // dividers, footers, borders) or outside the focused surface are ignored.
-func (a *App) handleLeftClick(x, y int) {
+// Returns a command when the click triggers playback (fullscreen lyric seek).
+func (a *App) handleLeftClick(x, y int) tea.Cmd {
 	h := a.frameHit
 	if !h.valid || h.kind == hitNone {
-		return
+		return nil
 	}
 	if x < h.x0 || x > h.x1 || y < h.rowTop || y >= h.rowEnd {
-		return
+		return nil
 	}
 	row := h.start + (y - h.rowTop)
 	if row < 0 || row >= h.total {
-		return
+		return nil
 	}
 	switch h.kind {
+	case hitFullscreenLyrics:
+		return a.handleLyricLineClick(row)
 	case hitLocalTracks:
 		a.cursorPos = row
 		a.syncRowMarquee()
@@ -120,6 +124,53 @@ func (a *App) handleLeftClick(x, y int) {
 			a.keepListeningStatsCursorVisible()
 		}
 	}
+	return nil
+}
+
+// handleLyricLineClick pins the fullscreen lyric browse cursor to line, or
+// seeks playback to it when the line is already the pinned browse cursor.
+func (a *App) handleLyricLineClick(line int) tea.Cmd {
+	if !a.synced || line < 0 || line >= len(a.lines) {
+		return nil
+	}
+	if a.browseCenterIdx == line {
+		target := lyricSeekTarget(a.lines[line], a.offset)
+		a.browseCenterIdx = -1
+		a.browseTicks = 0
+		a.browseExpired = false
+		return a.cmdSeekAndResume(target)
+	}
+	a.browseCenterIdx = line
+	a.browseTicks = 0
+	a.browseExpired = false
+	return nil
+}
+
+// lyricsHitRegionTop returns the terminal Y of the first lyric content row
+// in the fullscreen lyrics panel and the visible row count.
+func (a *App) lyricsHitRegion() (x0, x1, rowTop, visible int, ok bool) {
+	if a.currentView != viewFullscreen || a.activeOvl != overlayNone || !a.fullLyricsVisible() {
+		return 0, 0, 0, 0, false
+	}
+	if !a.synced || len(a.lines) == 0 || a.lyricsLoading {
+		return 0, 0, 0, 0, false
+	}
+	innerH := a.fullBodyH()
+	visible = innerH - 2
+	if visible < 1 {
+		visible = 1
+	}
+	left := a.fullPlayerOuterW()
+	// Panel border takes one column on each side; the lyrics panel starts right
+	// after the player panel.
+	x0 = left + 1
+	x1 = a.W - 2
+	if x1 < x0 {
+		return 0, 0, 0, 0, false
+	}
+	// topPad + top border + header line + divider line.
+	rowTop = topPad + 1 + 2
+	return x0, x1, rowTop, visible, true
 }
 
 // listeningStatsSelectableForBodyRow maps a logical overlay body row to the
@@ -188,7 +239,7 @@ func (a *App) handleMouse(msg tea.MouseMsg) tea.Cmd {
 		return a.mouseScroll("k", wheelScrollLines)
 	case tea.MouseButtonLeft:
 		if msg.Action == tea.MouseActionPress {
-			a.handleLeftClick(msg.X, msg.Y)
+			return a.handleLeftClick(msg.X, msg.Y)
 		}
 		return nil
 	default:
