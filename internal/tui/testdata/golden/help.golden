@@ -5,6 +5,7 @@
            │  ────────────────────────────────────────────────────────────────────────  │           
            │    ── Current context ──────────────────────────                           │           
            │    ❮Enter❯         Play selected track                                     │           
+           │    ❮S❯             Shuffle play the visible list                           │           
            │    ❮/❯             Search  (s: artist  a: album  t: title  f: format  g:…  │           
            │    ❮a❯             Add to a playlist                                       │           
            │    ❮i❯             Track info                                              │           
@@ -111,7 +112,6 @@
            │    ❮D❯             Remove duplicate playlist tracks                        │           
            │    ❮V❯             Reverse playlist                                        │           
            │    ❮O❯             Reverse playlist sort order                             │           
-           │    ❮Enter❯         Confirm                                                 │           
            │                                                                            │           
            │    ❮↑/↓❯ Scroll  ❮?❯ Close  ❮Esc❯ Cancel                                   │           
            │    Close this panel  ↓                                                     │           

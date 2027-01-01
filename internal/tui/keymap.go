@@ -72,6 +72,7 @@ const (
 	actionQueueGroupNext      ActionID = "library.queue_group_play_next"
 	actionPlayGroup           ActionID = "library.play_group"
 	actionShufflePlayGroup    ActionID = "library.shuffle_play_group"
+	actionShufflePlay         ActionID = "library.shuffle_play"
 	actionSeekLine            ActionID = "lyrics.seek_line"
 	actionConfirm             ActionID = "overlay.confirm"
 	actionDeleteConfirm       ActionID = "playlist.delete_confirm"
@@ -358,6 +359,8 @@ var keyBindings = []Binding{
 		allScopes(scopeGroup)),
 	b(actionShufflePlayGroup, []string{"S"}, "S", "S", "hint_shuffle_play", "action_shuffle_play_group", groupPrimary, 88,
 		allScopes(scopeGroup)),
+	b(actionShufflePlay, []string{"S"}, "S", "S", "hint_shuffle_play", "action_shuffle_play_library", groupPrimary, 88,
+		allScopes(scopeLocalTracks)),
 	b(actionAddGroupToPlaylist, []string{"a"}, "a", "a", "action_add_group_to_playlist", "action_add_group_to_playlist", groupObject, 53,
 		allScopes(scopeGroup)),
 	b(actionGroupExportM3U, []string{"w"}, "w", "w", "hint_playlist_export", "action_group_export_m3u", groupObject, 40,

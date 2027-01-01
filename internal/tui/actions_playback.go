@@ -448,6 +448,56 @@ func (a *App) cmdPlayPrev() tea.Cmd {
 	return a.cmdPlayTrack(prev)
 }
 
+// shufflePlayVisible shuffles the tracks currently displayed by the shared
+// track-list context (after search, format preference, favorites-only filter,
+// drill-down and sort), replaces the displayed order with the shuffled one
+// and starts playing from its first track.  An empty visible list is a no-op.
+func (a *App) shufflePlayVisible(ctx TrackListContext) tea.Cmd {
+	if ctx.Count == nil || ctx.TrackAt == nil {
+		return nil
+	}
+	n := ctx.Count()
+	if n == 0 {
+		return nil
+	}
+	shuffled := make([]library.Track, 0, n)
+	for pos := 0; pos < n; pos++ {
+		if tr := ctx.TrackAt(pos); tr.ID != "" {
+			shuffled = append(shuffled, tr)
+		}
+	}
+	if len(shuffled) == 0 {
+		return nil
+	}
+	for i := len(shuffled) - 1; i > 0; i-- {
+		j := playlistShuffleRand(i + 1)
+		if j < 0 || j > i {
+			j = i
+		}
+		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+	}
+	existing := make(map[string]int, len(a.tracks))
+	for i := range a.tracks {
+		existing[a.tracks[i].ID] = i
+	}
+	newIdxs := make([]int, 0, len(shuffled))
+	for i := range shuffled {
+		if idx, ok := existing[shuffled[i].ID]; ok {
+			newIdxs = append(newIdxs, idx)
+		}
+	}
+	if len(newIdxs) == 0 {
+		return nil
+	}
+	a.filteredIdxs = newIdxs
+	a.rebuildFilteredPos()
+	a.recalcLocalTotalDur()
+	a.shuffleIDs = nil
+	a.cursorPos = 0
+	a.syncRowMarquee()
+	return a.cmdPlayTrack(0)
+}
+
 // ── Seek ──────────────────────────────────────────────────────────────────────
 
 // seekStep is the seek distance applied by < and >.

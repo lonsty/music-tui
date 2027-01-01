@@ -130,7 +130,7 @@ func TestPlaylistShuffleKeymapAndREADME(t *testing.T) {
 	}
 	b := testApp()
 	b.activeTab = tabLocal
-	if got, ok := registry.Resolve(b.activeScopes(), runeMsg("S"), b); ok {
-		t.Fatalf("S in local tracks resolved to %q, want unbound", got)
+	if got, ok := registry.Resolve(b.activeScopes(), runeMsg("S"), b); !ok || got != actionShufflePlay {
+		t.Fatalf("S in local tracks resolved to %q ok=%v, want %s", got, ok, actionShufflePlay)
 	}
 }

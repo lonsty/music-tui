@@ -94,6 +94,8 @@ func (a *App) handleSharedTrackListAction(ctx TrackListContext, action ActionID,
 	case actionQueueAppendVisible:
 		a.appendVisibleToQueue(ctx)
 		return nil
+	case actionShufflePlay:
+		return a.shufflePlayVisible(ctx)
 
 	case actionCycleSort:
 		return a.cycleSortOrder()
