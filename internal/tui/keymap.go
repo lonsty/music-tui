@@ -172,6 +172,7 @@ const (
 	actionReplaySortDesc              ActionID = "replay.sort_desc"
 	actionReplayExport                ActionID = "replay.export_m3u"
 	actionReplayCycleWindow           ActionID = "replay.cycle_window"
+	actionReplaySavePlaylist          ActionID = "replay.save_playlist"
 	actionTopPlayedClose              ActionID = "top_played.close"
 	actionTopPlayedPlaySel            ActionID = "top_played.play_selected"
 	actionTopPlayedRemove             ActionID = "top_played.remove"
@@ -181,6 +182,7 @@ const (
 	actionTopPlayedSortDesc           ActionID = "top_played.sort_desc"
 	actionTopPlayedExport             ActionID = "top_played.export_m3u"
 	actionTopPlayedCycleWindow        ActionID = "top_played.cycle_window"
+	actionTopPlayedSavePlaylist       ActionID = "top_played.save_playlist"
 	actionDuplicatesClose             ActionID = "duplicates.close"
 	actionDuplicatesPlaySel           ActionID = "duplicates.play_selected"
 	actionDuplicatesQueueAppend       ActionID = "duplicates.queue_append"
@@ -189,6 +191,7 @@ const (
 	actionDuplicatesExportAllM3U      ActionID = "duplicates.export_all_m3u"
 	actionDuplicatesSort              ActionID = "duplicates.sort"
 	actionDuplicatesSortDesc          ActionID = "duplicates.sort_desc"
+	actionDuplicatesSavePlaylist      ActionID = "duplicates.save_playlist"
 	actionListeningStatsClose         ActionID = "listening_stats.close"
 	actionListeningStatsPlaySel       ActionID = "listening_stats.play_selected"
 	actionListeningStatsQAppend       ActionID = "listening_stats.queue_append"
@@ -199,6 +202,7 @@ const (
 	actionListeningStatsClearPlayLog  ActionID = "listening_stats.clear_playlog"
 	actionListeningStatsUndoClear     ActionID = "listening_stats.undo_clear"
 	actionListeningStatsRemovePlayLog ActionID = "listening_stats.remove_playlog"
+	actionListeningStatsSavePlaylist  ActionID = "listening_stats.save_playlist"
 	actionTopPlayed                   ActionID = "library.top_played"
 	actionDuplicatesOpen              ActionID = "library.duplicate_report"
 	actionListeningStatsOpen          ActionID = "library.listening_stats"
@@ -564,6 +568,8 @@ var keyBindings = []Binding{
 		allScopes(scopeOverlayRecent)),
 	b(actionReplayExport, []string{"w"}, "w", "w", "hint_playlist_export", "action_replay_export", groupObject, 39,
 		allScopes(scopeOverlayRecent)),
+	b(actionReplaySavePlaylist, []string{"s"}, "s", "s", "hint_queue_save", "action_replay_save_playlist", groupObject, 38,
+		allScopes(scopeOverlayRecent)),
 	b(actionReplayCycleWindow, []string{"d"}, "d", "d", "hint_window", "action_replay_cycle_window", groupObject, 37,
 		allScopes(scopeOverlayRecent)),
 	b(actionReplaySortDesc, []string{"O"}, "O", "O", "hint_sort_desc", "action_replay_sort_desc", groupObject, 39,
@@ -579,6 +585,8 @@ var keyBindings = []Binding{
 	b(actionTopPlayedUndoClear, []string{"u"}, "u", "u", "hint_undo", "action_top_played_undo_clear", groupObject, 46,
 		allScopes(scopeOverlayTopPlayed)),
 	b(actionTopPlayedExport, []string{"w"}, "w", "w", "hint_playlist_export", "action_top_played_export", groupObject, 39,
+		allScopes(scopeOverlayTopPlayed)),
+	b(actionTopPlayedSavePlaylist, []string{"s"}, "s", "s", "hint_queue_save", "action_top_played_save_playlist", groupObject, 38,
 		allScopes(scopeOverlayTopPlayed)),
 	b(actionTopPlayedCycleWindow, []string{"d"}, "d", "d", "hint_window", "action_top_played_cycle_window", groupObject, 37,
 		allScopes(scopeOverlayTopPlayed)),
@@ -596,6 +604,8 @@ var keyBindings = []Binding{
 		allScopes(scopeOverlayDuplicates)),
 	b(actionDuplicatesExportAllM3U, []string{"W"}, "W", "W", "hint_playlist_export_all", "action_duplicates_export_all_m3u", groupObject, 39,
 		allScopes(scopeOverlayDuplicates)),
+	b(actionDuplicatesSavePlaylist, []string{"s"}, "s", "s", "hint_queue_save", "action_duplicates_save_playlist", groupObject, 38,
+		allScopes(scopeOverlayDuplicates)),
 	b(actionDuplicatesSortDesc, []string{"O"}, "O", "O", "hint_sort_desc", "action_duplicates_sort_desc", groupObject, 39,
 		allScopes(scopeOverlayDuplicates)),
 	b(actionDuplicatesSort, []string{"o"}, "o", "o", "hint_sort", "action_duplicates_sort", groupObject, 40,
@@ -609,6 +619,8 @@ var keyBindings = []Binding{
 	b(actionListeningStatsExport, []string{"w"}, "w", "w", "hint_playlist_export", "action_listening_stats_export", groupObject, 39,
 		allScopes(scopeOverlayListeningStats)),
 	b(actionListeningStatsExportArtists, []string{"W"}, "W", "W", "hint_playlist_export", "action_listening_stats_export_artists", groupObject, 36,
+		allScopes(scopeOverlayListeningStats)),
+	b(actionListeningStatsSavePlaylist, []string{"s"}, "s", "s", "hint_queue_save", "action_listening_stats_save_playlist", groupObject, 38,
 		allScopes(scopeOverlayListeningStats)),
 	b(actionListeningStatsCycleWindow, []string{"d"}, "d", "d", "hint_window", "action_listening_stats_cycle_window", groupObject, 37,
 		allScopes(scopeOverlayListeningStats)),

@@ -356,6 +356,8 @@ func (a *App) handleDuplicatesAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		return a.cmdExportTracks(T("duplicates_title"), a.duplicatesBestTracks())
 	case actionDuplicatesExportAllM3U:
 		return a.cmdExportTracks(T("duplicates_all_export_name"), a.duplicatesAllMemberTracks())
+	case actionDuplicatesSavePlaylist:
+		return a.saveVisiblePlaylist(T("duplicates_title"), a.duplicatesBestTracks(), "duplicates_empty")
 	case actionDuplicatesSort:
 		a.handleDuplicatesSort()
 	case actionDuplicatesSortDesc:

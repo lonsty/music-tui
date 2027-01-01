@@ -358,6 +358,12 @@ func (a *App) handleListeningStatsAction(action ActionID, msg tea.KeyMsg) tea.Cm
 	case actionListeningStatsExportArtists:
 		tracks := store.ListeningStatsArtistTracks(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery)
 		return a.cmdExportTracks(T("listening_artists_export_name"), tracks)
+	case actionListeningStatsSavePlaylist:
+		if grp, ok := a.listeningStatsCursorGroup(); ok {
+			return a.saveVisiblePlaylist(listeningStatsGroupExportName(grp), a.listeningStatsGroupTracks(grp), "listening_empty")
+		}
+		tracks := store.ListeningStatsTracks(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery)
+		return a.saveVisiblePlaylist(T("listening_title"), tracks, "listening_empty")
 	case actionListeningStatsCycleWindow:
 		a.cycleListeningStatsWindow()
 	case actionListeningStatsClearPlayLog:

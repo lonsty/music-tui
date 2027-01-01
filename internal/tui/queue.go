@@ -724,6 +724,48 @@ func (a *App) cmdSaveQueuePlaylist() tea.Cmd {
 	}
 }
 
+// cmdSaveTracksPlaylist saves tracks in display order as a new playlist named
+// defaultName (with a numeric suffix on collision).  Tracks with an empty ID
+// or no longer in the library are skipped and duplicates removed by the
+// store.  It reuses queueSavedMsg so the status feedback matches the queue
+// overlay save.
+func (a *App) cmdSaveTracksPlaylist(defaultName string, tracks []library.Track) tea.Cmd {
+	ids := make([]string, 0, len(tracks))
+	for i := range tracks {
+		if tracks[i].ID != "" {
+			ids = append(ids, tracks[i].ID)
+		}
+	}
+	return a.cmdSavePlaylistFromIDs(defaultName, ids)
+}
+
+// cmdSavePlaylistFromIDs is the shared command creator behind the queue
+// overlay save and the other overlay save actions.
+func (a *App) cmdSavePlaylistFromIDs(name string, ids []string) tea.Cmd {
+	return func() tea.Msg {
+		if a.st == nil {
+			return queueSavedMsg{err: fmt.Errorf("no store")}
+		}
+		pl, count, err := a.st.CreatePlaylistFromTrackIDs(name, ids)
+		if err != nil {
+			return queueSavedMsg{err: err}
+		}
+		return queueSavedMsg{name: pl.Name, count: count}
+	}
+}
+
+// saveVisiblePlaylist saves tracks as a new playlist named defaultName (the
+// same title used by the overlay's M3U export).  When no track is visible it
+// shows emptyKey's status message and creates nothing.
+func (a *App) saveVisiblePlaylist(defaultName string, tracks []library.Track, emptyKey string) tea.Cmd {
+	if len(tracks) == 0 {
+		a.statusMsg = T(emptyKey)
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return nil
+	}
+	return a.cmdSaveTracksPlaylist(defaultName, tracks)
+}
+
 // queueUndoWindow is how long a cleared queue can be restored.
 const queueUndoWindow = 5 * time.Second
 

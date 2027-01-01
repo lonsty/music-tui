@@ -503,6 +503,8 @@ func (a *App) handleRecentAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 	case actionReplayExport:
 		return a.cmdExportTracks(T("recent_title"), a.recentDisplayedTracks())
+	case actionReplaySavePlaylist:
+		return a.saveVisiblePlaylist(T("recent_title"), a.recentDisplayedTracks(), "recent_empty")
 	case actionReplayCycleWindow:
 		a.cycleRecentWindow()
 	case actionReplayPlaySel:

@@ -439,6 +439,8 @@ func (a *App) handleTopPlayedAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 	case actionTopPlayedExport:
 		return a.cmdExportTracks(T("top_played_title"), a.topPlayedDisplayedTracks())
+	case actionTopPlayedSavePlaylist:
+		return a.saveVisiblePlaylist(T("top_played_title"), a.topPlayedDisplayedTracks(), "top_played_empty")
 	case actionTopPlayedCycleWindow:
 		a.cycleTopPlayedWindow()
 	case actionTopPlayedPlaySel:
