@@ -108,12 +108,19 @@ func TestSettingsRightPanelNavigationReachesNewFields(t *testing.T) {
 		t.Fatalf("scroll row = %d, want %d", a.ovlScrollRow, rows[settingsFieldResumeMemory])
 	}
 	a.settingsMoveNext()
+	if a.settingsActive != settingsFieldEQ {
+		t.Fatalf("next after resume memory = %v, want EQ", a.settingsActive)
+	}
+	if a.ovlScrollRow != rows[settingsFieldEQ] {
+		t.Fatalf("scroll row = %d, want %d", a.ovlScrollRow, rows[settingsFieldEQ])
+	}
+	a.settingsMoveNext()
 	if a.settingsActive != settingsFieldMusicDir {
-		t.Fatalf("next after resume memory = %v, want wrap to music dir", a.settingsActive)
+		t.Fatalf("next after EQ = %v, want wrap to music dir", a.settingsActive)
 	}
 	a.settingsMovePrev()
-	if a.settingsActive != settingsFieldResumeMemory {
-		t.Fatalf("prev from music dir = %v, want resume memory", a.settingsActive)
+	if a.settingsActive != settingsFieldEQ {
+		t.Fatalf("prev from music dir = %v, want EQ", a.settingsActive)
 	}
 }
 

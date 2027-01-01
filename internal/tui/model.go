@@ -73,6 +73,7 @@ const (
 	settingsFieldOnlineLyrics                      // online lyrics fallback on / off
 	settingsFieldReplayGain                        // ReplayGain mode cycle (off / track / album)
 	settingsFieldResumeMemory                      // per-track resume positions on / off
+	settingsFieldEQ                                // equalizer preset cycle
 	settingsFieldCount                             // sentinel — must be last
 )
 
@@ -136,6 +137,7 @@ const (
 	settingsRowOnlineLyrics
 	settingsRowReplayGain
 	settingsRowResumeMemory
+	settingsRowEQ
 )
 
 var settingsBodyPlan = []settingsRow{
@@ -173,6 +175,7 @@ var settingsBodyPlan = []settingsRow{
 	settingsRowOnlineLyrics,
 	settingsRowReplayGain,
 	settingsRowResumeMemory,
+	settingsRowEQ,
 }
 
 // settingsFieldRows returns the body row index of each settings field.
@@ -204,6 +207,8 @@ func settingsFieldRows() [settingsFieldCount]int {
 			rows[settingsFieldReplayGain] = i
 		case settingsRowResumeMemory:
 			rows[settingsFieldResumeMemory] = i
+		case settingsRowEQ:
+			rows[settingsFieldEQ] = i
 		}
 	}
 	return rows

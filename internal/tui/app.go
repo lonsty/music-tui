@@ -248,6 +248,7 @@ func (a *App) saveSession() {
 		store.KeyTheme:          themeKey(ActiveTheme()),
 		store.KeyReplayGainMode: replayGainModeKey(ActiveReplayGainMode()),
 		store.KeyResumeMemory:   resumeMemoryKey(ActiveResumeMemory()),
+		store.KeyEQPreset:       eqPresetKey(ActiveEQPreset()),
 		store.KeyLastActiveTab:  strconv.Itoa(int(a.activeTab)),
 		store.KeyLocalCursor:    strconv.Itoa(a.cursorPos),
 		store.KeyLocalView:      localViewKey(a.view),

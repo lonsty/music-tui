@@ -142,6 +142,7 @@ type Player struct {
 	mu           sync.Mutex
 	streamer     beep.StreamSeekCloser
 	retro        *retroProcessor
+	eq           *eqProcessor
 	ctrl         *beep.Ctrl
 	vol          *effects.Volume
 	format       beep.Format
@@ -149,6 +150,9 @@ type Player struct {
 	retroIdx     int     // retro effect preset index (0 = off)
 	volume       float64 // desired volume [0,2]; applied on each Play call
 	replayGainDB float64 // ReplayGain offset in dB, clamped to ±MaxReplayGainDB
+	eqLowDB      float64 // equalizer band gains in dB, each clamped to ±EQMaxGainDB
+	eqMidDB      float64
+	eqHighDB     float64
 	onDone       func()
 }
 
@@ -224,6 +228,8 @@ func (p *Player) playAt(src StreamSource, offsetDur time.Duration) error {
 	p.mu.Lock()
 	onDone := p.onDone
 	retro.holdLen, retro.alpha = retroParams(int(defaultSampleRate), retroTargetRate(p.retroIdx))
+	eq := newEQProcessor(retro, float64(defaultSampleRate), p.eqLowDB, p.eqMidDB, p.eqHighDB)
+	ctrl.Streamer = eq
 	// Apply the stored volume (plus any ReplayGain offset) to the new stream
 	// so it takes effect immediately.
 	volDB := volumeDB(p.volume) + p.replayGainDB
@@ -231,6 +237,7 @@ func (p *Player) playAt(src StreamSource, offsetDur time.Duration) error {
 	vol := &effects.Volume{Streamer: ctrl, Base: 2, Volume: volDB, Silent: isSilent}
 	p.streamer = streamer
 	p.retro = retro
+	p.eq = eq
 	p.ctrl = ctrl
 	p.vol = vol
 	p.format = format
@@ -271,6 +278,7 @@ func (p *Player) stopCurrent() beep.StreamSeekCloser {
 	old := p.streamer
 	p.streamer = nil
 	p.retro = nil
+	p.eq = nil
 	p.ctrl = nil
 	p.vol = nil
 	p.format = beep.Format{}
@@ -452,6 +460,27 @@ func (p *Player) ReplayGain() float64 {
 	return p.replayGainDB
 }
 
+// SetEQ sets the three equalizer band gains (low shelf, mid peak, high shelf)
+// in dB, each clamped to ±EQMaxGainDB.  The gains are stored for subsequent
+// streams and applied to the active stream immediately.
+func (p *Player) SetEQ(lowDB, midDB, highDB float64) {
+	lowDB, midDB, highDB = clampEQGain(lowDB), clampEQGain(midDB), clampEQGain(highDB)
+	p.mu.Lock()
+	p.eqLowDB, p.eqMidDB, p.eqHighDB = lowDB, midDB, highDB
+	eq := p.eq
+	p.mu.Unlock()
+	if eq != nil {
+		eq.setGains(lowDB, midDB, highDB)
+	}
+}
+
+// EQ returns the stored equalizer band gains in dB (low, mid, high).
+func (p *Player) EQ() (lowDB, midDB, highDB float64) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.eqLowDB, p.eqMidDB, p.eqHighDB
+}
+
 // volumeDB converts a linear volume in [0,2] to the dB gain value expected
 // by effects.Volume (Base=2 log scale: 0 dB ≈ unity, −3 dB ≈ 0.5×).
 func volumeDB(v float64) float64 {
@@ -618,8 +647,11 @@ func (p *Player) CrossfadeToSource(src StreamSource, positionOffset time.Duratio
 	onDone := p.onDone
 	newVol := newCrossfadeVolume(ctrl, p.volume)
 	retro.holdLen, retro.alpha = retroParams(int(defaultSampleRate), retroTargetRate(p.retroIdx))
+	eq := newEQProcessor(retro, float64(defaultSampleRate), p.eqLowDB, p.eqMidDB, p.eqHighDB)
+	ctrl.Streamer = eq
 	p.streamer = streamer
 	p.retro = retro
+	p.eq = eq
 	p.ctrl = ctrl
 	p.vol = newVol
 	p.format = format

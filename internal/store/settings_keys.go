@@ -39,6 +39,9 @@ const (
 	// KeyResumeMemory toggles per-track resume positions ("on" / "off";
 	// missing means on).
 	KeyResumeMemory = "resume_memory"
+	// KeyEQPreset stores the equalizer preset (flat, bass, treble, vocal,
+	// rock).  Absent or unknown values default to flat.
+	KeyEQPreset = "eq_preset"
 	// ValResumeMemoryOn / ValResumeMemoryOff are the values for KeyResumeMemory.
 	ValResumeMemoryOn  = "on"
 	ValResumeMemoryOff = "off"

@@ -224,7 +224,7 @@ type restoredPrefs struct {
 // applyGlobalPrefs restores process-global preferences (UI language and icon
 // set) from st. It is a no-op when st is nil.
 func applyGlobalPrefs(st *store.Store) {
-	applyGlobalPrefsMap(loadSettingMap(st, store.KeyLanguage, store.KeyIconSet, store.KeyTheme, store.KeyReplayGainMode, store.KeyResumeMemory))
+	applyGlobalPrefsMap(loadSettingMap(st, store.KeyLanguage, store.KeyIconSet, store.KeyTheme, store.KeyReplayGainMode, store.KeyResumeMemory, store.KeyEQPreset))
 }
 
 func applyGlobalPrefsMap(settings map[string]string) {
@@ -241,6 +241,11 @@ func applyGlobalPrefsMap(settings map[string]string) {
 		setReplayGainMode(parseReplayGainMode(v))
 	}
 	setResumeMemory(parseResumeMemory(settings[store.KeyResumeMemory]))
+	if v := settings[store.KeyEQPreset]; v != "" {
+		setEQPreset(parseEQPreset(v))
+	} else {
+		setEQPreset(eqFlat)
+	}
 }
 
 // restorePreferences reads the persisted view preferences from st, falling

@@ -767,6 +767,14 @@ func (a *App) renderSettingsOverlay() string {
 	rmLabel := fieldLabel(T("settings_resume_memory_label"), rmPad, rmActive)
 	rmLine := buildFieldLine(rmLabel, fieldValue(resumeMemoryDisplayLabel(ActiveResumeMemory()), rmActive), rmActive)
 
+	eqActive := a.settingsActive == settingsFieldEQ
+	eqPad := labelColW - 2 - strWidth(T("settings_eq_label"))
+	if eqPad < 0 {
+		eqPad = 0
+	}
+	eqLabel := fieldLabel(T("settings_eq_label"), eqPad, eqActive)
+	eqLine := buildFieldLine(eqLabel, fieldValue(eqPresetDisplayLabel(ActiveEQPreset()), eqActive), eqActive)
+
 	// ── Footer ────────────────────────────────────────────────────────────
 	footerScope := scopeOverlaySettingsBrowse
 	if a.settingsEditing {
@@ -820,6 +828,8 @@ func (a *App) renderSettingsOverlay() string {
 			return rgLine
 		case settingsRowResumeMemory:
 			return rmLine
+		case settingsRowEQ:
+			return eqLine
 		default:
 			return ""
 		}

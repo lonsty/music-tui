@@ -689,6 +689,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// chipCrossfadeDoneMsg so we never write App fields from a goroutine.
 		return a, func() tea.Msg {
 			a.player.SetReplayGain(gainDB)
+			applyActiveEQ(a.player)
 			if err := a.player.CrossfadeTo(msg.chipPath, pos); err != nil {
 				return chipCrossfadeDoneMsg{gen: gen, chipMode: false, err: err}
 			}

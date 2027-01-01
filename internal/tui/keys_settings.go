@@ -200,6 +200,13 @@ func (a *App) settingsActivateField() tea.Cmd {
 			a.saveSetting(store.KeyResumeMemory, resumeMemoryKey(next))
 		}
 		return nil
+
+	case settingsFieldEQ:
+		next := a.cycleEQPreset(time.Now())
+		if a.st != nil {
+			a.saveSetting(store.KeyEQPreset, eqPresetKey(next))
+		}
+		return nil
 	}
 	return nil
 }
