@@ -395,6 +395,12 @@ var translations = map[Lang]map[string]string{LangEN: {
 
 	// ── Icon set ─────────────────────────────────────────────────────────
 	"settings_icon_set_label":      "Icons",
+	"settings_theme_label":         "Theme",
+	"theme_mocha":                  "Mocha",
+	"theme_macchiato":              "Macchiato",
+	"theme_frappe":                 "Frappé",
+	"theme_latte":                  "Latte",
+	"theme_status":                 "Theme: %s",
 	"settings_right_mode_label":    "Right panel",
 	"settings_right_mode_player":   "Player",
 	"settings_right_mode_lyrics":   "Lyrics",
@@ -971,6 +977,12 @@ var translations = map[Lang]map[string]string{LangEN: {
 
 		// ── Icon set ─────────────────────────────────────────────────────────
 		"settings_icon_set_label":      "图标风格",
+		"settings_theme_label":         "主题",
+		"theme_mocha":                  "Mocha",
+		"theme_macchiato":              "Macchiato",
+		"theme_frappe":                 "Frappé",
+		"theme_latte":                  "Latte",
+		"theme_status":                 "主题：%s",
 		"settings_right_mode_label":    "右侧面板",
 		"settings_right_mode_player":   "播放器",
 		"settings_right_mode_lyrics":   "歌词",

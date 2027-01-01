@@ -62,8 +62,15 @@ func TestSettingsRightPanelNavigationReachesNewFields(t *testing.T) {
 	rows := settingsFieldRows()
 
 	a.settingsMoveNext()
+	if a.settingsActive != settingsFieldTheme {
+		t.Fatalf("next after icons = %v, want theme", a.settingsActive)
+	}
+	if a.ovlScrollRow != rows[settingsFieldTheme] {
+		t.Fatalf("scroll row = %d, want %d", a.ovlScrollRow, rows[settingsFieldTheme])
+	}
+	a.settingsMoveNext()
 	if a.settingsActive != settingsFieldRightMode {
-		t.Fatalf("next after icons = %v, want right mode", a.settingsActive)
+		t.Fatalf("next after theme = %v, want right mode", a.settingsActive)
 	}
 	if a.ovlScrollRow != rows[settingsFieldRightMode] {
 		t.Fatalf("scroll row = %d, want %d", a.ovlScrollRow, rows[settingsFieldRightMode])

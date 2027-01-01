@@ -140,6 +140,24 @@ func (a *App) settingsActivateField() tea.Cmd {
 		a.coverRendered = ""
 		return nil
 
+	case settingsFieldTheme:
+		next := (ActiveTheme() + 1) % themeCount
+		setTheme(next)
+		if a.st != nil {
+			a.saveSetting(store.KeyTheme, themeKey(next))
+		}
+		// Rebuild the progress bar with the new gradient and drop the
+		// cached cover/centred blocks so the next frame renders in the new
+		// palette; profile-keyed caches are invalidated by profileID's theme
+		// component.
+		a.progressBar = newProgressBarModel()
+		a.progressFast = 0
+		a.coverRendered = ""
+		a.coverCentered = ""
+		a.statusMsg = fmt.Sprintf(T("theme_status"), themeDisplayLabel(next))
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return nil
+
 	case settingsFieldRightMode:
 		if a.rightMode == rightPanelLyrics {
 			a.rightMode = rightPanelPlayer

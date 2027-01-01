@@ -4,6 +4,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/charmbracelet/bubbles/progress"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/lucasb-eyer/go-colorful"
 )
@@ -101,11 +102,18 @@ func hexRoundU8(v float64) uint8 {
 	return uint8(f * 255.0)
 }
 
-var progressRampA, progressRampB = func() (a, b colorful.Color) {
-	a, _ = colorful.Hex("#89B4FA")
-	b, _ = colorful.Hex("#CBA6F7")
-	return a, b
-}()
+// progressRampA / progressRampB are the parsed gradient endpoints of the
+// active palette; rebuildThemeDerived refreshes them.
+var progressRampA, progressRampB colorful.Color
+
+// newProgressBarModel builds the bubbles progress model with the active
+// palette's blue → mauve gradient.
+func newProgressBarModel() progress.Model {
+	return progress.New(
+		progress.WithGradient(blue, mauve),
+		progress.WithoutPercentage(),
+	)
+}
 
 // writePlaybackProgressBar writes the progress bar for a playback percentage
 // into b.  The configured progress.Model uses the default gradient ramp in

@@ -244,6 +244,7 @@ func (a *App) saveSession() {
 		store.KeyRightCollapsed: collapsedVal,
 		store.KeyRightPanelMode: rightPanelModeKey(a.rightMode),
 		store.KeyIconSet:        iconSetKey(ActiveIconSet()),
+		store.KeyTheme:          themeKey(ActiveTheme()),
 		store.KeyLastActiveTab:  strconv.Itoa(int(a.activeTab)),
 		store.KeyLocalCursor:    strconv.Itoa(a.cursorPos),
 		store.KeyLocalView:      localViewKey(a.view),

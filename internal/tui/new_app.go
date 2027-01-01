@@ -5,7 +5,6 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/charmbracelet/bubbles/progress"
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/lonsty/music-tui/internal/audio"
 	"github.com/lonsty/music-tui/internal/library"
@@ -66,10 +65,7 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 		}
 	}
 
-	prog := progress.New(
-		progress.WithGradient("#89B4FA", "#CBA6F7"),
-		progress.WithoutPercentage(),
-	)
+	prog := newProgressBarModel()
 
 	tmpDir, err := os.MkdirTemp("", "music-tui-*")
 	if err != nil {
@@ -217,7 +213,7 @@ type restoredPrefs struct {
 // applyGlobalPrefs restores process-global preferences (UI language and icon
 // set) from st. It is a no-op when st is nil.
 func applyGlobalPrefs(st *store.Store) {
-	applyGlobalPrefsMap(loadSettingMap(st, store.KeyLanguage, store.KeyIconSet))
+	applyGlobalPrefsMap(loadSettingMap(st, store.KeyLanguage, store.KeyIconSet, store.KeyTheme))
 }
 
 func applyGlobalPrefsMap(settings map[string]string) {
@@ -226,6 +222,9 @@ func applyGlobalPrefsMap(settings map[string]string) {
 	}
 	if v := settings[store.KeyIconSet]; v != "" {
 		setIconSet(parseIconSet(v))
+	}
+	if v := settings[store.KeyTheme]; v != "" {
+		setTheme(parseTheme(v))
 	}
 }
 

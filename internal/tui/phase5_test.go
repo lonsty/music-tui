@@ -189,6 +189,7 @@ func TestSettingsFieldRowsMatchPlan(t *testing.T) {
 		settingsFieldLanguage:  settingsRowLang,
 		settingsFieldFormat:    settingsRowFmt,
 		settingsFieldIconSet:   settingsRowIcon,
+		settingsFieldTheme:     settingsRowTheme,
 		settingsFieldRightMode: settingsRowRightMode,
 		settingsFieldCollapsed: settingsRowCollapsed,
 		settingsFieldSort:      settingsRowSort,

@@ -14,35 +14,25 @@ import (
 	"github.com/lonsty/music-tui/internal/library"
 )
 
-// ── Catppuccin Mocha palette ─────────────────────────────────────────────────
+// ── Catppuccin palette (flavor-selected at runtime, Mocha default) ──────────
+//
+// The colour-slot variables are rewritten by setTheme; all rendering reads
+// them directly.
 
-const (
-	crust     = "#11111B"
-	mantle    = "#181825"
-	base      = "#1E1E2E"
-	surface0  = "#313244"
-	surface1  = "#45475A"
-	surface2  = "#585B70"
-	overlay0  = "#6C7086"
-	overlay1  = "#7F849C"
-	overlay2  = "#9399B2"
-	subtext0  = "#A6ADC8"
-	subtext1  = "#BAC2DE"
-	text      = "#CDD6F4"
-	lavender  = "#B4BEFE"
-	blue      = "#89B4FA"
-	sapphire  = "#74C7EC"
-	sky       = "#89DCEB"
-	teal      = "#94E2D5"
-	green     = "#A6E3A1"
-	yellow    = "#F9E2AF"
-	peach     = "#FAB387"
-	maroon    = "#EBA0AC"
-	red       = "#F38BA8"
-	mauve     = "#CBA6F7"
-	pink      = "#F5C2E7"
-	flamingo  = "#F2CDCD"
-	rosewater = "#F5E0DC"
+var (
+	surface0 = "#313244"
+	surface1 = "#45475A"
+	overlay0 = "#6C7086"
+	overlay1 = "#7F849C"
+	overlay2 = "#9399B2"
+	subtext0 = "#A6ADC8"
+	subtext1 = "#BAC2DE"
+	text     = "#CDD6F4"
+	lavender = "#B4BEFE"
+	blue     = "#89B4FA"
+	yellow   = "#F9E2AF"
+	mauve    = "#CBA6F7"
+	pink     = "#F5C2E7"
 )
 
 // ── Styles ────────────────────────────────────────────────────────────────────
@@ -306,20 +296,22 @@ var (
 	mauveBorderCache = map[mauveBorderKey]mauveBorderEdges{}
 )
 
-// profileID maps the active lipgloss colour profile to a small integer for
-// map keys.
+// profileID maps the active lipgloss colour profile and UI theme to a small
+// integer for map keys.  Including the theme invalidates every profile-keyed
+// render cache when the palette changes.
 func profileID() int {
+	base := 4
 	switch lipgloss.ColorProfile().Name() {
 	case "TrueColor":
-		return 0
+		base = 0
 	case "Ascii":
-		return 1
+		base = 1
 	case "ANSI256":
-		return 2
+		base = 2
 	case "ANSI":
-		return 3
+		base = 3
 	}
-	return 4
+	return base*int(themeCount) + int(ActiveTheme())
 }
 
 func mauveBorderEdgesFor(w int) mauveBorderEdges {
@@ -1125,33 +1117,14 @@ func clampU8(v float64) uint8 {
 	return uint8(v * 255)
 }
 
-// gradientColors is the default gradient palette used for playing-track text.
-// blue → mauve → pink (Catppuccin Mocha).
-var gradientColors = []string{blue, mauve, pink}
-
-// gradientStops is the pre-parsed version of gradientColors.
-// Initialised once at program start; avoids repeated hex parsing on the hot path.
-var gradientStops = []rgbStop{
-	parseHexStop(blue),
-	parseHexStop(mauve),
-	parseHexStop(pink),
-}
-
-// lyricRuleStopsLeft / lyricRuleStopsRight are the pre-parsed stops of the
-// gradients used by the lyric decoration rules.
-var lyricRuleStopsLeft = [4]rgbStop{
-	parseHexStop(overlay0),
-	parseHexStop(overlay1),
-	parseHexStop(overlay2),
-	parseHexStop(subtext0),
-}
-
-var lyricRuleStopsRight = [4]rgbStop{
-	parseHexStop(subtext0),
-	parseHexStop(overlay2),
-	parseHexStop(overlay1),
-	parseHexStop(overlay0),
-}
+// gradientColors, gradientStops and lyricRuleStopsLeft/Right are derived from
+// the active palette and refreshed by rebuildThemeDerived.
+var (
+	gradientColors      []string
+	gradientStops       []rgbStop
+	lyricRuleStopsLeft  [4]rgbStop
+	lyricRuleStopsRight [4]rgbStop
+)
 
 // gradientText applies a linear colour gradient across the display columns of s.
 // colors must contain at least two "#RRGGBB" hex strings.

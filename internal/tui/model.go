@@ -66,6 +66,7 @@ const (
 	settingsFieldLanguage                          // language toggle (no text input)
 	settingsFieldFormat                            // format preference toggle (no text input)
 	settingsFieldIconSet                           // icon set toggle (no text input)
+	settingsFieldTheme                             // UI colour theme toggle (no text input)
 	settingsFieldRightMode                         // right panel mode toggle (player / lyrics)
 	settingsFieldCollapsed                         // collapse right panel toggle (on / off)
 	settingsFieldSort                              // local library sort order cycle
@@ -125,6 +126,7 @@ const (
 	settingsRowFmt
 	settingsRowSectionIcon
 	settingsRowIcon
+	settingsRowTheme
 	settingsRowSectionUI
 	settingsRowRightMode
 	settingsRowCollapsed
@@ -157,6 +159,7 @@ var settingsBodyPlan = []settingsRow{
 	settingsRowSectionIcon,
 	settingsRowBlank,
 	settingsRowIcon,
+	settingsRowTheme,
 	settingsRowBlank,
 	settingsRowSectionUI,
 	settingsRowBlank,
@@ -181,6 +184,8 @@ func settingsFieldRows() [settingsFieldCount]int {
 			rows[settingsFieldFormat] = i
 		case settingsRowIcon:
 			rows[settingsFieldIconSet] = i
+		case settingsRowTheme:
+			rows[settingsFieldTheme] = i
 		case settingsRowRightMode:
 			rows[settingsFieldRightMode] = i
 		case settingsRowCollapsed:

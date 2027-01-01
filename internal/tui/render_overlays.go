@@ -698,6 +698,14 @@ func (a *App) renderSettingsOverlay() string {
 	iconSetLabel := fieldLabel(T("settings_icon_set_label"), iconSetPad, iconSetActive)
 	iconSetLine := buildFieldLine(iconSetLabel, fieldValue(iconSetDisplayLabel(ActiveIconSet()), iconSetActive), iconSetActive)
 
+	themeActive := a.settingsActive == settingsFieldTheme
+	themePad := labelColW - 2 - strWidth(T("settings_theme_label"))
+	if themePad < 0 {
+		themePad = 0
+	}
+	themeLabel := fieldLabel(T("settings_theme_label"), themePad, themeActive)
+	themeLine := buildFieldLine(themeLabel, fieldValue(themeDisplayLabel(ActiveTheme()), themeActive), themeActive)
+
 	// ── Interface section ──────────────────────────────────────────────────
 	rightModeActive := a.settingsActive == settingsFieldRightMode
 	rightModePad := labelColW - 2 - strWidth(T("settings_right_mode_label"))
@@ -780,6 +788,8 @@ func (a *App) renderSettingsOverlay() string {
 			return sectionLabel(T("settings_section_icon"))
 		case settingsRowIcon:
 			return iconSetLine
+		case settingsRowTheme:
+			return themeLine
 		case settingsRowSectionUI:
 			return sectionLabel(T("settings_section_ui"))
 		case settingsRowRightMode:

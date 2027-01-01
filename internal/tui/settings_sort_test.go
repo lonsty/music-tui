@@ -16,7 +16,7 @@ func settingsSortApp(t *testing.T) (*App, *store.Store) {
 	a, st := newSettingsTestApp(t)
 	a.activeOvl = overlaySettings
 	a.settingsActive = settingsFieldSort
-	a.W, a.H = 100, 40
+	a.W, a.H = 100, 44
 	return a, st
 }
 
