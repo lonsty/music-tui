@@ -451,6 +451,9 @@ const (
 	undoQueuePruneOp
 	// undoQueueSkipOp restores the skipped flags before h / H toggled one.
 	undoQueueSkipOp
+	// undoQueueDropPlayedOp restores the queue before entries up to the
+	// playing track were dropped.
+	undoQueueDropPlayedOp
 )
 
 // undoQueueClear is the snapshot restored by queue.undo_clear: the full

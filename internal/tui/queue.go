@@ -509,6 +509,10 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		return nil
 	case actionQueuePlaySel:
 		return a.playSelectedQueueItem()
+	case actionQueuePlayKeep:
+		return a.playKeepSelectedQueueItem()
+	case actionQueueDropPlayed:
+		a.dropQueueUpToPlaying()
 	case actionQueueMoveDown:
 		a.moveQueueCursorUndoable(1)
 	case actionQueueMoveUp:
@@ -865,7 +869,7 @@ func (a *App) undoQueueClear() tea.Cmd {
 	a.undoClear = nil
 	if !expired {
 		switch u.kind {
-		case undoQueueRemoveOp, undoQueueShuffleOp, undoQueueMoveOp, undoQueueSortOp, undoQueueEnqueueOp, undoQueueDedupeOp, undoQueueReverseOp, undoQueuePruneOp, undoQueueSkipOp:
+		case undoQueueRemoveOp, undoQueueShuffleOp, undoQueueMoveOp, undoQueueSortOp, undoQueueEnqueueOp, undoQueueDedupeOp, undoQueueReverseOp, undoQueuePruneOp, undoQueueSkipOp, undoQueueDropPlayedOp:
 			expired = !equalQueueIDs(a.ids, u.expected)
 		default:
 			expired = len(a.ids) != 0
@@ -1048,6 +1052,56 @@ func (a *App) playSelectedQueueItem() tea.Cmd {
 	a.keepQueueCursorVisible()
 	a.closeOverlay()
 	return a.cmdPlayTrackByID(id)
+}
+
+// playKeepSelectedQueueItem plays the queue entry under the cursor and closes
+// the overlay without removing any entries from the queue.  A missing track
+// leaves the queue untouched and shows the missing-track notice.
+func (a *App) playKeepSelectedQueueItem() tea.Cmd {
+	idx := a.queueIndexOf(a.cursor)
+	if idx < 0 {
+		return nil
+	}
+	id := a.ids[idx]
+	if a.findTrackByID(id) == nil {
+		a.statusMsg = T("queue_missing_track")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return nil
+	}
+	a.closeOverlay()
+	return a.cmdPlayTrackByID(id)
+}
+
+// dropQueueUpToPlaying removes every queue entry from the head through the
+// currently playing track inclusive and records an undoable snapshot.  With
+// no playing track, or a playing track not in the queue, nothing changes and
+// a notice is shown.
+func (a *App) dropQueueUpToPlaying() {
+	cut := -1
+	if a.currentTrack != nil && a.currentTrack.ID != "" {
+		for i, id := range a.ids {
+			if id == a.currentTrack.ID {
+				cut = i
+				break
+			}
+		}
+	}
+	if cut < 0 {
+		a.statusMsg = T("track_not_in_list")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return
+	}
+	snap := a.captureQueueUndo(undoQueueDropPlayedOp)
+	removed := cut + 1
+	a.ids = append([]string(nil), a.ids[cut+1:]...)
+	a.pruneSkipped()
+	a.persistQueueSkipped()
+	a.commitQueueUndo(snap)
+	a.statusMsg = fmt.Sprintf(T("queue_dropped_played"), removed)
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+	a.refreshQueueFilter()
+	a.clampQueueCursor()
+	a.keepQueueCursorVisible()
 }
 
 // jumpQueueToPlaying moves the queue-overlay cursor to the row of the

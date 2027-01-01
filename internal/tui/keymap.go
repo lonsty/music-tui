@@ -159,6 +159,8 @@ const (
 	actionQueuePrune                  ActionID = "queue.prune"
 	actionQueueSkip                   ActionID = "queue.skip"
 	actionQueueUnskip                 ActionID = "queue.unskip"
+	actionQueuePlayKeep               ActionID = "queue.play_keep"
+	actionQueueDropPlayed             ActionID = "queue.drop_played"
 	actionQueueMoveDown               ActionID = "queue.move_down"
 	actionQueueMoveUp                 ActionID = "queue.move_up"
 	actionQueueMoveTop                ActionID = "queue.move_top"
@@ -555,6 +557,10 @@ var keyBindings = []Binding{
 	b(actionQueueSkip, []string{"h"}, "h", "h", "hint_queue_skip", "action_queue_skip", groupObject, 46,
 		allScopes(scopeOverlayQueue)),
 	b(actionQueueUnskip, []string{"H"}, "H", "H", "hint_queue_unskip", "action_queue_unskip", groupObject, 46,
+		allScopes(scopeOverlayQueue)),
+	b(actionQueuePlayKeep, []string{"l"}, "l", "l", "hint_queue_play_keep", "action_queue_play_keep", groupObject, 47,
+		allScopes(scopeOverlayQueue)),
+	b(actionQueueDropPlayed, []string{"r"}, "r", "r", "hint_queue_drop_played", "action_queue_drop_played", groupObject, 47,
 		allScopes(scopeOverlayQueue)),
 	b(actionExportM3U, []string{"w"}, "w", "w", "hint_playlist_export", "action_export_m3u", groupObject, 44,
 		allScopes(scopeLocalTracks, scopePlaylistTracks)),
