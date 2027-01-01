@@ -2,7 +2,10 @@ package tui
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
+
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/lonsty/music-tui/internal/store"
 )
@@ -79,6 +82,37 @@ func (a *App) queueSkippedVisibleCount() int {
 		}
 	}
 	return n
+}
+
+// queueHiddenCount returns how many queue entries are currently hidden by the
+// hide-skipped view: entries still in the queue and flagged skipped.
+func (a *App) queueHiddenCount() int {
+	n := 0
+	for _, id := range a.ids {
+		if a.isQueueSkipped(id) {
+			n++
+		}
+	}
+	return n
+}
+
+// queueHideSkippedChip renders the title chip shown while the queue overlay's
+// hide-skipped view is active and hides at least one entry: the localized
+// hidden count followed by the key chip that turns the view off.  Ascii
+// terminals get plain text without SGR sequences.
+func (a *App) queueHideSkippedChip() string {
+	if !a.qHideSkipped {
+		return ""
+	}
+	n := a.queueHiddenCount()
+	if n == 0 {
+		return ""
+	}
+	label := fmt.Sprintf(T("queue_hidden_chip"), n)
+	if lipgloss.ColorProfile().Name() == "Ascii" {
+		return "  " + label + " " + a.renderChip(actionQueueToggleHideSkipped)
+	}
+	return ansiStyled("  "+label, yellow, "", true) + " " + a.renderChip(actionQueueToggleHideSkipped)
 }
 
 // persistQueue writes the current play queue and its skipped flags to the

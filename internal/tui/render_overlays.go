@@ -1330,6 +1330,7 @@ func (a *App) renderQueueOverlay() string {
 		titleRows = append(titleRows, clipToWidth(a.renderFooterChips(scopeInputSearch), innerW), div)
 	} else {
 		var queueTitle string
+		hiddenChip := ""
 		{
 			var b strings.Builder
 			if writeOverlayTitleRow(&b, iconWithSpace(iconQueue()), T("queue_title")) {
@@ -1340,6 +1341,12 @@ func (a *App) renderQueueOverlay() string {
 			prefixW := strWidth(queueTitle)
 			if a.qQuery != "" {
 				prefixW += strWidth(a.searchFilterChip(a.qQuery))
+			}
+			if a.qHideSkipped {
+				if c := a.queueHideSkippedChip(); c != "" && prefixW+strWidth(c) <= innerW {
+					hiddenChip = c
+					prefixW += strWidth(c)
+				}
 			}
 			if skipN := a.queueSkippedVisibleCount(); skipN > 0 {
 				label := fmt.Sprintf(T("queue_skip_count"), skipN)
@@ -1358,6 +1365,7 @@ func (a *App) renderQueueOverlay() string {
 		if a.qQuery != "" {
 			queueTitle += a.searchFilterChip(a.qQuery)
 		}
+		queueTitle += hiddenChip
 		titleRows = []string{queueTitle, div}
 	}
 
@@ -1390,6 +1398,10 @@ func (a *App) renderQueueOverlay() string {
 			return centerEmptyLines([]string{T("queue_empty")}, innerW, 1)
 		}
 		if viewLen == 0 {
+			if a.qQuery == "" && a.qHideSkipped {
+				emptyText := T("queue_hide_skipped_empty") + "\n" + T("search_clear_hint") + " " + a.renderChip(actionClearFilter)
+				return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
+			}
 			emptyText := fmt.Sprintf(T("no_search_results"), a.qQuery) + "\n" + T("search_clear_hint") +
 				" " + a.renderChip(actionClearFilter)
 			return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)

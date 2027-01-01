@@ -59,7 +59,7 @@ func seedQueueSkipSearchStore(t *testing.T) *store.Store {
 func TestRunQueueSkipByPlaylist(t *testing.T) {
 	st := seedQueueSkipSearchStore(t)
 	var out, errOut bytes.Buffer
-	if code := runQueueSkip(st, nil, []string{"Road"}, nil, nil, false, &out, &errOut); code != 0 || out.String() != "Skipped 2 queued tracks\n" {
+	if code := runQueueSkip(st, queueSkipRequest{skipPlaylists: []string{"Road"}}, false, &out, &errOut); code != 0 || out.String() != "Skipped 2 queued tracks\n" {
 		t.Fatalf("code=%d out=%q stderr=%q", code, out.String(), errOut.String())
 	}
 	if raw, _ := st.GetSetting(store.KeyQueueSkipped); raw != `["a","b"]` {
@@ -67,7 +67,7 @@ func TestRunQueueSkipByPlaylist(t *testing.T) {
 	}
 	// Repeating the same playlist skips nothing new.
 	out.Reset()
-	if code := runQueueSkip(st, nil, []string{"Road"}, nil, nil, false, &out, &errOut); code != 0 || out.String() != "Skipped 0 queued tracks\n" {
+	if code := runQueueSkip(st, queueSkipRequest{skipPlaylists: []string{"Road"}}, false, &out, &errOut); code != 0 || out.String() != "Skipped 0 queued tracks\n" {
 		t.Fatalf("repeat code=%d out=%q", code, out.String())
 	}
 }
@@ -77,7 +77,7 @@ func TestRunQueueSkipBySearchAndCombinedUnskip(t *testing.T) {
 	var out, errOut bytes.Buffer
 	// Search "a" matches Alpha, Beta (artist Y? no: Alpha/Gamma/all artists
 	// contain "a") — all three queued tracks match; unskip Alpha via path.
-	if code := runQueueSkip(st, nil, nil, []string{"a"}, []string{"/m/a.mp3"}, false, &out, &errOut); code != 0 {
+	if code := runQueueSkip(st, queueSkipRequest{skipQueries: []string{"a"}, unskipPaths: []string{"/m/a.mp3"}}, false, &out, &errOut); code != 0 {
 		t.Fatalf("code=%d stderr=%q", code, errOut.String())
 	}
 	if out.String() != "Skipped 3 queued tracks\nUnskipped 1 queued tracks\n" {
@@ -88,7 +88,7 @@ func TestRunQueueSkipBySearchAndCombinedUnskip(t *testing.T) {
 	}
 	// Dry-run previews without writing.  Road holds a,b; only b is unskipped.
 	out.Reset()
-	if code := runQueueSkip(st, nil, []string{"Road"}, nil, nil, true, &out, &errOut); code != 0 || out.String() != "Would skip 1 queued tracks\n" {
+	if code := runQueueSkip(st, queueSkipRequest{skipPlaylists: []string{"Road"}}, true, &out, &errOut); code != 0 || out.String() != "Would skip 1 queued tracks\n" {
 		t.Fatalf("dry-run code=%d out=%q", code, out.String())
 	}
 	if raw, _ := st.GetSetting(store.KeyQueueSkipped); raw != `["b","c"]` {
@@ -97,7 +97,7 @@ func TestRunQueueSkipBySearchAndCombinedUnskip(t *testing.T) {
 	// Unknown playlist exits 1 and leaves settings untouched.
 	out.Reset()
 	errOut.Reset()
-	if code := runQueueSkip(st, nil, []string{"Missing"}, nil, nil, false, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "playlist not found: Missing") {
+	if code := runQueueSkip(st, queueSkipRequest{skipPlaylists: []string{"Missing"}}, false, &out, &errOut); code != 1 || !strings.Contains(errOut.String(), "playlist not found: Missing") {
 		t.Fatalf("unknown playlist code=%d stderr=%q", code, errOut.String())
 	}
 	if raw, _ := st.GetSetting(store.KeyQueueSkipped); raw != `["b","c"]` {
@@ -112,7 +112,7 @@ func TestRunQueueSkipSearchIgnoresUnqueuedMatches(t *testing.T) {
 	}
 	var out, errOut bytes.Buffer
 	// Search matches Alpha, Beta, Gamma; only Alpha is queued.
-	if code := runQueueSkip(st, nil, nil, []string{"a"}, nil, false, &out, &errOut); code != 0 || out.String() != "Skipped 1 queued tracks\n" {
+	if code := runQueueSkip(st, queueSkipRequest{skipQueries: []string{"a"}}, false, &out, &errOut); code != 0 || out.String() != "Skipped 1 queued tracks\n" {
 		t.Fatalf("code=%d out=%q stderr=%q", code, out.String(), errOut.String())
 	}
 	if raw, _ := st.GetSetting(store.KeyQueueSkipped); raw != `["a"]` {

@@ -45,7 +45,7 @@ func TestRunQueueSkipAndUnskip(t *testing.T) {
 	if err := st.SetSetting(store.KeyQueueIDs, `["a","b","c"]`); err != nil {
 		t.Fatal(err)
 	}
-	if code := runQueueSkip(st, []string{"/m/b.mp3", "/m/unknown.mp3"}, nil, nil, nil, false, &out, &errOut); code != 0 || out.String() != "Skipped 1 queued tracks\n" {
+	if code := runQueueSkip(st, queueSkipRequest{skipPaths: []string{"/m/b.mp3", "/m/unknown.mp3"}}, false, &out, &errOut); code != 0 || out.String() != "Skipped 1 queued tracks\n" {
 		t.Fatalf("skip code=%d out=%q stderr=%q", code, out.String(), errOut.String())
 	}
 	if raw, _ := st.GetSetting(store.KeyQueueSkipped); raw != `["b"]` {
@@ -53,12 +53,12 @@ func TestRunQueueSkipAndUnskip(t *testing.T) {
 	}
 	// Skipping an already skipped entry reports 0.
 	out.Reset()
-	if code := runQueueSkip(st, []string{"/m/b.mp3"}, nil, nil, nil, false, &out, &errOut); code != 0 || out.String() != "Skipped 0 queued tracks\n" {
+	if code := runQueueSkip(st, queueSkipRequest{skipPaths: []string{"/m/b.mp3"}}, false, &out, &errOut); code != 0 || out.String() != "Skipped 0 queued tracks\n" {
 		t.Fatalf("repeat skip code=%d out=%q", code, out.String())
 	}
 	// Dry-run does not write.
 	out.Reset()
-	if code := runQueueSkip(st, []string{"/m/c.mp3"}, nil, nil, []string{"/m/b.mp3"}, true, &out, &errOut); code != 0 || out.String() != "Would skip 1 queued tracks\nWould unskip 1 queued tracks\n" {
+	if code := runQueueSkip(st, queueSkipRequest{skipPaths: []string{"/m/c.mp3"}, unskipPaths: []string{"/m/b.mp3"}}, true, &out, &errOut); code != 0 || out.String() != "Would skip 1 queued tracks\nWould unskip 1 queued tracks\n" {
 		t.Fatalf("dry-run code=%d out=%q", code, out.String())
 	}
 	if raw, _ := st.GetSetting(store.KeyQueueSkipped); raw != `["b"]` {
@@ -66,7 +66,7 @@ func TestRunQueueSkipAndUnskip(t *testing.T) {
 	}
 	// Unskip clears the flag.
 	out.Reset()
-	if code := runQueueSkip(st, nil, nil, nil, []string{"/m/b.mp3"}, false, &out, &errOut); code != 0 || out.String() != "Unskipped 1 queued tracks\n" {
+	if code := runQueueSkip(st, queueSkipRequest{unskipPaths: []string{"/m/b.mp3"}}, false, &out, &errOut); code != 0 || out.String() != "Unskipped 1 queued tracks\n" {
 		t.Fatalf("unskip code=%d out=%q", code, out.String())
 	}
 	if raw, _ := st.GetSetting(store.KeyQueueSkipped); raw != "" {
@@ -74,7 +74,7 @@ func TestRunQueueSkipAndUnskip(t *testing.T) {
 	}
 	// Combined: same path in both lists ends unskipped.
 	out.Reset()
-	if code := runQueueSkip(st, []string{"/m/a.mp3"}, nil, nil, []string{"/m/a.mp3"}, false, &out, &errOut); code != 0 {
+	if code := runQueueSkip(st, queueSkipRequest{skipPaths: []string{"/m/a.mp3"}, unskipPaths: []string{"/m/a.mp3"}}, false, &out, &errOut); code != 0 {
 		t.Fatalf("combined code=%d stderr=%q", code, errOut.String())
 	}
 	if raw, _ := st.GetSetting(store.KeyQueueSkipped); raw != "" {
@@ -85,7 +85,7 @@ func TestRunQueueSkipAndUnskip(t *testing.T) {
 		t.Fatal(err)
 	}
 	out.Reset()
-	if code := runQueueSkip(st, []string{"/m/a.mp3"}, nil, nil, nil, false, &out, &errOut); code != 0 || out.String() != "Skipped 1 queued tracks\n" {
+	if code := runQueueSkip(st, queueSkipRequest{skipPaths: []string{"/m/a.mp3"}}, false, &out, &errOut); code != 0 || out.String() != "Skipped 1 queued tracks\n" {
 		t.Fatalf("with ghost code=%d out=%q", code, out.String())
 	}
 	if raw, _ := st.GetSetting(store.KeyQueueSkipped); raw != `["a"]` {
