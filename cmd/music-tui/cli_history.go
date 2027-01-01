@@ -307,7 +307,7 @@ func runClearStats(st *store.Store, dryRun bool, stdout, stderr io.Writer) int {
 // validHistorySortField reports whether f is a field --sort-by-field accepts.
 func validHistorySortField(f string) bool {
 	switch strings.TrimSpace(f) {
-	case "title", "artist", "album", "format", "year", "duration", "genre":
+	case "title", "artist", "album", "format", "year", "duration", "genre", "rating":
 		return true
 	}
 	return false
@@ -363,8 +363,33 @@ func compareHistoryTracks(field string, a, b library.Track) int {
 			return -1
 		}
 		return strings.Compare(ga, gb)
+	case "rating":
+		ra, rb := library.NormalizeRating(a.Rating), library.NormalizeRating(b.Rating)
+		switch {
+		case ra == rb:
+			return 0
+		case ra == 0:
+			return 1
+		case rb == 0:
+			return -1
+		case ra > rb:
+			return -1
+		}
+		return 1
 	}
 	return 0
+}
+
+// reverseRatedEntries reverses only the rated prefix of entries for
+// --sort-by-field rating --sort-desc so unrated entries stay last.
+func reverseRatedEntries[T any](entries []T, rating func(T) int) {
+	end := len(entries)
+	for end > 0 && library.NormalizeRating(rating(entries[end-1])) == 0 {
+		end--
+	}
+	for i, j := 0, end-1; i < j; i, j = i+1, j-1 {
+		entries[i], entries[j] = entries[j], entries[i]
+	}
 }
 
 // sortHistoryEntries stably sorts entries by field in place; an empty field
@@ -376,6 +401,12 @@ func sortHistoryEntries(entries []store.RecentEntry, field string) {
 	sort.SliceStable(entries, func(i, j int) bool {
 		return compareHistoryTracks(field, entries[i].Track, entries[j].Track) < 0
 	})
+	if strings.TrimSpace(field) == "rating" {
+		if sortDesc {
+			reverseRatedEntries(entries, func(e store.RecentEntry) int { return e.Track.Rating })
+		}
+		return
+	}
 	reverseIfSortDesc(entries)
 }
 
@@ -387,6 +418,12 @@ func sortTopPlayedEntries(entries []store.PlayStatEntry, field string) {
 	sort.SliceStable(entries, func(i, j int) bool {
 		return compareHistoryTracks(field, entries[i].Track, entries[j].Track) < 0
 	})
+	if strings.TrimSpace(field) == "rating" {
+		if sortDesc {
+			reverseRatedEntries(entries, func(e store.PlayStatEntry) int { return e.Track.Rating })
+		}
+		return
+	}
 	reverseIfSortDesc(entries)
 }
 

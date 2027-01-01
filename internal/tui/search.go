@@ -18,6 +18,7 @@ const (
 	searchFieldPath        = library.SearchFieldPath
 	searchFieldTrackNumber = library.SearchFieldTrackNumber
 	searchFieldComment     = library.SearchFieldComment
+	searchFieldRating      = library.SearchFieldRating
 )
 
 // parseSearchQuery splits the raw query into an optional field prefix and the

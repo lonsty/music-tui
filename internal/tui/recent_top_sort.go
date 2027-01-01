@@ -131,6 +131,8 @@ func recentSortLabel(o recentSortOrder) string {
 		return T("sort_duration")
 	case recentSortGenre:
 		return T("sort_genre")
+	case recentSortRating:
+		return T("sort_rating")
 	default:
 		return T("sort_recent_label")
 	}
@@ -153,6 +155,8 @@ func topPlayedSortLabel(o topPlayedSortOrder) string {
 		return T("sort_duration")
 	case topPlayedSortGenre:
 		return T("sort_genre")
+	case topPlayedSortRating:
+		return T("sort_rating")
 	default:
 		return T("sort_play_count")
 	}
@@ -160,7 +164,8 @@ func topPlayedSortLabel(o topPlayedSortOrder) string {
 
 // compareTracksByField returns the comparison for the given shared field
 // selector: 0 = title, 1 = artist, 2 = album, 3 = format, 4 = year,
-// 5 = duration, 6 = genre.  Negative values mean "keep order" (no comparator).
+// 5 = duration, 6 = genre, 7 = rating (descending, unrated last).  Negative
+// values mean "keep order" (no comparator).
 func compareTracksByField(field int, a, b library.Track) int {
 	switch field {
 	case 0:
@@ -177,8 +182,29 @@ func compareTracksByField(field int, a, b library.Track) int {
 		return sortDurationCmp(a, b)
 	case 6:
 		return sortGenreCmp(a, b)
+	case 7:
+		return sortRatingCmp(a, b)
 	}
 	return 0
+}
+
+// sortRatingCmp orders tracks for the overlay rating sort: rated tracks
+// before unrated ones, higher ratings first.  It is never reversed by the
+// overlay's sort-desc toggle, which flips only the rated tracks so unrated
+// entries stay last.
+func sortRatingCmp(a, b library.Track) int {
+	ra, rb := library.NormalizeRating(a.Rating), library.NormalizeRating(b.Rating)
+	switch {
+	case ra == rb:
+		return 0
+	case ra == 0:
+		return 1
+	case rb == 0:
+		return -1
+	case ra > rb:
+		return -1
+	}
+	return 1
 }
 
 // applyRecentSort reorders recentTracks/recentTimes according to order while
@@ -215,10 +241,25 @@ func (a *App) applyRecentSort(order recentSortOrder) {
 		times = a.recentTimes
 	}
 	if a.recentSortDesc {
-		for i, j := 0, len(tracks)-1; i < j; i, j = i+1, j-1 {
-			tracks[i], tracks[j] = tracks[j], tracks[i]
-			if len(times) == len(tracks) {
-				times[i], times[j] = times[j], times[i]
+		if order == recentSortRating {
+			// Unrated entries stay last; only the rated block reverses, and
+			// the parallel times slice moves with it.
+			rated := len(tracks)
+			for rated > 0 && library.NormalizeRating(tracks[rated-1].Rating) == 0 {
+				rated--
+			}
+			for i, j := 0, rated-1; i < j; i, j = i+1, j-1 {
+				tracks[i], tracks[j] = tracks[j], tracks[i]
+				if len(times) == len(tracks) {
+					times[i], times[j] = times[j], times[i]
+				}
+			}
+		} else {
+			for i, j := 0, len(tracks)-1; i < j; i, j = i+1, j-1 {
+				tracks[i], tracks[j] = tracks[j], tracks[i]
+				if len(times) == len(tracks) {
+					times[i], times[j] = times[j], times[i]
+				}
 			}
 		}
 	}
@@ -289,6 +330,8 @@ func recentSortFieldIndex(order recentSortOrder) int {
 		return 5
 	case recentSortGenre:
 		return 6
+	case recentSortRating:
+		return 7
 	}
 	return -1
 }
@@ -309,6 +352,8 @@ func topPlayedSortFieldIndex(order topPlayedSortOrder) int {
 		return 5
 	case topPlayedSortGenre:
 		return 6
+	case topPlayedSortRating:
+		return 7
 	}
 	return -1
 }
@@ -376,7 +421,18 @@ func (a *App) applyTopPlayedSort(order topPlayedSortOrder) {
 		sorted[i] = a.tpEntries[src]
 	}
 	if a.tpSortDesc {
-		slices.Reverse(sorted)
+		if order == topPlayedSortRating {
+			// Keep unrated entries last while reversing only the rated block.
+			end := len(sorted)
+			for end > 0 && library.NormalizeRating(sorted[end-1].Track.Rating) == 0 {
+				end--
+			}
+			for i, j := 0, end-1; i < j; i, j = i+1, j-1 {
+				sorted[i], sorted[j] = sorted[j], sorted[i]
+			}
+		} else {
+			slices.Reverse(sorted)
+		}
 	}
 	a.tpEntries = sorted
 	a.recomputeTopPlayedWindow()

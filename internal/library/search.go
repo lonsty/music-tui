@@ -19,12 +19,13 @@ const (
 	SearchFieldPath
 	SearchFieldTrackNumber
 	SearchFieldComment
+	SearchFieldRating
 )
 
 // ParseSearchQuery splits a single raw term into an optional field prefix and
 // the lower-cased search term.  Prefixes are: s: artist, a: album, t: title,
-// f: format, g: genre, y: year, p: path, n: track number, c: comment.
-// Unknown prefixes are treated as plain text.
+// f: format, g: genre, y: year, p: path, n: track number, c: comment,
+// r: rating.  Unknown prefixes are treated as plain text.
 func ParseSearchQuery(raw string) (SearchField, string) {
 	raw = strings.ToLower(strings.TrimSpace(raw))
 	switch {
@@ -46,6 +47,8 @@ func ParseSearchQuery(raw string) (SearchField, string) {
 		return SearchFieldTrackNumber, strings.TrimSpace(strings.TrimPrefix(raw, "n:"))
 	case strings.HasPrefix(raw, "c:"):
 		return SearchFieldComment, strings.TrimSpace(strings.TrimPrefix(raw, "c:"))
+	case strings.HasPrefix(raw, "r:"):
+		return SearchFieldRating, strings.TrimSpace(strings.TrimPrefix(raw, "r:"))
 	default:
 		return SearchFieldAny, raw
 	}
@@ -148,6 +151,8 @@ func TrackMatchesQueryPre(t Track, field SearchField, q string, qASCII bool) boo
 		return trackNumberMatches(t.TrackNumber, q)
 	case SearchFieldComment:
 		return ContainsFoldPre(SanitizeDisplayText(t.Comment), q, qASCII)
+	case SearchFieldRating:
+		return ratingMatches(t.Rating, q)
 	default:
 		title := t.DisplayTitle()
 		return ContainsFoldPre(title, q, qASCII) ||
@@ -155,6 +160,50 @@ func TrackMatchesQueryPre(t Track, field SearchField, q string, qASCII bool) boo
 			ContainsFoldPre(t.AlbumArtist, q, qASCII) ||
 			ContainsFoldPre(t.Album, q, qASCII)
 	}
+}
+
+// ratingMatches reports whether star rating r satisfies the rating search
+// term q: an optional comparison operator (>=, >, <=, <; default =) followed
+// by a decimal integer.  Ratings are clamped to 0..MaxRating; an empty or
+// non-numeric term matches nothing.
+func ratingMatches(rating int, q string) bool {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return false
+	}
+	op := "="
+	for _, prefix := range []string{">=", "<=", ">", "<"} {
+		if strings.HasPrefix(q, prefix) {
+			op = prefix
+			q = strings.TrimSpace(strings.TrimPrefix(q, prefix))
+			break
+		}
+	}
+	if q == "" {
+		return false
+	}
+	for i := 0; i < len(q); i++ {
+		if q[i] < '0' || q[i] > '9' {
+			return false
+		}
+	}
+	n, err := strconv.Atoi(q)
+	if err != nil {
+		return false
+	}
+	n = NormalizeRating(n)
+	have := NormalizeRating(rating)
+	switch op {
+	case ">=":
+		return have >= n
+	case "<=":
+		return have <= n
+	case ">":
+		return have > n
+	case "<":
+		return have < n
+	}
+	return have == n
 }
 
 // trackNumberMatches reports whether the raw TRCK value trackNum matches the

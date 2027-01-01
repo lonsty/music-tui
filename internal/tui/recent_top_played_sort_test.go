@@ -71,9 +71,9 @@ func TestRecentSortCyclesAndKeepsCursor(t *testing.T) {
 // the empty-last rule is exercised.
 func recentSortAllFieldsApp() *App {
 	a := testApp(
-		library.Track{ID: "r1", Path: "/m/1.mp3", Title: "Zebra", Artist: "B", Album: "Beta", Year: "", FileFormat: "MP3", Duration: 5 * time.Minute, Genre: ""},
-		library.Track{ID: "r2", Path: "/m/2.mp3", Title: "apple", Artist: "A", Album: "Gamma", Year: "1999", FileFormat: "FLAC", Duration: 2 * time.Minute, Genre: "rock"},
-		library.Track{ID: "r3", Path: "/m/3.mp3", Title: "Album", Artist: "C", Album: "Alpha", Year: "2005", FileFormat: "WAV", Duration: 3 * time.Minute, Genre: "Jazz"},
+		library.Track{ID: "r1", Path: "/m/1.mp3", Title: "Zebra", Artist: "B", Album: "Beta", Year: "", FileFormat: "MP3", Duration: 5 * time.Minute, Genre: "", Rating: 0},
+		library.Track{ID: "r2", Path: "/m/2.mp3", Title: "apple", Artist: "A", Album: "Gamma", Year: "1999", FileFormat: "FLAC", Duration: 2 * time.Minute, Genre: "rock", Rating: 2},
+		library.Track{ID: "r3", Path: "/m/3.mp3", Title: "Album", Artist: "C", Album: "Alpha", Year: "2005", FileFormat: "WAV", Duration: 3 * time.Minute, Genre: "Jazz", Rating: 5},
 	)
 	a.W, a.H = 100, 30
 	a.activeOvl = overlayRecent
@@ -104,6 +104,8 @@ func TestRecentSortAllFields(t *testing.T) {
 		{recentSortDuration, "r2,r3,r1", "Duration (shortest)"},
 		// Genre ascending, missing last: Jazz(r3), rock(r2), ""(r1).
 		{recentSortGenre, "r3,r2,r1", "Genre"},
+		// Rating descending, unrated last: r3(5), r2(2), r1(0).
+		{recentSortRating, "r3,r2,r1", "Rating"},
 		// Back to default: newest first r1, r2, r3.
 		{recentSortRecent, "r1,r2,r3", "Recent"},
 	}
@@ -160,6 +162,8 @@ func TestTopPlayedSortAllFields(t *testing.T) {
 		{topPlayedSortDuration, "r2,r3,r1", "Duration (shortest)"},
 		// Genre ascending, missing last: Jazz(r3), rock(r2), ""(r1).
 		{topPlayedSortGenre, "r3,r2,r1", "Genre"},
+		// Rating descending, unrated last: r3(5), r2(2), r1(0).
+		{topPlayedSortRating, "r3,r2,r1", "Rating"},
 		// Back to play count desc: r3(9), r1(5), r2(3).
 		{topPlayedSortCount, "r3,r1,r2", "Play count"},
 	}
@@ -387,5 +391,73 @@ func TestRecentSortDefaultPutsUnknownTimesLast(t *testing.T) {
 	a.applyRecentSort(recentSortRecent)
 	if got := recentSortIDs(a); got != "new,old,zero" {
 		t.Fatalf("default order = %s, want new,old,zero", got)
+	}
+}
+
+func TestRecentSortRatingDescKeepsUnratedLast(t *testing.T) {
+	a := recentSortAllFieldsApp()
+	a.recentSort = recentSortGenre // one step before rating
+	a.handleRecentKey(runeMsg("o"))
+	if a.recentSort != recentSortRating {
+		t.Fatalf("recentSort = %v, want recentSortRating", a.recentSort)
+	}
+	if got := recentSortIDs(a); got != "r3,r2,r1" {
+		t.Fatalf("rating order = %s, want r3,r2,r1", got)
+	}
+	a.handleRecentKey(runeMsg("O"))
+	if got := recentSortIDs(a); got != "r2,r3,r1" {
+		t.Fatalf("rating desc order = %s, want r2,r3,r1 (unrated last)", got)
+	}
+	// The times slice follows the tracks through the rated-only reversal.
+	var r3Time, r2Time time.Time
+	for i, tr := range a.recentTracks {
+		switch tr.ID {
+		case "r3":
+			r3Time = a.recentTimes[i]
+		case "r2":
+			r2Time = a.recentTimes[i]
+		}
+	}
+	if !r3Time.Before(r2Time) {
+		t.Fatalf("times not aligned after desc: r3=%v r2=%v", r3Time, r2Time)
+	}
+	// Undo restores the pre-desc order.
+	a.handleRecentKey(runeMsg("u"))
+	if got := recentSortIDs(a); got != "r3,r2,r1" {
+		t.Fatalf("after undo = %s, want r3,r2,r1", got)
+	}
+}
+
+func TestTopPlayedSortRatingDescKeepsUnratedLast(t *testing.T) {
+	// recentSortAllFieldsApp carries the distinct ratings (r3=5, r2=2, r1=0).
+	a := recentSortAllFieldsApp()
+	a.activeOvl = overlayTopPlayed
+	base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	a.tpEntries = []store.PlayStatEntry{
+		{Track: a.tracks[0], PlayCount: 5, LastPlayedAt: base},
+		{Track: a.tracks[1], PlayCount: 3, LastPlayedAt: base.Add(time.Hour)},
+		{Track: a.tracks[2], PlayCount: 9, LastPlayedAt: base.Add(2 * time.Hour)},
+	}
+	a.tpLoaded = true
+	a.tpCursor = 0
+	a.tpSort = topPlayedSortGenre // one step before rating
+	a.handleTopPlayedKey(runeMsg("o"))
+	if a.tpSort != topPlayedSortRating {
+		t.Fatalf("tpSort = %v, want topPlayedSortRating", a.tpSort)
+	}
+	if got := tpIDs(a); got != "r3,r2,r1" {
+		t.Fatalf("rating order = %s, want r3,r2,r1", got)
+	}
+	a.handleTopPlayedKey(runeMsg("O"))
+	if got := tpIDs(a); got != "r2,r3,r1" {
+		t.Fatalf("rating desc order = %s, want r2,r3,r1 (unrated last)", got)
+	}
+	if a.tpEntries[0].PlayCount != 3 || a.tpEntries[1].PlayCount != 9 || a.tpEntries[2].PlayCount != 5 {
+		t.Fatalf("play stats not aligned: %+v", a.tpEntries)
+	}
+	// Closing resets the transient rating sort to the default order.
+	a.closeOverlay()
+	if a.tpSort != topPlayedSortCount || a.tpSortDesc {
+		t.Fatalf("close left sort = %v desc=%v", a.tpSort, a.tpSortDesc)
 	}
 }

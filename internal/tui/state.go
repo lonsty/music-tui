@@ -635,6 +635,7 @@ const (
 	recentSortYear
 	recentSortDuration
 	recentSortGenre
+	recentSortRating
 	recentSortOrderCount
 )
 
@@ -650,6 +651,7 @@ const (
 	topPlayedSortYear
 	topPlayedSortDuration
 	topPlayedSortGenre
+	topPlayedSortRating
 	topPlayedSortOrderCount
 )
 
