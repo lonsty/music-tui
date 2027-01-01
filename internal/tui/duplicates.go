@@ -184,13 +184,66 @@ func duplicatesSortLabel(o duplicatesSortOrder) string {
 	}
 }
 
+// duplicatesGroupKey returns a stable identity string for group gidx used by
+// the sort undo snapshot (group contents do not change while the overlay is
+// open).
+func (a *App) duplicatesGroupKey(gidx int) string {
+	if gidx < 0 || gidx >= len(a.dupGroups) {
+		return ""
+	}
+	g := a.dupGroups[gidx]
+	if len(g.Tracks) == 0 {
+		return ""
+	}
+	return library.DuplicateIdentity(g.Tracks[0])
+}
+
+// duplicatesDisplayKeys returns the group keys in current display order.
+func (a *App) duplicatesDisplayKeys() []string {
+	n := a.duplicatesViewLen()
+	out := make([]string, 0, n)
+	for pos := 0; pos < n; pos++ {
+		if idx := a.duplicatesIndexOf(pos); idx >= 0 {
+			out = append(out, a.duplicatesGroupKey(idx))
+		}
+	}
+	return out
+}
+
+// duplicatesCursorKey returns the key of the group under the overlay cursor.
+func (a *App) duplicatesCursorKey() string {
+	idx := a.duplicatesIndexOf(a.dupCursor)
+	if idx < 0 {
+		return ""
+	}
+	return a.duplicatesGroupKey(idx)
+}
+
+// captureDuplicatesSortSnapshot records the display order and cursor before a
+// sort or reverse so u can restore them within the undo window.
+func (a *App) captureDuplicatesSortSnapshot() (order []string, cursorID string) {
+	return a.duplicatesDisplayKeys(), a.duplicatesCursorKey()
+}
+
+// finishDuplicatesSortSnapshot arms the 5-second undo snapshot after a sort or
+// reverse using the pre-action order and cursor captured by the caller.
+func (a *App) finishDuplicatesSortSnapshot(order []string, cursorID string) {
+	a.dupSortUndo = &undoOverlaySort{
+		order:     order,
+		after:     a.duplicatesDisplayKeys(),
+		cursorID:  cursorID,
+		expiresAt: time.Now().Add(recentUndoWindow),
+	}
+}
+
 // handleDuplicatesSort advances the duplicate report sort cycle and rebuilds
 // the display order. Cursor, filter results and operations follow the new
-// display order; Esc/reopen resets to identity.
+// display order; the previous order is kept for a 5-second undo.
 func (a *App) handleDuplicatesSort() {
 	if len(a.dupGroups) == 0 {
 		return
 	}
+	order, cursorID := a.captureDuplicatesSortSnapshot()
 	next := a.dupSort + 1
 	if next >= duplicatesSortOrderCount {
 		next = duplicatesSortIdentity
@@ -201,6 +254,7 @@ func (a *App) handleDuplicatesSort() {
 	a.saveSetting(store.KeyDuplicatesSortDesc, sortDescValue(false))
 	a.rebuildDuplicatesDisplay()
 	a.clampDuplicatesCursor()
+	a.finishDuplicatesSortSnapshot(order, cursorID)
 	a.statusMsg = fmt.Sprintf(T("sort_status"), duplicatesSortLabel(next))
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 }
@@ -211,16 +265,84 @@ func (a *App) handleDuplicatesSortDesc() {
 	if len(a.dupGroups) == 0 {
 		return
 	}
+	order, cursorID := a.captureDuplicatesSortSnapshot()
 	a.dupSortDesc = !a.dupSortDesc
 	a.saveSetting(store.KeyDuplicatesSort, duplicatesSortValue(a.dupSort))
 	a.saveSetting(store.KeyDuplicatesSortDesc, sortDescValue(a.dupSortDesc))
 	a.rebuildDuplicatesDisplay()
 	a.clampDuplicatesCursor()
+	a.finishDuplicatesSortSnapshot(order, cursorID)
 	if a.dupSortDesc {
 		a.statusMsg = T("sort_desc_on")
 	} else {
 		a.statusMsg = T("sort_desc_off")
 	}
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+}
+
+// undoDuplicatesSort restores the visible order and cursor before the last
+// duplicates.sort / duplicates.sort_desc, resets the sort to identity
+// ascending and persists those defaults.  The snapshot is consumed on every
+// call; a missing, expired or superseded snapshot reports undo_expired.
+func (a *App) undoDuplicatesSort() {
+	snap := a.dupSortUndo
+	a.dupSortUndo = nil
+	if snap == nil {
+		a.reportSortUndoExpired()
+		return
+	}
+	order, cursorKey, ok := a.undoOverlaySortRestore(snap, a.duplicatesDisplayKeys())
+	if !ok {
+		return
+	}
+	byKey := make(map[string]int, len(a.dupGroups))
+	for i := range a.dupGroups {
+		byKey[a.duplicatesGroupKey(i)] = i
+	}
+	restored := make([]library.DuplicateGroup, 0, len(order))
+	for _, k := range order {
+		if idx, present := byKey[k]; present {
+			restored = append(restored, a.dupGroups[idx])
+		}
+	}
+	// Move the groups themselves into the restored order so the identity
+	// ascending sort (and any later filter rebuild) keeps showing it.
+	if len(restored) == len(a.dupGroups) {
+		a.dupGroups = restored
+	}
+	a.dupSort = duplicatesSortIdentity
+	a.dupSortDesc = false
+	a.saveSetting(store.KeyDuplicatesSort, duplicatesSortValue(a.dupSort))
+	a.saveSetting(store.KeyDuplicatesSortDesc, sortDescValue(false))
+	a.dupOrder = nil
+	a.dupFiltered = nil
+	if a.dupQuery != "" {
+		idxs := make([]int, 0, len(a.dupGroups))
+		for gidx := range a.dupGroups {
+			if a.duplicatesGroupMatches(gidx, a.dupQuery) {
+				idxs = append(idxs, gidx)
+			}
+		}
+		a.dupFiltered = idxs
+	}
+	a.dupCursor = 0
+	if cursorKey != "" {
+		for pos := 0; pos < a.duplicatesViewLen(); pos++ {
+			if idx := a.duplicatesIndexOf(pos); idx >= 0 && a.duplicatesGroupKey(idx) == cursorKey {
+				a.dupCursor = pos
+				break
+			}
+		}
+	}
+	a.clampDuplicatesCursor()
+	a.keepDuplicatesCursorVisible()
+	a.statusMsg = T("sort_restored")
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+}
+
+// reportSortUndoExpired shows the shared undo-expired status.
+func (a *App) reportSortUndoExpired() {
+	a.statusMsg = T("undo_expired")
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 }
 
@@ -251,6 +373,7 @@ func (a *App) openDuplicatesOverlay() {
 	a.dupCursor = 0
 	a.dupOrder = nil
 	a.dupFiltered = nil
+	a.dupSortUndo = nil
 	if a.dupQuery != "" {
 		a.searchInput.SetValue(a.dupQuery)
 	}
@@ -369,6 +492,8 @@ func (a *App) handleDuplicatesAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.handleDuplicatesSort()
 	case actionDuplicatesSortDesc:
 		a.handleDuplicatesSortDesc()
+	case actionDuplicatesUndoSort:
+		a.undoDuplicatesSort()
 	}
 	return nil
 }

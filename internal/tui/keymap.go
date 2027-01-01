@@ -204,6 +204,7 @@ const (
 	actionDuplicatesQueueInsert       ActionID = "duplicates.queue_insert_next"
 	actionDuplicatesExportM3U         ActionID = "duplicates.export_m3u"
 	actionDuplicatesExportAllM3U      ActionID = "duplicates.export_all_m3u"
+	actionDuplicatesUndoSort          ActionID = "duplicates.undo_sort"
 	actionDuplicatesSort              ActionID = "duplicates.sort"
 	actionDuplicatesSortDesc          ActionID = "duplicates.sort_desc"
 	actionDuplicatesSavePlaylist      ActionID = "duplicates.save_playlist"
@@ -656,6 +657,8 @@ var keyBindings = []Binding{
 	b(actionDuplicatesSavePlaylist, []string{"s"}, "s", "s", "hint_queue_save", "action_duplicates_save_playlist", groupObject, 38,
 		allScopes(scopeOverlayDuplicates)),
 	b(actionDuplicatesSortDesc, []string{"O"}, "O", "O", "hint_sort_desc", "action_duplicates_sort_desc", groupObject, 39,
+		allScopes(scopeOverlayDuplicates)),
+	b(actionDuplicatesUndoSort, []string{"u"}, "u", "u", "hint_undo", "action_duplicates_undo_sort", groupObject, 40,
 		allScopes(scopeOverlayDuplicates)),
 	b(actionDuplicatesSort, []string{"o"}, "o", "o", "hint_sort", "action_duplicates_sort", groupObject, 40,
 		allScopes(scopeOverlayDuplicates)),

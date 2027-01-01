@@ -646,6 +646,9 @@ type DuplicatesState struct {
 	dupSort     duplicatesSortOrder
 	// dupSortDesc reverses the duplicate report display order.
 	dupSortDesc bool
+	// dupSortUndo is the 5-second undo snapshot for the last duplicates.sort
+	// or duplicates.sort_desc action (pre/post display group keys and cursor).
+	dupSortUndo *undoOverlaySort
 }
 
 // ListeningStatsState holds the aggregated play-log statistics shown by the

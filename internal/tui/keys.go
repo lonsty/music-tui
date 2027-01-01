@@ -127,6 +127,7 @@ func (a *App) closeOverlay() {
 		// Filter and query are transient; the sort preference persists.
 		a.dupOrder = nil
 		a.dupFiltered = nil
+		a.dupSortUndo = nil
 		a.dupQuery = ""
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
