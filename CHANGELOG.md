@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **README queue notes** — documented the queue overlay's `l` play-without-removing and `r` drop-played-up-to-current behaviour after the generated key tables.
 - **Configurable seek step** — new settings field `Seek step` cycles the `<` / `>` seek distance through 1, 5, 10, 15, 30 and 60 seconds, persists it as `seek_step` (default 5), restores it at startup and shows a `Seek step: 15s` notice.
 - **Persistent speed chip** — while the playback speed differs from 1.0x the status bar shows a persistent ` 1.5x ` chip after the sleep-timer chip in both the TrueColor and quantized/ASCII renderers; it disappears at 1.0x and is dropped after the offset and sleep chips on very narrow terminals.
 - **CLI queue skip flags** — repeatable `--queue-skip <path>` and `--queue-unskip <path>` flags mark or clear the skipped flag of queued library tracks in the persisted `queue_skipped` setting (unknown or non-queued paths are ignored; both flags may be combined and clearing wins for a path in both; prints `Skipped N queued tracks` / `Unskipped N queued tracks`; supports `--dry-run`).
