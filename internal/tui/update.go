@@ -433,6 +433,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if len(msg.entries) > 0 {
 			a.undoTopPlay = nil
 		}
+		a.applyTopPlayedSort(a.tpSort)
 		a.recomputeTopPlayedWindow()
 		a.clampTopPlayedCursor()
 		if a.activeOvl == overlayTopPlayed {
@@ -449,6 +450,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.recentTracks = msg.tracks
 		a.recentTimes = msg.times
 		a.recentLoaded = true
+		a.applyRecentSort(a.recentSort)
 		a.recomputeRecentWindow()
 		a.clampRecentCursor()
 		if a.activeOvl == overlayRecent {

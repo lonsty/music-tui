@@ -111,36 +111,17 @@ func (a *App) closeOverlay() {
 	}
 	switch a.activeOvl {
 	case overlayRecent:
-		// The overlay sort and the day window are transient views; reopen in
-		// the default recent-first all-time order.
-		if a.recentSort != recentSortRecent {
-			a.recentSort = recentSortRecent
-			a.applyRecentSortDefault()
-		}
-		if a.recentSortDesc {
-			a.recentSortDesc = false
-			a.applyRecentSortDefault()
-		}
+		// The day window and undo snapshot are transient; the sort field and
+		// direction are persisted view preferences and stay as set.
 		a.recentSortUndo = nil
 		a.recentDays = 0
 		a.recentWindow = nil
 	case overlayTopPlayed:
-		if a.tpSort != topPlayedSortCount {
-			a.tpSort = topPlayedSortCount
-			a.applyTopPlayedSortDefault()
-		}
-		if a.tpSortDesc {
-			a.tpSortDesc = false
-			a.applyTopPlayedSortDefault()
-		}
 		a.tpSortUndo = nil
 		a.tpDays = 0
 		a.tpWindow = nil
 	case overlayDuplicates, overlayDuplicatesSearch:
-		// The duplicate sort order, filter and day window are transient
-		// views; reopen in the default identity order.
-		a.dupSort = duplicatesSortIdentity
-		a.dupSortDesc = false
+		// Filter and query are transient; the sort preference persists.
 		a.dupOrder = nil
 		a.dupFiltered = nil
 		a.dupQuery = ""

@@ -263,19 +263,19 @@ func TestRecentSortEmptyNoop(t *testing.T) {
 	}
 }
 
-func TestRecentSortResetsOnClose(t *testing.T) {
+func TestRecentSortPersistsAcrossClose(t *testing.T) {
 	a := recentSortTestApp()
 	a.handleRecentKey(runeMsg("o"))
 	if a.recentSort != recentSortTitle {
 		t.Fatal("sort did not advance")
 	}
 	a.handleRecentKey(runeMsg("esc"))
-	if a.recentSort != recentSortRecent {
-		t.Fatalf("sort after close = %v, want default", a.recentSort)
+	if a.recentSort != recentSortTitle {
+		t.Fatalf("sort after close = %v, want persisted title", a.recentSort)
 	}
-	// Recent-first order restored (times newest first: r1, r2, r3).
-	if got := recentSortIDs(a); got != "r1,r2,r3" {
-		t.Fatalf("order after close = %s", got)
+	// Title order (Album, apple, Zebra -> r3, r2, r1) stays after close.
+	if got := recentSortIDs(a); got != "r3,r2,r1" {
+		t.Fatalf("order after close = %s, want r3,r2,r1", got)
 	}
 }
 
@@ -319,13 +319,14 @@ func TestTopPlayedSortCyclesAndRestoresDefault(t *testing.T) {
 	if a.tpEntries[0].PlayCount != 9 {
 		t.Fatalf("play counts changed by sort: %+v", a.tpEntries[0])
 	}
-	// Close restores play-count order (count desc): r3 (9), r1 (5), r2 (3).
+	// Close keeps the persisted sort preference (title); the data order stays
+	// title-sorted, and cycling back to the default restores play-count order.
 	a.handleTopPlayedKey(runeMsg("esc"))
-	if a.tpSort != topPlayedSortCount {
-		t.Fatalf("tpSort after close = %v", a.tpSort)
+	if a.tpSort != topPlayedSortTitle {
+		t.Fatalf("tpSort after close = %v, want title", a.tpSort)
 	}
-	if got := tpIDs(a); got != "r3,r1,r2" {
-		t.Fatalf("order after close = %s, want r3,r1,r2", got)
+	if got := tpIDs(a); got != "r3,r2,r1" {
+		t.Fatalf("order after close = %s, want r3,r2,r1", got)
 	}
 }
 
@@ -455,9 +456,9 @@ func TestTopPlayedSortRatingDescKeepsUnratedLast(t *testing.T) {
 	if a.tpEntries[0].PlayCount != 3 || a.tpEntries[1].PlayCount != 9 || a.tpEntries[2].PlayCount != 5 {
 		t.Fatalf("play stats not aligned: %+v", a.tpEntries)
 	}
-	// Closing resets the transient rating sort to the default order.
+	// Closing keeps the rating sort preference (persisted view preference).
 	a.closeOverlay()
-	if a.tpSort != topPlayedSortCount || a.tpSortDesc {
-		t.Fatalf("close left sort = %v desc=%v", a.tpSort, a.tpSortDesc)
+	if a.tpSort != topPlayedSortRating || !a.tpSortDesc {
+		t.Fatalf("close changed sort = %v desc=%v", a.tpSort, a.tpSortDesc)
 	}
 }

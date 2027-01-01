@@ -490,6 +490,8 @@ func (a *App) handleRecentSort() {
 		next = recentSortRecent
 	}
 	a.recentSort = next
+	a.saveSetting(store.KeyRecentSort, recentSortValue(next))
+	a.saveSetting(store.KeyRecentSortDesc, sortDescValue(a.recentSortDesc))
 	a.applyRecentSort(next)
 	after := make([]string, len(a.recentTracks))
 	for i := range a.recentTracks {
@@ -527,6 +529,8 @@ func (a *App) handleTopPlayedSort() {
 		next = topPlayedSortCount
 	}
 	a.tpSort = next
+	a.saveSetting(store.KeyTopPlayedSort, topPlayedSortValue(next))
+	a.saveSetting(store.KeyTopPlayedSortDesc, sortDescValue(a.tpSortDesc))
 	a.applyTopPlayedSort(next)
 	after := make([]string, len(a.tpEntries))
 	for i := range a.tpEntries {
@@ -552,6 +556,8 @@ func (a *App) toggleRecentSortDesc() {
 	}
 	order, cursorID := a.recentSortOrderIDs()
 	a.recentSortDesc = !a.recentSortDesc
+	a.saveSetting(store.KeyRecentSort, recentSortValue(a.recentSort))
+	a.saveSetting(store.KeyRecentSortDesc, sortDescValue(a.recentSortDesc))
 	a.applyRecentSort(a.recentSort)
 	after := a.recentTrackIDSequence()
 	a.recentSortUndo = &undoOverlaySort{order: order, after: after, cursorID: cursorID, expiresAt: time.Now().Add(recentUndoWindow)}
@@ -572,6 +578,8 @@ func (a *App) toggleTopPlayedSortDesc() {
 	}
 	order, cursorID := a.topPlayedSortOrderIDs()
 	a.tpSortDesc = !a.tpSortDesc
+	a.saveSetting(store.KeyTopPlayedSort, topPlayedSortValue(a.tpSort))
+	a.saveSetting(store.KeyTopPlayedSortDesc, sortDescValue(a.tpSortDesc))
 	a.applyTopPlayedSort(a.tpSort)
 	after := a.topPlayedTrackIDSequence()
 	a.tpSortUndo = &undoOverlaySort{order: order, after: after, cursorID: cursorID, expiresAt: time.Now().Add(topPlayedUndoWindow)}
@@ -698,6 +706,8 @@ func (a *App) undoRecentSort() bool {
 	}
 	a.recentSort = recentSortRecent
 	a.recentSortDesc = false
+	a.saveSetting(store.KeyRecentSort, recentSortValue(a.recentSort))
+	a.saveSetting(store.KeyRecentSortDesc, sortDescValue(a.recentSortDesc))
 	a.recomputeRecentWindow()
 	a.focusRecentTrackID(cursorID)
 	a.keepRecentCursorVisible()
@@ -736,48 +746,14 @@ func (a *App) undoTopPlayedSort() bool {
 	a.tpEntries = entries
 	a.tpSort = topPlayedSortCount
 	a.tpSortDesc = false
+	a.saveSetting(store.KeyTopPlayedSort, topPlayedSortValue(a.tpSort))
+	a.saveSetting(store.KeyTopPlayedSortDesc, sortDescValue(a.tpSortDesc))
 	a.recomputeTopPlayedWindow()
 	a.focusTopPlayedTrackID(cursorID)
 	a.keepTopPlayedCursorVisible()
 	a.statusMsg = T("sort_restored")
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 	return true
-}
-
-// applyRecentSortDefault restores the stored recent-first order when the
-// overlay closes after a custom sort (recentTracks/recentTimes are kept in
-// recent-first order by every history operation).
-func (a *App) applyRecentSortDefault() {
-	// History slices are only ever reordered by applyRecentSort, which
-	// rebuilds them from indices; the loaded order is the recent-first order
-	// stored in recentLoadedOrder when it was last fetched.  Reloading from
-	// the store on the next open (cmdLoadRecent) restores it authoritatively,
-	// so only the in-memory slices need reordering when a reload is not
-	// pending.  Re-sort by the parallel play times when available, keeping
-	// entries without times at the end.
-	n := len(a.recentTracks)
-	if n < 2 {
-		return
-	}
-	idx := make([]int, n)
-	for i := range idx {
-		idx[i] = i
-	}
-	if len(a.recentTimes) == n {
-		slices.SortStableFunc(idx, func(x, y int) int {
-			return compareRecentPlayedAt(a.recentTimes[x], a.recentTimes[y])
-		})
-		tracks := make([]library.Track, n)
-		times := make([]time.Time, n)
-		for i, src := range idx {
-			tracks[i] = a.recentTracks[src]
-			times[i] = a.recentTimes[src]
-		}
-		a.recentTracks = tracks
-		a.recentTimes = times
-	}
-	a.recomputeRecentWindow()
-	a.clampRecentCursor()
 }
 
 // applyTopPlayedSortDefault restores the default play-count order.

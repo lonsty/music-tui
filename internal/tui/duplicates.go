@@ -9,6 +9,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/lonsty/music-tui/internal/library"
+	"github.com/lonsty/music-tui/internal/store"
 )
 
 // ── Duplicate report overlay ─────────────────────────────────────────────────
@@ -196,6 +197,8 @@ func (a *App) handleDuplicatesSort() {
 	}
 	a.dupSort = next
 	a.dupSortDesc = false
+	a.saveSetting(store.KeyDuplicatesSort, duplicatesSortValue(next))
+	a.saveSetting(store.KeyDuplicatesSortDesc, sortDescValue(false))
 	a.rebuildDuplicatesDisplay()
 	a.clampDuplicatesCursor()
 	a.statusMsg = fmt.Sprintf(T("sort_status"), duplicatesSortLabel(next))
@@ -209,6 +212,8 @@ func (a *App) handleDuplicatesSortDesc() {
 		return
 	}
 	a.dupSortDesc = !a.dupSortDesc
+	a.saveSetting(store.KeyDuplicatesSort, duplicatesSortValue(a.dupSort))
+	a.saveSetting(store.KeyDuplicatesSortDesc, sortDescValue(a.dupSortDesc))
 	a.rebuildDuplicatesDisplay()
 	a.clampDuplicatesCursor()
 	if a.dupSortDesc {
@@ -244,14 +249,15 @@ func (a *App) openDuplicatesOverlay() {
 	a.activeOvl = overlayDuplicates
 	a.ovlScrollRow = 0
 	a.dupCursor = 0
-	a.dupSort = duplicatesSortIdentity
-	a.dupSortDesc = false
 	a.dupOrder = nil
 	a.dupFiltered = nil
 	if a.dupQuery != "" {
 		a.searchInput.SetValue(a.dupQuery)
 	}
 	a.applyDuplicatesFilter()
+	// Re-apply the persisted sort (openDuplicatesOverlay keeps dupSort and
+	// dupSortDesc restored at startup or set by o/O).
+	a.rebuildDuplicatesDisplay()
 	a.keepDuplicatesCursorVisible()
 }
 

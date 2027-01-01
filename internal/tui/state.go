@@ -739,6 +739,126 @@ const (
 	topPlayedSortOrderCount
 )
 
+// parseRecentSort maps a persisted recent_sort value back to an order.
+func parseRecentSort(s string) recentSortOrder {
+	switch s {
+	case "title":
+		return recentSortTitle
+	case "artist":
+		return recentSortArtist
+	case "album":
+		return recentSortAlbum
+	case "format":
+		return recentSortFormat
+	case "year":
+		return recentSortYear
+	case "duration":
+		return recentSortDuration
+	case "genre":
+		return recentSortGenre
+	case "rating":
+		return recentSortRating
+	default:
+		return recentSortRecent
+	}
+}
+
+// recentSortValue maps a recentSortOrder to its persisted settings value.
+func recentSortValue(o recentSortOrder) string {
+	switch o {
+	case recentSortTitle:
+		return "title"
+	case recentSortArtist:
+		return "artist"
+	case recentSortAlbum:
+		return "album"
+	case recentSortFormat:
+		return "format"
+	case recentSortYear:
+		return "year"
+	case recentSortDuration:
+		return "duration"
+	case recentSortGenre:
+		return "genre"
+	case recentSortRating:
+		return "rating"
+	default:
+		return "recent"
+	}
+}
+
+// parseTopPlayedSort maps a persisted top_played_sort value back to an order.
+func parseTopPlayedSort(s string) topPlayedSortOrder {
+	switch s {
+	case "title":
+		return topPlayedSortTitle
+	case "artist":
+		return topPlayedSortArtist
+	case "album":
+		return topPlayedSortAlbum
+	case "format":
+		return topPlayedSortFormat
+	case "year":
+		return topPlayedSortYear
+	case "duration":
+		return topPlayedSortDuration
+	case "genre":
+		return topPlayedSortGenre
+	case "rating":
+		return topPlayedSortRating
+	default:
+		return topPlayedSortCount
+	}
+}
+
+// topPlayedSortValue maps a topPlayedSortOrder to its persisted value.
+func topPlayedSortValue(o topPlayedSortOrder) string {
+	switch o {
+	case topPlayedSortTitle:
+		return "title"
+	case topPlayedSortArtist:
+		return "artist"
+	case topPlayedSortAlbum:
+		return "album"
+	case topPlayedSortFormat:
+		return "format"
+	case topPlayedSortYear:
+		return "year"
+	case topPlayedSortDuration:
+		return "duration"
+	case topPlayedSortGenre:
+		return "genre"
+	case topPlayedSortRating:
+		return "rating"
+	default:
+		return "count"
+	}
+}
+
+// parseDuplicatesSort maps a persisted duplicates_sort value back to an order.
+func parseDuplicatesSort(s string) duplicatesSortOrder {
+	switch s {
+	case "count":
+		return duplicatesSortCount
+	case "quality":
+		return duplicatesSortQuality
+	default:
+		return duplicatesSortIdentity
+	}
+}
+
+// duplicatesSortValue maps a duplicatesSortOrder to its persisted value.
+func duplicatesSortValue(o duplicatesSortOrder) string {
+	switch o {
+	case duplicatesSortCount:
+		return "count"
+	case duplicatesSortQuality:
+		return "quality"
+	default:
+		return "identity"
+	}
+}
+
 // LyricsState holds the lyrics for the currently playing track.
 // It is embedded in App and accessed via a.lines, a.activeIdx, etc.
 type LyricsState struct {

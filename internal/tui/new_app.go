@@ -133,6 +133,18 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 		OverlayState: OverlayState{
 			addInput: ai,
 		},
+		RecentState: RecentState{
+			recentSort:     prefs.recentSort,
+			recentSortDesc: prefs.recentSortDesc,
+		},
+		TopPlayedState: TopPlayedState{
+			tpSort:     prefs.tpSort,
+			tpSortDesc: prefs.tpSortDesc,
+		},
+		DuplicatesState: DuplicatesState{
+			dupSort:     prefs.dupSort,
+			dupSortDesc: prefs.dupSortDesc,
+		},
 		PlaybackState: PlaybackState{
 			volume:   vol,
 			playMode: mode,
@@ -234,6 +246,13 @@ type restoredPrefs struct {
 	queueSortDesc  bool
 	plListSort     playlistListSortOrder
 	plListSortDesc bool
+	// Overlay sort preferences restored at startup.
+	recentSort     recentSortOrder
+	recentSortDesc bool
+	tpSort         topPlayedSortOrder
+	tpSortDesc     bool
+	dupSort        duplicatesSortOrder
+	dupSortDesc    bool
 }
 
 // applyGlobalPrefs restores process-global preferences (UI language and icon
@@ -279,7 +298,9 @@ func restorePreferences(st *store.Store) restoredPrefs {
 		store.KeyLastActiveTab, store.KeyPlaylistDepth, store.KeyPlaylistCursor,
 		store.KeyPlaylistTrackCursor, store.KeyPlaylistID, store.KeySearchHistory, store.KeyFavoritesOnly, store.KeySortDesc, store.KeyLocalView,
 		store.KeyPlaylistSortOrder, store.KeyPlaylistSortDesc, store.KeyQueueSortOrder, store.KeyQueueSortDesc,
-		store.KeyPlaylistListSort, store.KeyPlaylistListSortDesc))
+		store.KeyPlaylistListSort, store.KeyPlaylistListSortDesc,
+		store.KeyRecentSort, store.KeyRecentSortDesc, store.KeyTopPlayedSort, store.KeyTopPlayedSortDesc,
+		store.KeyDuplicatesSort, store.KeyDuplicatesSortDesc))
 }
 
 // loadSettingMap reads the given keys in one batched query (nil store yields
@@ -333,6 +354,18 @@ func restorePreferencesMap(settings map[string]string) restoredPrefs {
 		prefs.plListSort = parsePlaylistListSort(raw)
 	}
 	prefs.plListSortDesc = settings[store.KeyPlaylistListSortDesc] == store.ValSortDescYes
+	if raw := settings[store.KeyRecentSort]; raw != "" {
+		prefs.recentSort = parseRecentSort(raw)
+	}
+	prefs.recentSortDesc = settings[store.KeyRecentSortDesc] == store.ValSortDescYes
+	if raw := settings[store.KeyTopPlayedSort]; raw != "" {
+		prefs.tpSort = parseTopPlayedSort(raw)
+	}
+	prefs.tpSortDesc = settings[store.KeyTopPlayedSortDesc] == store.ValSortDescYes
+	if raw := settings[store.KeyDuplicatesSort]; raw != "" {
+		prefs.dupSort = parseDuplicatesSort(raw)
+	}
+	prefs.dupSortDesc = settings[store.KeyDuplicatesSortDesc] == store.ValSortDescYes
 
 	// Restore last active tab. Default to tabLocal on first run.
 	if v := settings[store.KeyLastActiveTab]; v != "" {

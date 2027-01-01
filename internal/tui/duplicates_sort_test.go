@@ -143,21 +143,21 @@ func TestDuplicatesSortFilterAndActionsFollowDisplayOrder(t *testing.T) {
 	_ = best
 }
 
-func TestDuplicatesSortResetsOnClose(t *testing.T) {
+func TestDuplicatesSortPersistsAcrossClose(t *testing.T) {
 	a := duplicatesSortApp(t)
 	a.handleKey(runeMsg("o"))
 	if a.dupSort != duplicatesSortCount {
 		t.Fatalf("sort = %v, want count", a.dupSort)
 	}
 	a.handleKey(runeMsg("esc"))
-	if a.dupSort != duplicatesSortIdentity || a.dupOrder != nil || a.dupFiltered != nil {
+	if a.dupSort != duplicatesSortCount || a.dupOrder != nil || a.dupFiltered != nil {
 		t.Fatalf("after close: sort=%v order=%v filtered=%v", a.dupSort, a.dupOrder, a.dupFiltered)
 	}
 	a.handleKey(runeMsg("7"))
-	if a.dupSort != duplicatesSortIdentity {
-		t.Fatalf("reopen sort = %v, want identity", a.dupSort)
+	if a.dupSort != duplicatesSortCount {
+		t.Fatalf("reopen sort = %v, want count", a.dupSort)
 	}
-	if got := strings.Join(duplicatesDisplayTitles(a), ","); got != "Green,Red,Blue" {
-		t.Fatalf("reopen order = %q, want identity order", got)
+	if got := strings.Join(duplicatesDisplayTitles(a), ","); got != "Blue,Green,Red" {
+		t.Fatalf("reopen order = %q, want count order", got)
 	}
 }

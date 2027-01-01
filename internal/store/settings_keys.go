@@ -103,6 +103,18 @@ const (
 	// KeyPlaylistListSort stores the playlist-list sort field
 	// (default, name, tracks, duration, added).
 	KeyPlaylistListSort = "playlist_list_sort"
+	// KeyRecentSort / KeyRecentSortDesc persist the recently-played overlay
+	// sort field and direction.
+	KeyRecentSort     = "recent_sort"
+	KeyRecentSortDesc = "recent_sort_desc"
+	// KeyTopPlayedSort / KeyTopPlayedSortDesc persist the most-played overlay
+	// sort field and direction.
+	KeyTopPlayedSort     = "top_played_sort"
+	KeyTopPlayedSortDesc = "top_played_sort_desc"
+	// KeyDuplicatesSort / KeyDuplicatesSortDesc persist the duplicate-report
+	// overlay sort field and direction.
+	KeyDuplicatesSort     = "duplicates_sort"
+	KeyDuplicatesSortDesc = "duplicates_sort_desc"
 	// KeyPlaylistListSortDesc stores whether the playlist-list sort runs in
 	// reverse.
 	KeyPlaylistListSortDesc = "playlist_list_sort_desc"
