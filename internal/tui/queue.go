@@ -257,7 +257,81 @@ func (a *App) queueCursorTrack() *library.Track {
 
 // queueFilterVisible reports whether a queue overlay filter is active.
 func (a *App) queueFilterVisible() bool {
-	return a.qQuery != ""
+	return a.qQuery != "" || a.qHideSkipped
+}
+
+// queueEntryVisible reports whether the queue entry id passes the active
+// query and hide-skipped filter.
+func (a *App) queueEntryVisible(id string) bool {
+	if a.qHideSkipped && a.isQueueSkipped(id) {
+		return false
+	}
+	if a.qQuery != "" && !a.queueMatches(id, a.qQuery) {
+		return false
+	}
+	return true
+}
+
+// rebuildQueueVisibleFilter recomputes qFiltered from qQuery and
+// qHideSkipped, keeping the previously selected entry under the cursor when it
+// still passes.  When neither filter is active qFiltered becomes nil.
+func (a *App) rebuildQueueVisibleFilter() {
+	prevReal := -1
+	if a.qFiltered != nil && a.cursor >= 0 && a.cursor < len(a.qFiltered) {
+		prevReal = a.qFiltered[a.cursor]
+	}
+	if a.qQuery == "" && !a.qHideSkipped {
+		a.qFiltered = nil
+		if prevReal >= 0 && prevReal < len(a.ids) {
+			a.cursor = prevReal
+		}
+		a.clampQueueCursor()
+		return
+	}
+	idxs := make([]int, 0, len(a.ids))
+	for i, id := range a.ids {
+		if a.queueEntryVisible(id) {
+			idxs = append(idxs, i)
+		}
+	}
+	a.qFiltered = idxs
+	a.cursor = 0
+	if prevReal >= 0 {
+		for i, idx := range idxs {
+			if idx == prevReal {
+				a.cursor = i
+				break
+			}
+		}
+	}
+	a.clampQueueCursor()
+}
+
+// toggleQueueHideSkipped flips the hide-skipped view of the queue overlay.
+// Turning it on with no skipped entries leaves the view unchanged and shows a
+// notice; otherwise the view is recomputed and the hidden count is reported.
+func (a *App) toggleQueueHideSkipped() {
+	if !a.qHideSkipped {
+		hidden := a.queueSkippedVisibleCount()
+		if hidden == 0 {
+			a.statusMsg = T("queue_hide_skipped_none")
+			a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+			return
+		}
+		a.qHideSkipped = true
+		a.rebuildQueueVisibleFilter()
+		a.ovlScrollRow = 0
+		a.keepQueueCursorVisible()
+		a.statusMsg = fmt.Sprintf(T("queue_hiding_skipped"), hidden)
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return
+	}
+	a.qHideSkipped = false
+	a.rebuildQueueVisibleFilter()
+	a.ovlScrollRow = 0
+	a.keepQueueCursorVisible()
+	a.statusMsg = T("queue_showing_skipped")
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 }
 
 // queueMatches reports whether the queue entry id matches the raw search
@@ -277,7 +351,7 @@ func (a *App) queueMatches(id, raw string) bool {
 // keeps its position in the full queue.
 func (a *App) applyQueueFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
-	if raw == "" {
+	if raw == "" && !a.qHideSkipped {
 		if a.qFiltered == nil && a.qQuery == "" {
 			return
 		}
@@ -293,59 +367,17 @@ func (a *App) applyQueueFilter() {
 		a.clampQueueCursor()
 		return
 	}
-	prevReal := -1
-	if a.qFiltered != nil && a.cursor >= 0 && a.cursor < len(a.qFiltered) {
-		prevReal = a.qFiltered[a.cursor]
-	}
-	idxs := make([]int, 0, len(a.ids))
-	for i, id := range a.ids {
-		if a.queueMatches(id, raw) {
-			idxs = append(idxs, i)
-		}
-	}
-	a.qFiltered = idxs
 	a.qQuery = raw
-	// Keep the previously selected entry under the cursor when it still
-	// matches; otherwise clamp into the new result window.
-	a.cursor = 0
-	if prevReal >= 0 {
-		for i, idx := range idxs {
-			if idx == prevReal {
-				a.cursor = i
-				break
-			}
-		}
-	}
-	a.clampQueueCursor()
+	a.rebuildQueueVisibleFilter()
 }
 
 // refreshQueueFilter recomputes the active filter after the queue changed.
 func (a *App) refreshQueueFilter() {
-	if a.qQuery == "" {
+	if a.qQuery == "" && !a.qHideSkipped {
 		a.clampQueueCursor()
 		return
 	}
-	prevReal := -1
-	if a.qFiltered != nil && a.cursor >= 0 && a.cursor < len(a.qFiltered) {
-		prevReal = a.qFiltered[a.cursor]
-	}
-	idxs := make([]int, 0, len(a.ids))
-	for i, id := range a.ids {
-		if a.queueMatches(id, a.qQuery) {
-			idxs = append(idxs, i)
-		}
-	}
-	a.qFiltered = idxs
-	a.cursor = 0
-	if prevReal >= 0 {
-		for i, idx := range idxs {
-			if idx == prevReal {
-				a.cursor = i
-				break
-			}
-		}
-	}
-	a.clampQueueCursor()
+	a.rebuildQueueVisibleFilter()
 }
 
 // clearQueueFilter resets the queue overlay filter and the shared input.  The
@@ -357,6 +389,7 @@ func (a *App) clearQueueFilter() {
 	}
 	a.qFiltered = nil
 	a.qQuery = ""
+	a.qHideSkipped = false
 	a.searchInput.SetValue("")
 	a.searchInput.Blur()
 	if keepIdx >= 0 {
@@ -390,7 +423,7 @@ func (a *App) handleQueueKey(msg tea.KeyMsg) tea.Cmd {
 func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
 	case actionQueueClose, actionCancel:
-		if a.qQuery != "" {
+		if a.qQuery != "" || a.qHideSkipped {
 			a.clearQueueFilter()
 		}
 		a.closeOverlay()
@@ -513,6 +546,8 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		return a.playKeepSelectedQueueItem()
 	case actionQueueClearSkipped:
 		a.clearQueueSkipped()
+	case actionQueueToggleHideSkipped:
+		a.toggleQueueHideSkipped()
 	case actionQueueDropPlayed:
 		a.dropQueueUpToPlaying()
 	case actionQueueMoveDown:
@@ -545,9 +580,10 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 		snap.expected = append([]string(nil), a.ids...)
 		a.undoClear = snap
-		if a.qQuery != "" {
+		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
+			a.qHideSkipped = false
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
 		}
@@ -587,9 +623,10 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.undoClear = snap
 		a.ids = deduped
 		a.pruneSkipped()
-		if a.qQuery != "" {
+		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
+			a.qHideSkipped = false
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
 		}
@@ -619,9 +656,15 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 		a.undoClear = snap
 		a.ids = reversed
-		if a.qQuery != "" {
+		// Reversing changes which end is "played first", so stale skip
+		// markers no longer describe the intended order; clear them.
+		// The undo snapshot above restores the previous markers.
+		a.skipped = nil
+		a.persistQueueSkipped()
+		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
+			a.qHideSkipped = false
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
 		}
@@ -658,9 +701,10 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.undoClear = snap
 		a.ids = kept
 		a.pruneSkipped()
-		if a.qQuery != "" {
+		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
+			a.qHideSkipped = false
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
 		}
@@ -690,6 +734,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 		a.qFiltered = nil
 		a.qQuery = ""
+		a.qHideSkipped = false
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
 		a.ids = nil
@@ -744,9 +789,10 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.ids = sorted
 		a.pruneSkipped()
 		a.undoClear = snap
-		if a.qQuery != "" {
+		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
+			a.qHideSkipped = false
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
 		}

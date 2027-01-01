@@ -420,6 +420,9 @@ type QueueState struct {
 	// queue entries that pass qQuery; nil means the whole queue is shown.
 	qFiltered []int
 	qQuery    string
+	// qHideSkipped hides skipped entries from the queue overlay view while
+	// active (combined with qQuery into qFiltered).
+	qHideSkipped bool
 
 	// undoClear remembers the queue snapshot taken by the most recent
 	// queue.clear so it can be restored within the undo window.
