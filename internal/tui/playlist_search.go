@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lonsty/music-tui/internal/library"
+	"github.com/lonsty/music-tui/internal/store"
 )
 
 // ── Playlist track search ────────────────────────────────────────────────────
@@ -242,14 +243,23 @@ func (a *App) applyPlaylistFilter() {
 // clearPlaylistSearch resets the playlist search filter and the shared input.
 // When anchor is true and the playing track is in this playlist the cursor is
 // moved to it, matching the "clear filter returns to playing track" contract.
+// clearPlaylistSearchWithFavorites also clears the persisted favorites-only
+// filter (Esc / cancel paths); structural mutations keep that preference.
 func (a *App) clearPlaylistSearch(anchor bool) {
+	a.clearPlaylistSearchWithFavorites(anchor, true)
+}
+
+func (a *App) clearPlaylistSearchWithFavorites(anchor, clearFav bool) {
 	keepIdx := -1
 	if a.plFiltered != nil && a.trackCursor >= 0 && a.trackCursor < len(a.plFiltered) {
 		keepIdx = a.plFiltered[a.trackCursor]
 	}
 	a.plFiltered = nil
 	a.plSearchQuery = ""
-	a.plFavoritesOnly = false
+	if clearFav && a.plFavoritesOnly {
+		a.plFavoritesOnly = false
+		a.saveSetting(store.KeyPlaylistFavoritesOnly, sortDescValue(false))
+	}
 	a.plTotalDurDirty = true
 	a.searchInput.SetValue("")
 	a.searchInput.Blur()
@@ -282,12 +292,14 @@ func (a *App) playlistOwnsSearchInput() bool {
 		(a.depth == playlistDepthList && (a.playlists != nil || a.plListQuery != "" || a.plListFiltered != nil))
 }
 
-// togglePlaylistFavoritesOnly flips the session-only favorites-only filter of
-// the playlist track level and reports the state in the status bar.  It is
-// independent of the persisted Local library favorites_only setting.
+// togglePlaylistFavoritesOnly flips the favorites-only filter of the playlist
+// track level, persists it to playlist_favorites_only and reports the state
+// in the status bar.  It is independent of the Local library favorites_only
+// setting.
 func (a *App) togglePlaylistFavoritesOnly() {
 	on := !a.plFavoritesOnly
 	a.plFavoritesOnly = on
+	a.saveSetting(store.KeyPlaylistFavoritesOnly, sortDescValue(on))
 	a.applyPlaylistFilter()
 	a.syncPlaylistTrackMarquee()
 	if on {

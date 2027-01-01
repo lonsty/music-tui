@@ -158,13 +158,14 @@ func TestPlaylistFavoritesOnlyClearedOnLeavingAndLocalIsolated(t *testing.T) {
 	if a.plFavoritesOnly || !a.favoritesOnly {
 		t.Fatalf("toggle isolated: local=%v playlist=%v", a.favoritesOnly, a.plFavoritesOnly)
 	}
-	// Opening another playlist clears the playlist-scoped filter.
+	// Opening another playlist keeps the persisted playlist-scoped filter;
+	// the freshly loaded tracks are filtered to favourites.
 	a.plFavoritesOnly = true
 	a.applyPlaylistFilter()
 	a.listCursor = 1
 	a.handlePlaylistListKey(runeMsg("enter"))
-	if a.plFavoritesOnly || len(a.plFiltered) != 0 {
-		t.Fatalf("opening playlist kept favorites-only: on=%v filtered=%v", a.plFavoritesOnly, a.plFiltered)
+	if !a.plFavoritesOnly {
+		t.Fatal("opening playlist dropped the persisted favorites-only filter")
 	}
 	// First Esc clears the favorites-only filter and stays in the track
 	// level; a second Esc returns to the playlist list.

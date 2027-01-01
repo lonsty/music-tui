@@ -299,7 +299,7 @@ type PlaylistState struct {
 	// active, otherwise into plTracks.
 	plFiltered      []int
 	plSearchQuery   string
-	plFavoritesOnly bool // session-only favorites-only filter for the playlist track level
+	plFavoritesOnly bool // persisted favorites-only filter for the playlist track level (playlist_favorites_only)
 
 	// plSortOrder is the playlist track-level sort mode cycled by
 	// playlist.sort.  It is session-only and independent of the local

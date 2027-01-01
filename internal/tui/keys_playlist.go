@@ -103,7 +103,8 @@ func (a *App) handlePlaylistListAction(action ActionID, msg tea.KeyMsg) tea.Cmd 
 		a.trackCursor = 0
 		a.plFiltered = nil
 		a.plSearchQuery = ""
-		a.plFavoritesOnly = false
+		// Keep the persisted playlist favorites-only preference; the loaded
+		// tracks are filtered through applyPlaylistFilter.
 		a.pendingTrackAnchor = true
 		// Drop the previously opened playlist's cached tracks so the target
 		// playlist does not briefly render the wrong songs while loading.

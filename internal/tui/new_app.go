@@ -125,6 +125,7 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 			trackCursor:       prefs.trackCursor,
 			nameInput:         ni,
 			restorePlaylistID: prefs.playlistID,
+			plFavoritesOnly:   prefs.plFavoritesOnly,
 			plSortOrder:       prefs.plSortOrder,
 			plSortDesc:        prefs.plSortDesc,
 			plListSort:        prefs.plListSort,
@@ -265,6 +266,8 @@ type restoredPrefs struct {
 	lsDays     int
 	// Local library recently-added window restored at startup (days; 0 = all).
 	addedWindowDays int
+	// Playlist track-level favorites-only filter restored at startup.
+	plFavoritesOnly bool
 }
 
 // applyGlobalPrefs restores process-global preferences (UI language and icon
@@ -314,7 +317,7 @@ func restorePreferences(st *store.Store) restoredPrefs {
 		store.KeyRecentSort, store.KeyRecentSortDesc, store.KeyTopPlayedSort, store.KeyTopPlayedSortDesc,
 		store.KeyDuplicatesSort, store.KeyDuplicatesSortDesc,
 		store.KeyRecentDays, store.KeyTopPlayedDays, store.KeyListeningStatsDays,
-		store.KeyLocalAddedWindowDays))
+		store.KeyLocalAddedWindowDays, store.KeyPlaylistFavoritesOnly))
 }
 
 // loadSettingMap reads the given keys in one batched query (nil store yields
@@ -354,6 +357,7 @@ func restorePreferencesMap(settings map[string]string) restoredPrefs {
 		prefs.searchHistory = store.DecodeSearchHistory(raw)
 	}
 	prefs.favoritesOnly = settings[store.KeyFavoritesOnly] == store.ValFavoritesOnlyYes
+	prefs.plFavoritesOnly = settings[store.KeyPlaylistFavoritesOnly] == store.ValFavoritesOnlyYes
 	prefs.sortDesc = settings[store.KeySortDesc] == store.ValSortDescYes
 	prefs.localView = parseLocalView(settings[store.KeyLocalView])
 	if raw := settings[store.KeyPlaylistSortOrder]; raw != "" {

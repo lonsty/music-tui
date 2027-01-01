@@ -133,6 +133,10 @@ const (
 	// KeyFavoritesOnly stores whether the Local library view shows only
 	// Favorites tracks ("1" on, anything else off; missing means off).
 	KeyFavoritesOnly = "favorites_only"
+	// KeyPlaylistFavoritesOnly stores whether the playlist track level shows
+	// only Favorites tracks ("1" on, anything else off; missing means off).
+	// Independent of KeyFavoritesOnly.
+	KeyPlaylistFavoritesOnly = "playlist_favorites_only"
 	// KeyLocalView stores the Local library browsing level: "tracks",
 	// "albums", "artists" or "genres" (missing or unknown means "tracks").
 	KeyLocalView = "local_view"
