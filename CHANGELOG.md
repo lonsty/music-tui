@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **CLI search queue-next** — new `--search-queue-next <query>` inserts the matching library tracks at the front of the persisted queue in result order (honouring `--sort-by`, `--sort-desc` and `--limit`), skips IDs already queued, prints `Queued N tracks next`, supports `--dry-run` (`Would queue N tracks next`) and conflicts with other modes.
 - **Search play-from-first** — `Ctrl+J` (`library.search_play_all`, terminals send `Ctrl+Enter` as `Ctrl+J`) in the library search input closes the search keeping the query filter, moves the cursor to the first visible match and plays it; other search inputs treat it like Enter.
 - **Recent-plays limit settings field** — new settings field `Recent plays` cycles the track-info recent-plays limit through 5, 10, 15 and 20, persists it as `recent_plays_limit`, restores it at startup and shows a `Recent plays: 10` notice; the track-info overlay now uses the active value.
 - **Configurable volume step** — new settings field `Volume step` cycles the `+` / `-` and media-key volume step through 5, 10, 15, 20 and 25 percent, persists it as `volume_step` (default `0.10`), restores it at startup and shows a `Volume step: 15%` notice.

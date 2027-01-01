@@ -1242,3 +1242,32 @@ func encodeQueueSkippedIDs(ids []string, skipped map[string]bool) string {
 	}
 	return string(b)
 }
+
+// runSearchQueueNext inserts the tracks matching query at the front of the
+// persisted play queue in result order (sharing --search semantics, --sort-by
+// and --limit), skipping IDs already queued.  With dryRun it only prints the
+// preview.
+func runSearchQueueNext(st *store.Store, query string, dryRun bool, sortBy string, limit int, stdout, stderr io.Writer) int {
+	matched, err := matchLibraryTracks(st, query)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: load library: %v\n", err)
+		return 1
+	}
+	sortTracksByField(matched, sortBy)
+	matched = applyLimit(matched, limit)
+	ids := make([]string, len(matched))
+	for i := range matched {
+		ids[i] = matched[i].ID
+	}
+	fresh, _ := freshQueueIDs(st, ids)
+	if dryRun {
+		_, _ = fmt.Fprintf(stdout, "Would queue %d tracks next\n", len(fresh))
+		return 0
+	}
+	if _, err := prependQueueIDs(st, ids); err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: %v\n", err)
+		return 1
+	}
+	_, _ = fmt.Fprintf(stdout, "Queued %d tracks next\n", len(fresh))
+	return 0
+}

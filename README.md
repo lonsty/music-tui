@@ -742,6 +742,7 @@ pkill xbindkeys; xbindkeys
 | `--sync-json [目录]` | 同上，输出 `{added, updated, deleted, error}` JSON |
 | `--search <查询>` / `--search-json <查询>` | 按与 TUI 相同的搜索语义匹配曲库，打印 `艺术家<TAB>标题<TAB>路径` 与 `Matched N tracks` / JSON 数组；配合 `--export-out` 导出 M3U（支持 `--dry-run`）；可用 `--sort-by <字段>` 排序、`--limit <N>` 截断 |
 | `--search-queue <查询>` | 把匹配曲目追加到持久化队列（跳过已排队 ID），打印 `Queued N tracks`；支持 `--dry-run`；可用 `--sort-by <字段>` 排序、`--limit <N>` 截断后再入队 |
+| `--search-queue-next <查询>` | 按共享搜索语义把匹配曲目按顺序插入持久化队列头部（跳过已排队 ID），打印 `Queued N tracks next`；支持 `--dry-run` 打印 `Would queue ... next`；可用 `--sort-by <字段>` 与 `--sort-desc` 排序、`--limit <N>` 截断后再插入 |
 | `--search-json <查询>` | 同上查询，输出 JSON 数组（含 `album` 与 `rating` 评分字段，未评分为 0） |
 | `--track-info <路径>` | 打印单曲完整元数据（标签、格式、时长、大小、音频属性、评分、统计、时间戳；含 `Rating: N/5` 评分、`Lyrics offset: <±秒>s` 已保存歌词偏移、`Replay gain: <track> dB / <album> dB` ReplayGain 行（无标签省略）、`First played` 首播时间、`Recent plays` 最近 5 次播放时间、`Resume at: <位置>` 续播位置（无保存位置省略）与 `Playlists` 所属歌单） |
 | `--track-info-json <路径>` | 同上，输出单个 JSON 对象（含 `rating`、`lyrics_offset_ms`、`replay_gain_db` / `replay_album_gain_db`、`first_played_at`、`recent_plays`、`resume_position_ms`（无保存位置为 0）与 `playlists` 数组） |

@@ -4085,3 +4085,12 @@ CLI SHALL 提供 `--lyrics-offset-add <毫秒>` 修饰旗标，与 `--lyrics-off
 #### Scenario: JSON 包含偏移
 - **WHEN** 曲目已保存 -1000 毫秒歌词偏移并运行 `--track-info-json`
 - **THEN** JSON 中 `lyrics_offset_ms` 为 -1000 且文本输出包含 `Lyrics offset: -1.0s`
+
+### Requirement: CLI 搜索入队首旗标
+
+`--search-queue-next` SHALL 在帮助文本中列出且要求非空查询，并可与
+`--dry-run`、`--sort-by`、`--sort-desc`、`--limit` 组合使用。
+
+#### Scenario: 帮助可见
+- **WHEN** 运行 `--help`
+- **THEN** 输出包含 `--search-queue-next`

@@ -170,6 +170,11 @@ func main() {
 		_ = st.Close()
 		os.Exit(code)
 	}
+	if cli.searchQueueNext != "" {
+		code := runSearchQueueNext(st, cli.searchQueueNext, cli.dryRun, cli.sortBy, cli.historyLimit, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
 	if cli.searchJSON != "" {
 		code := runSearchJSON(st, cli.searchJSON, cli.sortBy, cli.historyLimit, os.Stdout, os.Stderr)
 		_ = st.Close()
