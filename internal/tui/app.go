@@ -251,6 +251,7 @@ func (a *App) saveSession() {
 		store.KeyEQPreset:       eqPresetKey(ActiveEQPreset()),
 		store.KeyPlaybackSpeed:  speedKeyText(ActiveSpeed()),
 		store.KeySeekStep:       seekStepKey(ActiveSeekStep()),
+		store.KeyVolumeStep:     volumeStepKey(ActiveVolumeStep()),
 		store.KeyLastActiveTab:  strconv.Itoa(int(a.activeTab)),
 		store.KeyLocalCursor:    strconv.Itoa(a.cursorPos),
 		store.KeyLocalView:      localViewKey(a.view),

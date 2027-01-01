@@ -61,10 +61,10 @@ func TestSettingsOverlayNavigationAndToggle(t *testing.T) {
 	if a.settingsActive != settingsFieldMusicDir {
 		t.Fatalf("settingsActive = %v, want music dir after wrap", a.settingsActive)
 	}
-	// Up from the first field wraps to the last field (Seek step).
+	// Up from the first field wraps to the last field (Volume step).
 	a.handleSettingsKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("k")})
-	if a.settingsActive != settingsFieldSeekStep {
-		t.Fatalf("settingsActive = %v, want seek step on wrap", a.settingsActive)
+	if a.settingsActive != settingsFieldVolumeStep {
+		t.Fatalf("settingsActive = %v, want volume step on wrap", a.settingsActive)
 	}
 	// Pressing Down from the wrapped last field returns to the first field.
 	a.handleSettingsKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")})

@@ -75,6 +75,7 @@ const (
 	settingsFieldResumeMemory                      // per-track resume positions on / off
 	settingsFieldEQ                                // equalizer preset cycle
 	settingsFieldSeekStep                          // seek distance cycle
+	settingsFieldVolumeStep                        // volume step cycle
 	settingsFieldCount                             // sentinel — must be last
 )
 
@@ -140,6 +141,7 @@ const (
 	settingsRowResumeMemory
 	settingsRowEQ
 	settingsRowSeekStep
+	settingsRowVolumeStep
 )
 
 var settingsBodyPlan = []settingsRow{
@@ -179,6 +181,7 @@ var settingsBodyPlan = []settingsRow{
 	settingsRowResumeMemory,
 	settingsRowEQ,
 	settingsRowSeekStep,
+	settingsRowVolumeStep,
 }
 
 // settingsFieldRows returns the body row index of each settings field.
@@ -214,6 +217,8 @@ func settingsFieldRows() [settingsFieldCount]int {
 			rows[settingsFieldEQ] = i
 		case settingsRowSeekStep:
 			rows[settingsFieldSeekStep] = i
+		case settingsRowVolumeStep:
+			rows[settingsFieldVolumeStep] = i
 		}
 	}
 	return rows

@@ -792,6 +792,14 @@ func (a *App) renderSettingsOverlay() string {
 	ssLabel := fieldLabel(T("settings_seek_step_label"), ssPad, ssActive)
 	ssLine := buildFieldLine(ssLabel, fieldValue(seekStepLabel(ActiveSeekStep()), ssActive), ssActive)
 
+	vsActive := a.settingsActive == settingsFieldVolumeStep
+	vsPad := labelColW - 2 - strWidth(T("settings_volume_step_label"))
+	if vsPad < 0 {
+		vsPad = 0
+	}
+	vsLabel := fieldLabel(T("settings_volume_step_label"), vsPad, vsActive)
+	vsLine := buildFieldLine(vsLabel, fieldValue(volumeStepLabel(ActiveVolumeStep()), vsActive), vsActive)
+
 	// ── Footer ────────────────────────────────────────────────────────────
 	footerScope := scopeOverlaySettingsBrowse
 	if a.settingsEditing {
@@ -849,6 +857,8 @@ func (a *App) renderSettingsOverlay() string {
 			return eqLine
 		case settingsRowSeekStep:
 			return ssLine
+		case settingsRowVolumeStep:
+			return vsLine
 		default:
 			return ""
 		}

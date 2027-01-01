@@ -328,10 +328,10 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 		return a.cmdSeekAndResume(0), true
 	case actionVolumeUp:
-		a.adjustVolume(+volumeStep)
+		a.adjustVolume(+ActiveVolumeStep())
 		return nil, true
 	case actionVolumeDown:
-		a.adjustVolume(-volumeStep)
+		a.adjustVolume(-ActiveVolumeStep())
 		return nil, true
 	case actionMute:
 		a.toggleMute()

@@ -214,6 +214,13 @@ func (a *App) settingsActivateField() tea.Cmd {
 			a.saveSetting(store.KeySeekStep, seekStepKey(next))
 		}
 		return nil
+
+	case settingsFieldVolumeStep:
+		next := a.cycleVolumeStep(time.Now())
+		if a.st != nil {
+			a.saveSetting(store.KeyVolumeStep, volumeStepKey(next))
+		}
+		return nil
 	}
 	return nil
 }

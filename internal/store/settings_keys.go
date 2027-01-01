@@ -48,6 +48,8 @@ const (
 	KeyRecentPlaysLimit = "recent_plays_limit"
 	// KeySeekStep stores the seek distance in seconds for < and > (default 5).
 	KeySeekStep = "seek_step"
+	// KeyVolumeStep stores the volume step as a decimal string (default 0.10).
+	KeyVolumeStep = "volume_step"
 	// ValResumeMemoryOn / ValResumeMemoryOff are the values for KeyResumeMemory.
 	ValResumeMemoryOn  = "on"
 	ValResumeMemoryOff = "off"
