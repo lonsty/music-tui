@@ -352,6 +352,7 @@ type OverlayState struct {
 	infoStats          store.PlayStat
 	infoStatsHistory   store.PlayHistorySummary
 	infoStatsPlaylists []string
+	infoStatsResumeMs  int64
 	infoStatsTrackID   string
 	// infoOverlayTrackID captures the track the info overlay was opened for
 	// so the rendered fields stay stable while the underlying cursor moves.

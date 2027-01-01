@@ -455,6 +455,9 @@ func (a *App) renderInfoOverlay() string {
 	if t != nil && a.infoStatsTrackID == t.ID && len(a.infoStatsPlaylists) > 0 {
 		statRows = append(statRows, row(T("label_playlists"), strings.Join(a.infoStatsPlaylists, ", ")))
 	}
+	if t != nil && a.infoStatsTrackID == t.ID && a.infoStatsResumeMs > 0 {
+		statRows = append(statRows, row(T("label_resume_at"), formatDuration(time.Duration(a.infoStatsResumeMs)*time.Millisecond)))
+	}
 
 	var bodyRows []string
 	bodyRows = append(bodyRows, "")
@@ -473,8 +476,11 @@ func (a *App) renderInfoOverlay() string {
 			row(T("label_format"), t.Format()),
 			row(T("label_file_size"), formatFileSize(t.Size)),
 			row(T("label_audio"), formatAudioInfo(t)),
-			row(T("label_path"), library.SanitizeDisplayText(t.Path)),
 		}
+		if rg := overlayReplayGainText(t.ReplayGainDB, t.ReplayAlbumGainDB); rg != "" {
+			fields = append(fields, row(T("label_replay_gain"), rg))
+		}
+		fields = append(fields, row(T("label_path"), library.SanitizeDisplayText(t.Path)))
 		if t.Rating > 0 {
 			fields = append(fields, row(T("label_rating"), ratingStars(t.Rating)))
 		}

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -101,4 +102,21 @@ func (a *App) cycleReplayGainMode(now time.Time) replayGainMode {
 	a.statusMsg = fmt.Sprintf(T("replay_gain_status"), replayGainModeDisplayLabel(next))
 	a.statusMsgExpiry = now.Add(statusMsgDuration)
 	return next
+}
+
+// overlayReplayGainText formats a track's ReplayGain gains for the info
+// overlay: "<track> dB / <album> dB", omitting a zero side and returning ""
+// when both are zero.
+func overlayReplayGainText(trackDB, albumDB float64) string {
+	if trackDB == 0 && albumDB == 0 {
+		return ""
+	}
+	fmtDB := func(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
+	if trackDB != 0 && albumDB != 0 {
+		return fmt.Sprintf("%s dB / %s dB", fmtDB(trackDB), fmtDB(albumDB))
+	}
+	if trackDB != 0 {
+		return fmt.Sprintf("%s dB", fmtDB(trackDB))
+	}
+	return fmt.Sprintf("%s dB", fmtDB(albumDB))
 }

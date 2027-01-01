@@ -359,8 +359,11 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 		[2]string{"Last played", lastPlayed},
 		[2]string{"First played", firstPlayed},
 		[2]string{"Recent plays", recentPlays},
-		[2]string{"Playlists", strings.Join(playlists, ", ")},
 	)
+	if ms, ok, err := st.ResumePosition(t.ID); err == nil && ok && ms > 0 {
+		rows = append(rows, [2]string{"Resume at", formatClockMs(ms)})
+	}
+	rows = append(rows, [2]string{"Playlists", strings.Join(playlists, ", ")})
 	for _, r := range rows {
 		_, _ = fmt.Fprintf(stdout, "%s: %s\n", r[0], r[1])
 	}
@@ -392,6 +395,7 @@ type trackInfoJSON struct {
 	LastPlayedAt      *string  `json:"last_played_at"`
 	FirstPlayedAt     *string  `json:"first_played_at"`
 	RecentPlays       []string `json:"recent_plays"`
+	ResumePositionMs  int64    `json:"resume_position_ms"`
 	Playlists         []string `json:"playlists"`
 }
 
@@ -439,6 +443,9 @@ func runTrackInfoJSON(st *store.Store, path string, stdout, stderr io.Writer) in
 		FirstPlayedAt:     jsonTimePtr(history.First),
 		RecentPlays:       recentPlays,
 		Playlists:         playlists,
+	}
+	if ms, ok, err := st.ResumePosition(t.ID); err == nil && ok && ms > 0 {
+		res.ResumePositionMs = ms
 	}
 	data, err := json.MarshalIndent(res, "", "  ")
 	if err != nil {

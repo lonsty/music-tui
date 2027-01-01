@@ -668,7 +668,11 @@ func (a *App) cmdLoadTrackStats(trackID string) tea.Cmd {
 		if err != nil {
 			playlists = nil
 		}
-		return trackStatsLoadedMsg{trackID: trackID, stats: stats, history: history, playlists: playlists}
+		var resumeMs int64
+		if ms, ok, err := a.st.ResumePosition(trackID); err == nil && ok {
+			resumeMs = ms
+		}
+		return trackStatsLoadedMsg{trackID: trackID, stats: stats, history: history, playlists: playlists, resumeMs: resumeMs}
 	}
 }
 

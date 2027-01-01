@@ -482,6 +482,7 @@ type trackStatsLoadedMsg struct {
 	stats     store.PlayStat
 	history   store.PlayHistorySummary
 	playlists []string
+	resumeMs  int64
 }
 
 // noopMsg is returned by Cmds that have no state to communicate.

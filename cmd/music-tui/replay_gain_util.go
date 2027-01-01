@@ -25,3 +25,19 @@ func replayGainText(trackDB, albumDB float64) string {
 	}
 	return fmt.Sprintf("%s dB", formatReplayGainDB(albumDB))
 }
+
+// formatClockMs renders a millisecond offset as m:ss below one hour or
+// h:mm:ss otherwise (e.g. "0:42", "1:02:03").
+func formatClockMs(ms int64) string {
+	if ms < 0 {
+		ms = 0
+	}
+	total := ms / 1000
+	h := total / 3600
+	m := (total % 3600) / 60
+	sec := total % 60
+	if h > 0 {
+		return fmt.Sprintf("%d:%02d:%02d", h, m, sec)
+	}
+	return fmt.Sprintf("%d:%02d", m, sec)
+}

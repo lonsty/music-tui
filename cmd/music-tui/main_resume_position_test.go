@@ -220,3 +220,45 @@ func TestStatsCompletionAndResumePositions(t *testing.T) {
 		t.Fatalf("session resume_positions = %d, want 2", sess.ResumePositions)
 	}
 }
+
+func TestTrackInfoResumePosition(t *testing.T) {
+	st := seedResumeCLIStore(t)
+	var out, errOut bytes.Buffer
+	if code := runTrackInfo(st, "/m/a.mp3", &out, &errOut); code != 0 {
+		t.Fatalf("code=%d err=%q", code, errOut.String())
+	}
+	if strings.Contains(out.String(), "Resume at") {
+		t.Fatalf("unexpected Resume at without saved position:\n%s", out.String())
+	}
+	if err := st.SaveResumePosition("a", 42000); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := runTrackInfo(st, "/m/a.mp3", &out, &errOut); code != 0 {
+		t.Fatalf("code=%d err=%q", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "Resume at: 0:42\n") {
+		t.Fatalf("track info missing Resume at:\n%s", out.String())
+	}
+	out.Reset()
+	if code := runTrackInfoJSON(st, "/m/a.mp3", &out, &errOut); code != 0 {
+		t.Fatalf("json code=%d err=%q", code, errOut.String())
+	}
+	var got trackInfoJSON
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatalf("invalid JSON %q: %v", out.String(), err)
+	}
+	if got.ResumePositionMs != 42000 {
+		t.Fatalf("resume_position_ms = %d, want 42000", got.ResumePositionMs)
+	}
+	if err := st.SaveResumePosition("a", 3723000); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := runTrackInfo(st, "/m/a.mp3", &out, &errOut); code != 0 {
+		t.Fatalf("code=%d err=%q", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "Resume at: 1:02:03\n") {
+		t.Fatalf("track info missing hour Resume at:\n%s", out.String())
+	}
+}

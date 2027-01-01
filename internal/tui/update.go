@@ -397,6 +397,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.infoStats = msg.stats
 			a.infoStatsHistory = msg.history
 			a.infoStatsPlaylists = msg.playlists
+			a.infoStatsResumeMs = msg.resumeMs
 		}
 		return a, nil
 

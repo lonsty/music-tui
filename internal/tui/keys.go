@@ -464,6 +464,7 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 		a.infoStats = store.PlayStat{}
 		a.infoStatsHistory = store.PlayHistorySummary{}
 		a.infoStatsPlaylists = nil
+		a.infoStatsResumeMs = 0
 		a.infoStatsTrackID = ""
 		a.infoOverlayTrackID = ""
 		if target != nil {
