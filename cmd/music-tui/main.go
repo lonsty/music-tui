@@ -902,7 +902,7 @@ func loadSession(st *store.Store) *tui.SessionState {
 	settings, _ := st.GetSettings(
 		store.KeyLastTrackID, store.KeyLastPositionMs, store.KeyWasPlaying,
 		store.KeyVolume, store.KeyPlayMode, store.KeyRetroIdx, store.KeyChip8Options,
-		store.KeyQueueIDs,
+		store.KeyQueueIDs, store.KeyLocalView,
 	)
 	get := func(key string) string {
 		return settings[key]
@@ -940,6 +940,7 @@ func loadSession(st *store.Store) *tui.SessionState {
 			RetroIdx:     atoi(get(store.KeyRetroIdx), 0),
 			Chip8Options: get(store.KeyChip8Options),
 			QueueIDs:     queueIDs,
+			LocalView:    normalizeLocalView(get(store.KeyLocalView)),
 		}
 	}
 
@@ -952,6 +953,22 @@ func loadSession(st *store.Store) *tui.SessionState {
 		RetroIdx:       atoi(get(store.KeyRetroIdx), 0),
 		Chip8Options:   get(store.KeyChip8Options),
 		QueueIDs:       queueIDs,
+		LocalView:      normalizeLocalView(get(store.KeyLocalView)),
+	}
+}
+
+// normalizeLocalView maps a persisted local_view setting to its canonical
+// value; missing or unknown values yield the default "tracks".
+func normalizeLocalView(raw string) string {
+	switch strings.TrimSpace(raw) {
+	case store.ValLocalViewAlbums:
+		return store.ValLocalViewAlbums
+	case store.ValLocalViewArtists:
+		return store.ValLocalViewArtists
+	case store.ValLocalViewGenres:
+		return store.ValLocalViewGenres
+	default:
+		return store.ValLocalViewTracks
 	}
 }
 

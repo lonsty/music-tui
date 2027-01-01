@@ -25,6 +25,9 @@ type SessionState struct {
 	Chip8Options string
 	// QueueIDs holds the remaining play-queue track IDs restored at startup.
 	QueueIDs []string
+	// LocalView is the persisted Local library browsing level ("tracks",
+	// "albums", "artists" or "genres"); empty means "tracks".
+	LocalView string
 }
 
 // PlaybackState holds all current playback-related state.

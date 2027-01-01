@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/lonsty/music-tui/internal/library"
+	"github.com/lonsty/music-tui/internal/store"
 )
 
 // rebuildGroups refreshes the album and artist caches from the tracks that
@@ -160,7 +161,45 @@ func (a *App) groupSubtitle(g trackGroup) string {
 	return g.Subtitle
 }
 
-// cycleLibraryView advances Tracks → Albums → Artists → Tracks.
+// localViewKey returns the persisted settings value for a library view.
+func localViewKey(v libraryView) string {
+	switch v {
+	case libraryViewAlbums:
+		return store.ValLocalViewAlbums
+	case libraryViewArtists:
+		return store.ValLocalViewArtists
+	case libraryViewGenres:
+		return store.ValLocalViewGenres
+	default:
+		return store.ValLocalViewTracks
+	}
+}
+
+// parseLocalView maps a persisted local_view value back to a libraryView;
+// missing or unknown values fall back to the flat track list.
+func parseLocalView(s string) libraryView {
+	switch strings.TrimSpace(s) {
+	case store.ValLocalViewAlbums:
+		return libraryViewAlbums
+	case store.ValLocalViewArtists:
+		return libraryViewArtists
+	case store.ValLocalViewGenres:
+		return libraryViewGenres
+	default:
+		return libraryViewTracks
+	}
+}
+
+// persistLocalView writes the current browsing level into the settings table
+// so switching views survives even an abnormal exit.
+func (a *App) persistLocalView() {
+	if a.st == nil {
+		return
+	}
+	a.saveSetting(store.KeyLocalView, localViewKey(a.view))
+}
+
+// cycleLibraryView advances Tracks → Albums → Artists → Genres → Tracks.
 func (a *App) cycleLibraryView() tea.Cmd {
 	if strings.TrimSpace(a.searchInput.Value()) != "" {
 		a.statusMsg = T("clear_search_first")
@@ -173,6 +212,7 @@ func (a *App) cycleLibraryView() tea.Cmd {
 	}
 	a.view = (a.view + 1) % libraryViewCount
 	a.groupCursor = 0
+	a.persistLocalView()
 	return nil
 }
 

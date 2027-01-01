@@ -17,7 +17,7 @@ A terminal music player built with Go and Bubble Tea. Plays local MP3, FLAC, WAV
 | 格式偏好 | 全部 / 无损优先 / 仅无损 / 仅 MP3，偏好持久化 |
 | 仅收藏筛选 | 本地曲库曲目列表、下钻与专辑/艺术家分组视图按 `F` 只显示收藏歌单内的曲目与分组（标题显示仅收藏标签，`Esc` 清除，状态持久化到 `favorites_only`）；歌单曲目层级按 `F` 提供独立的会话内仅收藏筛选（可与 `/` 搜索组合，标题显示仅收藏标签，`Esc` 先清除筛选再返回歌单列表，不改写本地库设置） |
 | 浮层倒序 | 最近播放（`5`）、最常播放（`6`）与重复曲目（`7`）浮层按 `O` 反转当前排序顺序并可用 `u` 撤销（最近/最常播放 5 秒内），重复浮层标题带 `↓` 标记 |
-| 会话恢复 | 退出后再次打开自动恢复播放位置、音量、播放模式、Tab 与光标位置等 |
+| 会话恢复 | 退出后再次打开自动恢复播放位置、音量、播放模式、Tab、本地浏览层级（曲目 / 专辑 / 艺术家 / 曲风，切换即时保存到 `local_view`）与光标位置等 |
 | 芯片音乐模式 | `b` 键调用 p2chip 将当前曲目转换为 8-bit 风格，1.2 秒淡入淡出切换 |
 | Lo-Fi 效果 | `r`/`R` 键实时切换 7 档虚拟采样率（含关闭，IIR 低通 + 采样保持） |
 | 歌词 | 本地 `.lrc`/`.srt` 与内嵌 USLT 优先，在线来源兜底并缓存；支持时间偏移（`[` / `]` 每次 ±0.5 秒，`Z` 把当前曲目偏移归零并删除已保存的偏移）与全屏歌词浏览 |
@@ -822,7 +822,7 @@ pkill xbindkeys; xbindkeys
 | `--remove-play-log-search <查询>…` | 按共享搜索语义匹配曲库曲目并移除其在追加播放日志中的全部记录（可重复；可与 `--remove-play-log` 同用；支持 `--dry-run` 仅打印 `Would remove N play-log entries` 预览；空查询或与其它一次性模式组合退出 2） |
 | `--clear-history` / `--clear-stats` | 清空最近播放历史 / 累计播放统计 |
 | `--clear-play-log` | 清空追加播放日志（收听统计来源；支持 `--dry-run` 预览 `Would clear N play-log entries`），不影响最近播放历史与累计播放统计 |
-| `--session` / `--session-json` | 输出已保存的播放会话（上次曲目、位置、音量、播放模式、Lo-fi、队列条数；文本 / JSON），只读 |
+| `--session` / `--session-json` | 输出已保存的播放会话（上次曲目、位置、音量、播放模式、Lo-fi、队列条数、本地浏览层级 `local_view`；文本 / JSON），只读 |
 | `--scrobble-export` / `--scrobble-export-json` | 按播放时间从旧到新导出播放历史为 `艺术家<TAB>标题<TAB>专辑<TAB>时间` 记录（文本 / JSON），可配合 `--query <查询>` 过滤与 `--limit <N>` 截断，只读 |
 
 **设置与数据 / Settings & data**

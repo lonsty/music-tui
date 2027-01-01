@@ -70,6 +70,9 @@ const (
 	// KeyFavoritesOnly stores whether the Local library view shows only
 	// Favorites tracks ("1" on, anything else off; missing means off).
 	KeyFavoritesOnly = "favorites_only"
+	// KeyLocalView stores the Local library browsing level: "tracks",
+	// "albums", "artists" or "genres" (missing or unknown means "tracks").
+	KeyLocalView = "local_view"
 )
 
 // Settings value constants for the lyrics_online toggle.
@@ -102,6 +105,12 @@ const (
 	// ValRightCollapsed / ValRightExpanded are the two states for KeyRightCollapsed.
 	ValRightCollapsed = "collapsed"
 	ValRightExpanded  = "expanded"
+
+	// ValLocalViewTracks / Albums / Artists / Genres are the values for KeyLocalView.
+	ValLocalViewTracks  = "tracks"
+	ValLocalViewAlbums  = "albums"
+	ValLocalViewArtists = "artists"
+	ValLocalViewGenres  = "genres"
 
 	// ValIconSetNerdFont / ValIconSetEmoji / ValIconSetPlain are the three
 	// states for KeyIconSet.

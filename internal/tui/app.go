@@ -246,6 +246,7 @@ func (a *App) saveSession() {
 		store.KeyIconSet:        iconSetKey(ActiveIconSet()),
 		store.KeyLastActiveTab:  strconv.Itoa(int(a.activeTab)),
 		store.KeyLocalCursor:    strconv.Itoa(a.cursorPos),
+		store.KeyLocalView:      localViewKey(a.view),
 	}
 	// Save playlist depth if currently in Playlists tab.
 	if a.activeTab == tabPlaylist {

@@ -4615,7 +4615,7 @@ func TestRunSessionInfo(t *testing.T) {
 	if code := runSessionInfo(st, &out, &errOut); code != 0 {
 		t.Fatalf("empty code=%d stderr=%q", code, errOut.String())
 	}
-	wantEmpty := "Last track: -\nPosition: 0:00:00\nWas playing: no\nVolume: -\nPlay mode: 0\nLo-fi: 0\nChip options: -\nQueue: 0 tracks\n"
+	wantEmpty := "Last track: -\nPosition: 0:00:00\nWas playing: no\nVolume: -\nPlay mode: 0\nLo-fi: 0\nChip options: -\nQueue: 0 tracks\nLocal view: tracks\n"
 	if out.String() != wantEmpty {
 		t.Fatalf("empty out = %q, want %q", out.String(), wantEmpty)
 	}
@@ -4627,7 +4627,7 @@ func TestRunSessionInfo(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &empty); err != nil {
 		t.Fatalf("invalid JSON %q: %v", out.String(), err)
 	}
-	if empty.LastTrack != nil || empty.Volume != nil || empty.LastTrackID != "" || empty.WasPlaying || empty.QueueCount != 0 {
+	if empty.LastTrack != nil || empty.Volume != nil || empty.LastTrackID != "" || empty.WasPlaying || empty.QueueCount != 0 || empty.LocalView != "tracks" {
 		t.Fatalf("empty json = %+v", empty)
 	}
 	// Populated session.
@@ -4640,6 +4640,7 @@ func TestRunSessionInfo(t *testing.T) {
 		store.KeyRetroIdx:       "3",
 		store.KeyChip8Options:   "--sf2 nes",
 		store.KeyQueueIDs:       `["a","b"]`,
+		store.KeyLocalView:      "genres",
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -4647,7 +4648,7 @@ func TestRunSessionInfo(t *testing.T) {
 	if code := runSessionInfo(st, &out, &errOut); code != 0 {
 		t.Fatalf("code=%d stderr=%q", code, errOut.String())
 	}
-	wantFull := "Last track: X - Alpha (/m/a.mp3)\nPosition: 0:01:05\nWas playing: yes\nVolume: 0.8\nPlay mode: 2\nLo-fi: 3\nChip options: --sf2 nes\nQueue: 2 tracks\n"
+	wantFull := "Last track: X - Alpha (/m/a.mp3)\nPosition: 0:01:05\nWas playing: yes\nVolume: 0.8\nPlay mode: 2\nLo-fi: 3\nChip options: --sf2 nes\nQueue: 2 tracks\nLocal view: genres\n"
 	if out.String() != wantFull {
 		t.Fatalf("full out = %q, want %q", out.String(), wantFull)
 	}
@@ -4662,8 +4663,23 @@ func TestRunSessionInfo(t *testing.T) {
 	if got.LastTrackID != "a" || got.LastTrack == nil || got.LastTrack.ID != "a" || got.LastTrack.Artist != "X" || got.LastTrack.Title != "Alpha" || got.LastTrack.Path != "/m/a.mp3" {
 		t.Fatalf("last track = %+v", got.LastTrack)
 	}
-	if got.PositionMs != 65000 || !got.WasPlaying || got.Volume == nil || *got.Volume != 0.8 || got.PlayMode != 2 || got.RetroIdx != 3 || got.Chip8Options != "--sf2 nes" || got.QueueCount != 2 {
+	if got.PositionMs != 65000 || !got.WasPlaying || got.Volume == nil || *got.Volume != 0.8 || got.PlayMode != 2 || got.RetroIdx != 3 || got.Chip8Options != "--sf2 nes" || got.QueueCount != 2 || got.LocalView != "genres" {
 		t.Fatalf("json = %+v", got)
+	}
+	// Unknown local_view falls back to tracks.
+	if err := st.SetSettings(map[string]string{store.KeyLocalView: "bogus"}); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	_ = runSessionInfo(st, &out, &errOut)
+	if !strings.Contains(out.String(), "Local view: tracks\n") {
+		t.Fatalf("bogus local view out = %q", out.String())
+	}
+	out.Reset()
+	_ = runSessionInfoJSON(st, &out, &errOut)
+	var bogus sessionJSON
+	if err := json.Unmarshal(out.Bytes(), &bogus); err != nil || bogus.LocalView != "tracks" {
+		t.Fatalf("bogus local view json = %+v err=%v", bogus, err)
 	}
 	// Removed track: id kept, track null.
 	if err := st.SetSettings(map[string]string{store.KeyLastTrackID: "gone"}); err != nil {

@@ -716,6 +716,7 @@ type sessionSummary struct {
 	Track      *library.Track
 	WasPlaying bool
 	QueueCount int
+	LocalView  string
 }
 
 // resolveSession loads the saved session state and resolves the last track
@@ -723,6 +724,10 @@ type sessionSummary struct {
 func resolveSession(st *store.Store) (sessionSummary, error) {
 	out := sessionSummary{State: loadSession(st)}
 	out.QueueCount = len(out.State.QueueIDs)
+	out.LocalView = out.State.LocalView
+	if out.LocalView == "" {
+		out.LocalView = store.ValLocalViewTracks
+	}
 	if out.State.LastTrackID != "" {
 		tracks, err := st.AllTracks()
 		if err != nil {
@@ -772,6 +777,7 @@ func runSessionInfo(st *store.Store, stdout, stderr io.Writer) int {
 	_, _ = fmt.Fprintf(stdout, "Lo-fi: %d\n", sum.State.RetroIdx)
 	_, _ = fmt.Fprintf(stdout, "Chip options: %s\n", chip)
 	_, _ = fmt.Fprintf(stdout, "Queue: %d tracks\n", sum.QueueCount)
+	_, _ = fmt.Fprintf(stdout, "Local view: %s\n", sum.LocalView)
 	return 0
 }
 
@@ -786,6 +792,7 @@ type sessionJSON struct {
 	RetroIdx     int               `json:"retro_idx"`
 	Chip8Options string            `json:"chip8_options"`
 	QueueCount   int               `json:"queue_count"`
+	LocalView    string            `json:"local_view"`
 }
 
 // runSessionInfoJSON prints the saved playback session as one JSON object.
@@ -803,6 +810,7 @@ func runSessionInfoJSON(st *store.Store, stdout, stderr io.Writer) int {
 		RetroIdx:     sum.State.RetroIdx,
 		Chip8Options: sum.State.Chip8Options,
 		QueueCount:   sum.QueueCount,
+		LocalView:    sum.LocalView,
 	}
 	if sum.State.Volume >= 0 {
 		v := sum.State.Volume

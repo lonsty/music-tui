@@ -649,6 +649,7 @@ func (a *App) setLibraryView(v libraryView) tea.Cmd {
 	a.prevView = libraryViewTracks
 	a.groupCursor = 0
 	a.rebuildGroups()
+	a.persistLocalView()
 	a.syncRowMarquee()
 	return nil
 }
