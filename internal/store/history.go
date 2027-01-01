@@ -98,6 +98,76 @@ func (s *Store) TrackPlayStats(trackID string) (PlayStat, error) {
 	return stat, nil
 }
 
+// PlayHistorySummary holds the per-track play-log timestamps used by the
+// track-info views: the earliest logged play and the most recent ones.
+type PlayHistorySummary struct {
+	First  time.Time
+	Recent []time.Time
+}
+
+// DefaultPlayHistoryRecent is the number of most-recent plays returned when
+// TrackPlaySummary is called with a non-positive limit.
+const DefaultPlayHistoryRecent = 5
+
+// TrackPlayHistory returns up to limit most recent play-log timestamps for
+// trackID, newest first.  Non-positive timestamps are ignored.  A non-positive
+// limit uses DefaultPlayHistoryRecent.  Tracks without log rows return nil.
+func (s *Store) TrackPlayHistory(trackID string, limit int) ([]time.Time, error) {
+	if trackID == "" {
+		return nil, nil
+	}
+	if limit <= 0 {
+		limit = DefaultPlayHistoryRecent
+	}
+	rows, err := s.db.Query(
+		`SELECT played_at FROM play_log WHERE track_id = ? AND played_at > 0 ORDER BY played_at DESC, id DESC LIMIT ?`,
+		trackID, limit,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("track play history: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []time.Time
+	for rows.Next() {
+		var ns int64
+		if err := rows.Scan(&ns); err != nil {
+			return nil, fmt.Errorf("scan track play history: %w", err)
+		}
+		if ns > 0 {
+			out = append(out, time.Unix(0, ns))
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("track play history rows: %w", err)
+	}
+	return out, nil
+}
+
+// TrackPlaySummary returns the first and most recent play-log timestamps for
+// trackID.  Tracks without log rows return the zero summary.  A non-positive
+// limit uses DefaultPlayHistoryRecent.
+func (s *Store) TrackPlaySummary(trackID string, limit int) (PlayHistorySummary, error) {
+	var sum PlayHistorySummary
+	if trackID == "" {
+		return sum, nil
+	}
+	var firstNs sql.NullInt64
+	if err := s.db.QueryRow(
+		`SELECT MIN(played_at) FROM play_log WHERE track_id = ? AND played_at > 0`, trackID,
+	).Scan(&firstNs); err != nil {
+		return sum, fmt.Errorf("track first played: %w", err)
+	}
+	if firstNs.Valid && firstNs.Int64 > 0 {
+		sum.First = time.Unix(0, firstNs.Int64)
+	}
+	recent, err := s.TrackPlayHistory(trackID, limit)
+	if err != nil {
+		return sum, err
+	}
+	sum.Recent = recent
+	return sum, nil
+}
+
 // RecentEntry pairs a recently played track with the time of its latest play.
 type RecentEntry struct {
 	Track    library.Track

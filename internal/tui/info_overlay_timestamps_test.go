@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -133,5 +134,93 @@ func TestInfoOverlayShowsFileSize(t *testing.T) {
 	out = auditANSI.ReplaceAllString(b.renderInfoOverlay(), "")
 	if strings.Contains(out, T("label_file_size")) {
 		t.Fatalf("info overlay should omit file size when unknown:\n%s", out)
+	}
+}
+
+func TestInfoOverlayShowsFirstAndRecentPlays(t *testing.T) {
+	a := infoTimestampsApp(t, library.Track{ID: "t1", Path: "/m/1.mp3", Title: "One"})
+	a.infoStats = store.PlayStat{PlayCount: 3, LastPlayedAt: time.Date(2026, 1, 3, 10, 0, 0, 0, time.Local)}
+	a.infoStatsHistory = store.PlayHistorySummary{
+		First: time.Date(2026, 1, 1, 8, 0, 0, 0, time.Local),
+		Recent: []time.Time{
+			time.Date(2026, 1, 3, 10, 0, 0, 0, time.Local),
+			time.Date(2026, 1, 2, 9, 30, 0, 0, time.Local),
+			time.Date(2026, 1, 1, 8, 0, 0, 0, time.Local),
+		},
+	}
+	out := auditANSI.ReplaceAllString(a.renderInfoOverlay(), "")
+	if !strings.Contains(out, T("label_first_played")) || !strings.Contains(out, "2026-01-01 08:00") {
+		t.Fatalf("info overlay missing first played row:\n%s", out)
+	}
+	if !strings.Contains(out, T("label_recent_plays")) || !strings.Contains(out, "2026-01-03 10:00") ||
+		!strings.Contains(out, "2026-01-02 09:30") || !strings.Contains(out, "2026-01-01 08:00") {
+		t.Fatalf("info overlay missing recent play rows:\n%s", out)
+	}
+	iNewest := strings.Index(out, "2026-01-03 10:00")
+	iMiddle := strings.Index(out, "2026-01-02 09:30")
+	if iNewest < 0 || iMiddle < iNewest {
+		t.Fatalf("recent plays not newest first:\n%s", out)
+	}
+	// Chinese labels render too.
+	SetLang(LangZH)
+	zh := auditANSI.ReplaceAllString(a.renderInfoOverlay(), "")
+	if !strings.Contains(zh, "首次播放") || !strings.Contains(zh, "最近播放记录") {
+		t.Fatalf("zh info overlay missing history labels:\n%s", zh)
+	}
+}
+
+func TestInfoOverlayOmitsHistoryRowsWithoutPlayLog(t *testing.T) {
+	a := infoTimestampsApp(t, library.Track{ID: "t1", Path: "/m/1.mp3", Title: "One"})
+	a.infoStats = store.PlayStat{PlayCount: 2, LastPlayedAt: time.Date(2026, 1, 3, 10, 0, 0, 0, time.Local)}
+	out := auditANSI.ReplaceAllString(a.renderInfoOverlay(), "")
+	if strings.Contains(out, T("label_first_played")) || strings.Contains(out, T("label_recent_plays")) {
+		t.Fatalf("history rows rendered without play log:\n%s", out)
+	}
+}
+
+func TestCmdLoadTrackStatsCarriesPlayHistory(t *testing.T) {
+	restoreLangIcons(t)
+	st, err := store.Open(filepath.Join(t.TempDir(), "history.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	tr := library.Track{ID: "t1", Path: "/m/1.mp3", Title: "One"}
+	if err := st.UpsertTrack(tr, 1); err != nil {
+		t.Fatal(err)
+	}
+	base := time.Date(2026, 1, 1, 8, 0, 0, 0, time.UTC)
+	for i := 0; i < 7; i++ {
+		if err := st.RecordPlayAt("t1", base.Add(time.Duration(i)*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := infoTimestampsApp(t, tr)
+	a.st = st
+	msg, ok := a.cmdLoadTrackStats("t1")().(trackStatsLoadedMsg)
+	if !ok {
+		t.Fatal("expected trackStatsLoadedMsg")
+	}
+	if msg.stats.PlayCount != 7 || !msg.history.First.Equal(base) {
+		t.Fatalf("msg = %+v", msg)
+	}
+	if len(msg.history.Recent) != store.DefaultPlayHistoryRecent {
+		t.Fatalf("recent len = %d, want %d", len(msg.history.Recent), store.DefaultPlayHistoryRecent)
+	}
+	for i, ts := range msg.history.Recent {
+		want := base.Add(time.Duration(6-i) * time.Hour)
+		if !ts.Equal(want) {
+			t.Fatalf("recent[%d] = %v, want %v", i, ts, want)
+		}
+	}
+	a.infoStatsTrackID = "t1"
+	a.Update(msg)
+	if !a.infoStatsHistory.First.Equal(base) || len(a.infoStatsHistory.Recent) != store.DefaultPlayHistoryRecent {
+		t.Fatalf("state history = %+v", a.infoStatsHistory)
+	}
+	// A stale message for another track does not overwrite the history.
+	a.Update(trackStatsLoadedMsg{trackID: "other", stats: store.PlayStat{PlayCount: 9}})
+	if !a.infoStatsHistory.First.Equal(base) || a.infoStats.PlayCount != 7 {
+		t.Fatalf("stale msg overwrote state: stats=%+v history=%+v", a.infoStats, a.infoStatsHistory)
 	}
 }

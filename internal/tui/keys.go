@@ -446,6 +446,7 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 		a.activeOvl = overlayInfo
 		a.ovlScrollRow = 0
 		a.infoStats = store.PlayStat{}
+		a.infoStatsHistory = store.PlayHistorySummary{}
 		a.infoStatsTrackID = ""
 		a.infoOverlayTrackID = ""
 		if target != nil {

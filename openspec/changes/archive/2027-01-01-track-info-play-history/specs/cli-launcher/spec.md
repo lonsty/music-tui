@@ -1,0 +1,49 @@
+## MODIFIED Requirements
+
+### Requirement: 单曲信息命令行
+
+命令行 SHALL 支持 `--track-info <路径>`：打开本地数据库后按清理后的路径查找首个匹配曲目并逐行打印 `标签: 值`，标签为 `Title`、`Artist`、`Album artist`、`Album`、`Year`、`Track`、`Genre`、`Format`、`Duration`、`Size`、`Audio`、`ID`、`Path`、`Added`、`Play count`、`Last played`、`First played`、`Recent plays`；未知值为空，时长 `H:MM:SS`，大小与音频属性格式与 TUI 曲目信息浮层一致。`First played` 为 UTC RFC3339 首播时间，`Recent plays` 为最多 5 条最近播放的 UTC RFC3339 时间以 `, ` 连接且最新在前。路径为空白或与其他一次性模式同用时以退出码 2 退出；路径不在曲库时向标准错误输出可读错误并以 1 退出；不启动 TUI。
+
+#### Scenario: 打印曲目信息文本
+
+- **WHEN** 曲库含路径 `/m/a.mp3` 的曲目（艺术家 X、标题 Alpha、时长 125 秒、MP3、44100 Hz 立体声 16-bit、大小 1 MiB），用户运行 `music-tui --track-info /m/a.mp3`
+- **THEN** 标准输出包含 `Title: Alpha`、`Artist: X`、`Format: MP3`、`Duration: 0:02:05`、`Size: 1 MB` 与 `Audio: 44.1 kHz · Stereo · 16-bit`
+- **AND** 包含 `Path: /m/a.mp3` 并以 0 退出
+
+#### Scenario: 打印首播与最近播放行
+
+- **WHEN** 曲目在播放日志中有两条不同时间戳的播放记录且用户运行 `--track-info /m/a.mp3`
+- **THEN** `First played:` 为最早记录时间、`Recent plays:` 为最新时间在前并以 `, ` 连接的两条记录
+- **WHEN** 曲目没有播放日志记录
+- **THEN** `First played:` 与 `Recent plays:` 均为空值行
+
+#### Scenario: 未知路径与参数错误
+
+- **WHEN** 路径不在曲库时运行 `--track-info /m/missing.mp3`
+- **THEN** 标准错误输出可读错误并退出 1
+- **WHEN** 路径为空白或同时传入 `--track-info` 与 `--stats`
+- **THEN** 以 2 退出并输出可读错误
+
+### Requirement: 曲目信息 JSON 命令行
+
+命令行 SHALL 支持 `--track-info-json <路径>`：打开本地数据库后按清理后的路径查找首个匹配曲目并输出单个 JSON 对象，含 `id`、`artist`、`album_artist`、`title`、`album`、`year`、`track_number`、`genre`、`path`、`format`（未知为 `Unknown`）、`duration_ms`、`size_bytes`、`sample_rate`、`channels`、`bits_per_sample`、`added_at`、`play_count`、`last_played_at`、`first_played_at` 与 `recent_plays`（时间为 UTC RFC3339 或 `null`，`recent_plays` 为最新在前的最多 5 条时间戳数组，无记录时为 `[]`）。路径为空白或与其他一次性模式同用时以退出码 2 退出；路径不在曲库时向标准错误输出可读错误并以 1 退出；不启动 TUI。
+
+#### Scenario: 输出曲目信息 JSON
+
+- **WHEN** 同一曲目且用户运行 `music-tui --track-info-json /m/a.mp3`
+- **THEN** 输出可解析的 JSON 对象且 `id` 为曲目 ID、`duration_ms` 为 125000、`size_bytes` 为 1048576、`sample_rate` 为 44100、`channels` 为 2、`bits_per_sample` 为 16
+- **AND** 未播放过的曲目 `play_count` 为 0 且 `last_played_at` 为 `null`
+
+#### Scenario: 输出播放历史字段
+
+- **WHEN** 曲目在播放日志中有播放记录且用户运行 `--track-info-json /m/a.mp3`
+- **THEN** `first_played_at` 为最早记录时间且 `recent_plays` 为非空时间戳数组且最新在前
+- **WHEN** 曲目没有播放日志记录
+- **THEN** `first_played_at` 为 `null` 且 `recent_plays` 为空数组 `[]`
+
+#### Scenario: 未知路径与参数错误
+
+- **WHEN** 路径不在曲库时运行 `--track-info /m/missing.mp3` 或 `--track-info-json /m/missing.mp3`
+- **THEN** 标准错误输出可读错误并退出 1
+- **WHEN** 路径为空白或同时传入 `--track-info` 与 `--stats`、`--track-info-json` 与 `--track-info`
+- **THEN** 以 2 退出并输出可读错误

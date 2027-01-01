@@ -311,6 +311,7 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	stats, _ := st.TrackPlayStats(t.ID)
+	history, _ := st.TrackPlaySummary(t.ID, store.DefaultPlayHistoryRecent)
 	added := ""
 	if !t.AddedAt.IsZero() {
 		added = t.AddedAt.UTC().Format(time.RFC3339)
@@ -319,6 +320,17 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 	if !stats.LastPlayedAt.IsZero() {
 		lastPlayed = stats.LastPlayedAt.UTC().Format(time.RFC3339)
 	}
+	firstPlayed := ""
+	if !history.First.IsZero() {
+		firstPlayed = history.First.UTC().Format(time.RFC3339)
+	}
+	recentParts := make([]string, 0, len(history.Recent))
+	for _, ts := range history.Recent {
+		if !ts.IsZero() {
+			recentParts = append(recentParts, ts.UTC().Format(time.RFC3339))
+		}
+	}
+	recentPlays := strings.Join(recentParts, ", ")
 	rows := [][2]string{
 		{"Title", t.DisplayTitle()},
 		{"Artist", cliTrackArtist(&t)},
@@ -336,6 +348,8 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 		{"Added", added},
 		{"Play count", strconv.Itoa(stats.PlayCount)},
 		{"Last played", lastPlayed},
+		{"First played", firstPlayed},
+		{"Recent plays", recentPlays},
 	}
 	for _, r := range rows {
 		_, _ = fmt.Fprintf(stdout, "%s: %s\n", r[0], r[1])
@@ -345,24 +359,26 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 
 // trackInfoJSON is the object printed by --track-info-json.
 type trackInfoJSON struct {
-	ID            string  `json:"id"`
-	Artist        string  `json:"artist"`
-	AlbumArtist   string  `json:"album_artist"`
-	Title         string  `json:"title"`
-	Album         string  `json:"album"`
-	Year          string  `json:"year"`
-	TrackNumber   string  `json:"track_number"`
-	Genre         string  `json:"genre"`
-	Path          string  `json:"path"`
-	Format        string  `json:"format"`
-	DurationMs    int64   `json:"duration_ms"`
-	SizeBytes     int64   `json:"size_bytes"`
-	SampleRate    int     `json:"sample_rate"`
-	Channels      int     `json:"channels"`
-	BitsPerSample int     `json:"bits_per_sample"`
-	AddedAt       *string `json:"added_at"`
-	PlayCount     int     `json:"play_count"`
-	LastPlayedAt  *string `json:"last_played_at"`
+	ID            string   `json:"id"`
+	Artist        string   `json:"artist"`
+	AlbumArtist   string   `json:"album_artist"`
+	Title         string   `json:"title"`
+	Album         string   `json:"album"`
+	Year          string   `json:"year"`
+	TrackNumber   string   `json:"track_number"`
+	Genre         string   `json:"genre"`
+	Path          string   `json:"path"`
+	Format        string   `json:"format"`
+	DurationMs    int64    `json:"duration_ms"`
+	SizeBytes     int64    `json:"size_bytes"`
+	SampleRate    int      `json:"sample_rate"`
+	Channels      int      `json:"channels"`
+	BitsPerSample int      `json:"bits_per_sample"`
+	AddedAt       *string  `json:"added_at"`
+	PlayCount     int      `json:"play_count"`
+	LastPlayedAt  *string  `json:"last_played_at"`
+	FirstPlayedAt *string  `json:"first_played_at"`
+	RecentPlays   []string `json:"recent_plays"`
 }
 
 // runTrackInfoJSON prints a track's metadata as a single JSON object.
@@ -373,6 +389,13 @@ func runTrackInfoJSON(st *store.Store, path string, stdout, stderr io.Writer) in
 	}
 	stats, _ := st.TrackPlayStats(t.ID)
 	lastPlayed := jsonTimePtr(stats.LastPlayedAt)
+	history, _ := st.TrackPlaySummary(t.ID, store.DefaultPlayHistoryRecent)
+	recentPlays := make([]string, 0, len(history.Recent))
+	for _, ts := range history.Recent {
+		if !ts.IsZero() {
+			recentPlays = append(recentPlays, ts.UTC().Format(time.RFC3339))
+		}
+	}
 	res := trackInfoJSON{
 		ID:            t.ID,
 		Artist:        cliTrackArtist(&t),
@@ -392,6 +415,8 @@ func runTrackInfoJSON(st *store.Store, path string, stdout, stderr io.Writer) in
 		AddedAt:       jsonTimePtr(t.AddedAt),
 		PlayCount:     stats.PlayCount,
 		LastPlayedAt:  lastPlayed,
+		FirstPlayedAt: jsonTimePtr(history.First),
+		RecentPlays:   recentPlays,
 	}
 	data, err := json.MarshalIndent(res, "", "  ")
 	if err != nil {

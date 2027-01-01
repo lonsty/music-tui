@@ -5598,7 +5598,9 @@ func TestRunTrackInfo(t *testing.T) {
 		"Path: /m/a.mp3\n" +
 		"Added: " + added.Format(time.RFC3339) + "\n" +
 		"Play count: 0\n" +
-		"Last played: \n"
+		"Last played: \n" +
+		"First played: \n" +
+		"Recent plays: \n"
 	if out.String() != want {
 		t.Fatalf("text = %q, want %q", out.String(), want)
 	}
@@ -5617,6 +5619,12 @@ func TestRunTrackInfo(t *testing.T) {
 		got.LastPlayedAt != nil || got.AddedAt == nil || *got.AddedAt != added.Format(time.RFC3339) {
 		t.Fatalf("json = %+v", got)
 	}
+	if got.FirstPlayedAt != nil || got.RecentPlays == nil || len(got.RecentPlays) != 0 {
+		t.Fatalf("json history = %+v, want null first and [] recent", got)
+	}
+	if !strings.Contains(out.String(), `"recent_plays": []`) {
+		t.Fatalf("empty recent_plays should marshal as []:\n%s", out.String())
+	}
 	// Played track: stats and last-played show up.
 	playedAt := time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC)
 	if err := st.RecordPlayAt("a", playedAt); err != nil {
@@ -5632,6 +5640,36 @@ func TestRunTrackInfo(t *testing.T) {
 	}
 	if got.PlayCount != 1 || got.LastPlayedAt == nil || *got.LastPlayedAt != playedAt.Format(time.RFC3339) {
 		t.Fatalf("json played = %+v", got)
+	}
+	if got.FirstPlayedAt == nil || *got.FirstPlayedAt != playedAt.Format(time.RFC3339) ||
+		len(got.RecentPlays) != 1 || got.RecentPlays[0] != playedAt.Format(time.RFC3339) {
+		t.Fatalf("json played history = %+v", got)
+	}
+	// A second, newer play: first stays earliest, recent is newest first.
+	newer := playedAt.Add(2 * time.Hour)
+	if err := st.RecordPlayAt("a", newer); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := runTrackInfoJSON(st, "/m/a.mp3", &out, &errOut); code != 0 {
+		t.Fatalf("json twice code=%d", code)
+	}
+	got = trackInfoJSON{}
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.FirstPlayedAt == nil || *got.FirstPlayedAt != playedAt.Format(time.RFC3339) ||
+		len(got.RecentPlays) != 2 || got.RecentPlays[0] != newer.Format(time.RFC3339) || got.RecentPlays[1] != playedAt.Format(time.RFC3339) {
+		t.Fatalf("json two plays history = %+v", got)
+	}
+	out.Reset()
+	if code := runTrackInfo(st, "/m/a.mp3", &out, &errOut); code != 0 {
+		t.Fatalf("text twice code=%d", code)
+	}
+	wantRecent := "First played: " + playedAt.Format(time.RFC3339) + "\n" +
+		"Recent plays: " + newer.Format(time.RFC3339) + ", " + playedAt.Format(time.RFC3339) + "\n"
+	if !strings.HasSuffix(out.String(), wantRecent) {
+		t.Fatalf("text history tail = %q, want suffix %q", out.String(), wantRecent)
 	}
 	// Missing path exits 1 in both modes.
 	out.Reset()

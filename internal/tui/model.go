@@ -457,6 +457,7 @@ type playResultMsg struct {
 type trackStatsLoadedMsg struct {
 	trackID string
 	stats   store.PlayStat
+	history store.PlayHistorySummary
 }
 
 // noopMsg is returned by Cmds that have no state to communicate.

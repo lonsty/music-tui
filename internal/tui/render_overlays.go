@@ -429,6 +429,28 @@ func (a *App) renderInfoOverlay() string {
 			}
 			statRows = append(statRows, row(T("label_last_played"), rel))
 		}
+		if !a.infoStatsHistory.First.IsZero() {
+			rel := formatRelativePlayedAt(a.infoStatsHistory.First, time.Now(), ActiveLang())
+			if abs := formatInfoTimestamp(a.infoStatsHistory.First); abs != "" {
+				rel += " (" + abs + ")"
+			}
+			statRows = append(statRows, row(T("label_first_played"), rel))
+		}
+		if len(a.infoStatsHistory.Recent) > 0 {
+			segments := make([]string, 0, len(a.infoStatsHistory.Recent))
+			for _, ts := range a.infoStatsHistory.Recent {
+				if abs := formatInfoTimestamp(ts); abs != "" {
+					segments = append(segments, abs)
+				}
+			}
+			if len(segments) > 0 {
+				lines := row(T("label_recent_plays"), segments[0])
+				for _, seg := range segments[1:] {
+					lines = append(lines, indent+seg)
+				}
+				statRows = append(statRows, lines)
+			}
+		}
 	}
 
 	var bodyRows []string
