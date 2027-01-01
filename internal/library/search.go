@@ -1,6 +1,9 @@
 package library
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // SearchField identifies the field selected by a search prefix.
 type SearchField int
@@ -13,11 +16,14 @@ const (
 	SearchFieldFormat
 	SearchFieldGenre
 	SearchFieldYear
+	SearchFieldPath
+	SearchFieldTrackNumber
 )
 
 // ParseSearchQuery splits a single raw term into an optional field prefix and
 // the lower-cased search term.  Prefixes are: s: artist, a: album, t: title,
-// f: format, g: genre, y: year.  Unknown prefixes are treated as plain text.
+// f: format, g: genre, y: year, p: path, n: track number.  Unknown prefixes
+// are treated as plain text.
 func ParseSearchQuery(raw string) (SearchField, string) {
 	raw = strings.ToLower(strings.TrimSpace(raw))
 	switch {
@@ -33,6 +39,10 @@ func ParseSearchQuery(raw string) (SearchField, string) {
 		return SearchFieldGenre, strings.TrimSpace(strings.TrimPrefix(raw, "g:"))
 	case strings.HasPrefix(raw, "y:"):
 		return SearchFieldYear, strings.TrimSpace(strings.TrimPrefix(raw, "y:"))
+	case strings.HasPrefix(raw, "p:"):
+		return SearchFieldPath, strings.TrimSpace(strings.TrimPrefix(raw, "p:"))
+	case strings.HasPrefix(raw, "n:"):
+		return SearchFieldTrackNumber, strings.TrimSpace(strings.TrimPrefix(raw, "n:"))
 	default:
 		return SearchFieldAny, raw
 	}
@@ -138,6 +148,10 @@ func TrackMatchesQueryPre(t Track, field SearchField, q string, qASCII bool) boo
 		return ContainsFoldPre(t.Genre, q, qASCII)
 	case SearchFieldYear:
 		return ContainsFoldPre(t.Year, q, qASCII)
+	case SearchFieldPath:
+		return ContainsFoldPre(SanitizeDisplayText(t.Path), q, qASCII)
+	case SearchFieldTrackNumber:
+		return trackNumberMatches(t.TrackNumber, q)
 	default:
 		title := t.DisplayTitle()
 		return ContainsFoldPre(title, q, qASCII) ||
@@ -145,6 +159,34 @@ func TrackMatchesQueryPre(t Track, field SearchField, q string, qASCII bool) boo
 			ContainsFoldPre(t.AlbumArtist, q, qASCII) ||
 			ContainsFoldPre(t.Album, q, qASCII)
 	}
+}
+
+// trackNumberMatches reports whether the raw TRCK value trackNum matches the
+// lower-cased query q.  A pure-digit query also matches the normalised
+// numeric part (e.g. "3" matches "3/12" and "03"), while any other query is a
+// case-insensitive substring match against the raw value (e.g. "3/12").
+func trackNumberMatches(raw, q string) bool {
+	if ContainsFold(raw, q) {
+		return true
+	}
+	if q == "" {
+		return false
+	}
+	for i := 0; i < len(q); i++ {
+		if q[i] < '0' || q[i] > '9' {
+			return false
+		}
+	}
+	n := trackNum(raw)
+	if n > 0 && strings.Contains(strconv.Itoa(n), q) {
+		return true
+	}
+	// A zero-padded query like "03" also matches the unpadded value "3".
+	trimmed := strings.TrimLeft(q, "0")
+	if trimmed != q && trimmed != "" {
+		return ContainsFold(raw, trimmed)
+	}
+	return false
 }
 
 // TrackMatchesQuery reports whether t matches the parsed search query.

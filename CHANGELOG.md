@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **Search field prefixes `p:` and `n:`** — the shared search tokenizer (TUI library, overlays, add-to-playlist panel and every CLI `--search` / `--query` mode) now recognizes `p:` for a case-insensitive match on the track file path and `n:` for the track number (pure digits match the normalized number, so `n:3` finds `3/12` and `03`); search placeholder and help text list the new prefixes
 - **TUI shuffle-play a whole group** — S (library.shuffle_play_group) in the album/artist group views enters the group track list and plays it in shuffled order using the injectable playlist shuffle source, without modifying the library or playlists
 - **CLI database maintenance** — read-only `--db-orphans` / `--db-orphans-json` count rows referencing deleted tracks (playlist entries, history, stats, play log, lyrics offsets); `--prune-orphans` deletes them in one transaction (`--dry-run` previews); `--vacuum-db` compacts the SQLite file (`--dry-run` previews)
 - **TUI add-to-playlist overlay search** — pressing `/` (`library.search`) inside the add-to-playlist picker filters the displayed playlists with the shared search syntax; navigation and confirm act on the displayed rows, Esc clears the filter before closing, the title shows the query chip, no match shows an empty state, and the README gain a dedicated add-to-playlist key table

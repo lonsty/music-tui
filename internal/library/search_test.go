@@ -265,3 +265,61 @@ func TestSearchTermsMatchNegation(t *testing.T) {
 		t.Error("MatchSubstringTerms should also honour negation")
 	}
 }
+
+func TestPathAndTrackNumberPrefixSearch(t *testing.T) {
+	tr := Track{
+		Title:       "So What",
+		Artist:      "Miles Davis",
+		Album:       "Kind of Blue",
+		Year:        "1959",
+		TrackNumber: "3/12",
+		Path:        "/Music/Live/1959/so what.flac",
+	}
+	match := []string{
+		"p:live/",
+		"P:LIVE",
+		`p:"1959/so"`,
+		"n:3",
+		"N:3/12",
+		"n:3/12",
+		"p:live/ n:3",
+	}
+	for _, q := range match {
+		if !MatchTrackQuery(tr, q) {
+			t.Errorf("query %q should match", q)
+		}
+	}
+	if !MatchTrackQuery(tr, "s:miles p:flac -f:mp3") {
+		t.Error("combined path prefix with exclusion should match")
+	}
+	for _, q := range []string{"p:studio", "n:7", "n:12/", "n:2/3", "-p:live", "-n:3", "p:live -p:1959"} {
+		if MatchTrackQuery(tr, q) {
+			t.Errorf("query %q unexpectedly matched", q)
+		}
+	}
+	field, term := ParseSearchQuery("P:Live/")
+	if field != SearchFieldPath || term != "live/" {
+		t.Fatalf("ParseSearchQuery(p:) = %v,%q", field, term)
+	}
+	field, term = ParseSearchQuery("n:3/12")
+	if field != SearchFieldTrackNumber || term != "3/12" {
+		t.Fatalf("ParseSearchQuery(n:) = %v,%q", field, term)
+	}
+	// Unknown prefixes stay literal text.
+	if f, tm := ParseSearchQuery("x:jazz"); f != SearchFieldAny || tm != "x:jazz" {
+		t.Fatalf("ParseSearchQuery(x:) = %v,%q", f, tm)
+	}
+	// A leading-zero track number and a bare track number both match "3";
+	// a zero-padded query also matches the unpadded value.
+	for _, raw := range []string{"3", "03", "3/9"} {
+		if !TrackMatchesQuery(Track{TrackNumber: raw}, SearchFieldTrackNumber, "3") {
+			t.Errorf("track number %q should match n:3", raw)
+		}
+	}
+	if !TrackMatchesQuery(Track{TrackNumber: "3/12"}, SearchFieldTrackNumber, "03") {
+		t.Error("n:03 should match track number 3/12")
+	}
+	if TrackMatchesQuery(Track{TrackNumber: ""}, SearchFieldTrackNumber, "0") {
+		t.Error("empty track number should not match n:0")
+	}
+}

@@ -8,18 +8,21 @@ import (
 type searchField = library.SearchField
 
 const (
-	searchFieldAny    = library.SearchFieldAny
-	searchFieldArtist = library.SearchFieldArtist
-	searchFieldAlbum  = library.SearchFieldAlbum
-	searchFieldTitle  = library.SearchFieldTitle
-	searchFieldFormat = library.SearchFieldFormat
-	searchFieldGenre  = library.SearchFieldGenre
-	searchFieldYear   = library.SearchFieldYear
+	searchFieldAny         = library.SearchFieldAny
+	searchFieldArtist      = library.SearchFieldArtist
+	searchFieldAlbum       = library.SearchFieldAlbum
+	searchFieldTitle       = library.SearchFieldTitle
+	searchFieldFormat      = library.SearchFieldFormat
+	searchFieldGenre       = library.SearchFieldGenre
+	searchFieldYear        = library.SearchFieldYear
+	searchFieldPath        = library.SearchFieldPath
+	searchFieldTrackNumber = library.SearchFieldTrackNumber
 )
 
 // parseSearchQuery splits the raw query into an optional field prefix and the
 // lower-cased search term.  Prefixes are: s: artist, a: album, t: title,
-// f: format, g: genre, y: year.  Unknown prefixes are treated as plain text.
+// f: format, g: genre, y: year, p: path, n: track number.  Unknown prefixes
+// are treated as plain text.
 func parseSearchQuery(raw string) (searchField, string) { return library.ParseSearchQuery(raw) }
 
 // isASCII reports whether s contains no byte >= 0x80.

@@ -190,6 +190,11 @@
 - **WHEN** 用户提供空查询或同时提供 `--search` 与 `--list-playlists`（或 `--search-queue` 与 `--search`）
 - **THEN** 标准错误输出参数错误并退出非 0
 
+#### Scenario: 按路径与曲目编号前缀搜索
+
+- **WHEN** 曲库含路径 `/m/live/a.mp3` 的曲目 3/12 与另一首曲目，用户运行 `music-tui --search "p:live/ n:12"`
+- **THEN** 只打印路径含 `live/` 且曲目编号含 `12` 的匹配行并打印 `Matched 1 tracks`
+
 ### Requirement: 曲库统计命令行
 
 命令行 SHALL 支持 `-stats` / `--stats`：应用 SHALL 在打开本地数据库后向标准输出打印曲库统计：`Tracks: N`；`Total duration: H:MM:SS`（小时不补零，分钟与秒两位）；`Formats: <格式> <数量>[, ...]`（按格式名升序，缺失格式记为 `Unknown`，无曲目时为 `-`）；`Playlists: N`（不含内置收藏）；`Play history entries: N`。打印后退出 0，且 SHALL NOT 启动 TUI、初始化音频或修改任何数据。读取数据库失败时 SHALL 向标准错误输出可读错误并退出非 0。与任何其他一次性模式同时提供时 SHALL 作为参数错误退出非 0。帮助输出 SHALL 列出该选项。
