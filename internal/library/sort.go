@@ -35,6 +35,9 @@ const (
 	// SortPlayCount orders by cumulative play count, most played first;
 	// unplayed tracks (count 0) sort last.
 	SortPlayCount
+	// SortRating orders by star rating, highest rated first; unrated
+	// tracks (rating 0) sort last.
+	SortRating
 
 	// SortOrderCount is the number of sort orders; it cycles back to
 	// SortArtistAlbum.
@@ -60,6 +63,8 @@ func SortOrderKey(o SortOrder) string {
 		return "genre"
 	case SortPlayCount:
 		return "plays"
+	case SortRating:
+		return "rating"
 	default:
 		return "artist_album"
 	}
@@ -85,6 +90,8 @@ func ParseSortOrder(s string) SortOrder {
 		return SortGenre
 	case "plays":
 		return SortPlayCount
+	case "rating":
+		return SortRating
 	default:
 		return SortArtistAlbum
 	}
@@ -163,6 +170,8 @@ func sortTracksDirection(tracks []Track, order SortOrder, plays map[string]int, 
 			if plays != nil {
 				k.plays = plays[t.ID]
 			}
+		case SortRating:
+			k.rating = NormalizeRating(t.Rating)
 		}
 		keys[i] = k
 	}
@@ -291,6 +300,20 @@ func sortPrimaryCompare(order SortOrder, a, b *sortKey, desc bool) int {
 			}
 			return flip(cmpString(a.genre, b.genre))
 		}
+	case SortRating:
+		if a.rating != b.rating {
+			if a.rating == 0 {
+				return 1
+			}
+			if b.rating == 0 {
+				return -1
+			}
+			// Highest rated first unless reversed.
+			if (a.rating > b.rating) != desc {
+				return -1
+			}
+			return 1
+		}
 	}
 	return 0
 }
@@ -381,6 +404,7 @@ type sortKey struct {
 	added    int64  // UnixNano of AddedAt; 0 when unknown
 	genre    string // folded, sanitized Genre; "" when unknown
 	plays    int    // cumulative play count; 0 when never played
+	rating   int    // star rating 0..5; 0 when unrated
 }
 
 func makeSortKey(t *Track) sortKey {
@@ -390,6 +414,7 @@ func makeSortKey(t *Track) sortKey {
 		title:  foldASCII(t.Title),
 		year:   normaliseYear(t.Year),
 		track:  trackNum(t.TrackNumber),
+		rating: NormalizeRating(t.Rating),
 	}
 }
 

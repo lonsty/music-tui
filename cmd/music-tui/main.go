@@ -395,6 +395,26 @@ func main() {
 		_ = st.Close()
 		os.Exit(code)
 	}
+	if len(cli.ratingPaths) > 0 {
+		code := runRateTracks(st, cli.ratingPaths, cli.ratingStars, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
+	if len(cli.ratingSearch) > 0 {
+		code := runRateSearch(st, cli.ratingSearch, cli.ratingStars, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
+	if cli.ratingPlaylist != "" {
+		code := runRatePlaylist(st, cli.ratingPlaylist, cli.ratingStars, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
+	if cli.clearRatings {
+		code := runClearRatings(st, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
 	if cli.listFavorites {
 		code := runListFavorites(st, cli.exportOut, cli.exportQuery, cli.sortBy, cli.historyLimit, cli.absoluteExport, cli.csvExport, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()

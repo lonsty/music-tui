@@ -605,7 +605,7 @@ func TestMigrationUpgradeFromV7AddsAudioColumns(t *testing.T) {
 			       mtime, added_at FROM tracks;
 		DROP TABLE tracks;
 		ALTER TABLE tracks_v7 RENAME TO tracks;
-		DELETE FROM schema_migrations WHERE version IN (8, 9);
+		DELETE FROM schema_migrations WHERE version IN (8, 9, 11);
 	`); err != nil {
 		t.Fatal(err)
 	}
@@ -621,7 +621,7 @@ func TestMigrationUpgradeFromV7AddsAudioColumns(t *testing.T) {
 	if err != nil || len(all) != 1 || all[0].ID != "old" {
 		t.Fatalf("AllTracks after upgrade = %+v, %v", all, err)
 	}
-	if all[0].SampleRate != 0 || all[0].Channels != 0 || all[0].BitsPerSample != 0 || all[0].Size != 0 {
+	if all[0].SampleRate != 0 || all[0].Channels != 0 || all[0].BitsPerSample != 0 || all[0].Size != 0 || all[0].Rating != 0 {
 		t.Fatalf("legacy row audio properties = (%d,%d,%d,%d), want zeros", all[0].SampleRate, all[0].Channels, all[0].BitsPerSample, all[0].Size)
 	}
 }

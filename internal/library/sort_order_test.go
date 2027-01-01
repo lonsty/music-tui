@@ -135,8 +135,11 @@ func TestSortGenreOrderAndMissingLast(t *testing.T) {
 	if NextSortOrder(SortGenre) != SortPlayCount {
 		t.Fatalf("NextSortOrder(SortGenre) = %v, want SortPlayCount", NextSortOrder(SortGenre))
 	}
-	if NextSortOrder(SortPlayCount) != SortArtistAlbum {
-		t.Fatalf("NextSortOrder(SortPlayCount) = %v, want SortArtistAlbum", NextSortOrder(SortPlayCount))
+	if NextSortOrder(SortPlayCount) != SortRating {
+		t.Fatalf("NextSortOrder(SortPlayCount) = %v, want SortRating", NextSortOrder(SortPlayCount))
+	}
+	if NextSortOrder(SortRating) != SortArtistAlbum {
+		t.Fatalf("NextSortOrder(SortRating) = %v, want SortArtistAlbum", NextSortOrder(SortRating))
 	}
 	tracks := []Track{
 		{ID: "a", Title: "Alpha", Artist: "A", Genre: "rock"},
@@ -262,4 +265,32 @@ func TestSortByPlayCount(t *testing.T) {
 	if got := order(plain); got != "abcd" {
 		t.Fatalf("plain plays sort=%s, want abcd", got)
 	}
+}
+
+func TestSortRatingOrderAndUnratedLast(t *testing.T) {
+	if SortOrderKey(SortRating) != "rating" {
+		t.Fatalf("SortOrderKey(SortRating) = %q, want rating", SortOrderKey(SortRating))
+	}
+	if ParseSortOrder("rating") != SortRating {
+		t.Fatalf("ParseSortOrder(rating) = %v", ParseSortOrder("rating"))
+	}
+	base := []Track{
+		{ID: "u", Title: "Echo", Artist: "E", Rating: 0},
+		{ID: "r2", Title: "Beta", Artist: "B", Rating: 2},
+		{ID: "r5", Title: "Alpha", Artist: "A", Rating: 5},
+		{ID: "r2b", Title: "Delta", Artist: "D", Rating: 2},
+	}
+	idsOf := func(ts []Track) []string {
+		out := make([]string, len(ts))
+		for i := range ts {
+			out[i] = ts[i].ID
+		}
+		return out
+	}
+	tracks := append([]Track(nil), base...)
+	SortTracks(tracks, SortRating)
+	assertOrder(t, "rating desc", idsOf(tracks), []string{"r5", "r2", "r2b", "u"})
+	tracks = append([]Track(nil), base...)
+	SortTracksDesc(tracks, SortRating)
+	assertOrder(t, "rating asc", idsOf(tracks), []string{"r2", "r2b", "r5", "u"})
 }

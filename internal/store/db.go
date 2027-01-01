@@ -314,6 +314,12 @@ func migrate(db *sql.DB) error {
 			);
 			CREATE INDEX IF NOT EXISTS idx_play_log_played_at ON play_log(played_at DESC);
 		`},
+		{11, `
+			-- User-assigned star rating (0..5).  Kept on the tracks row and
+			-- excluded from the upsert conflict update so rescanning tags
+			-- never clears a rating.
+			ALTER TABLE tracks ADD COLUMN rating INTEGER NOT NULL DEFAULT 0;
+		`},
 	}
 
 	for _, m := range migrations {
@@ -571,7 +577,7 @@ const allTracksQuery = `
 		SELECT id, path, title, artist, album_artist, album,
 		       year, track_number, genre, comment,
 		       duration_ms, cover_path, format, added_at,
-		       sample_rate, channels, bits_per_sample, file_size
+		       sample_rate, channels, bits_per_sample, file_size, rating
 		FROM tracks
 		ORDER BY
 			LOWER(COALESCE(NULLIF(album_artist,''), artist, '')),
@@ -600,7 +606,7 @@ func (s *Store) AllTracks() ([]library.Track, error) {
 			&t.ID, &t.Path, &t.Title, &t.Artist, &t.AlbumArtist, &t.Album,
 			&t.Year, &t.TrackNumber, &t.Genre, &t.Comment,
 			&durationMs, &t.CoverPath, &t.FileFormat, &addedAt,
-			&t.SampleRate, &t.Channels, &t.BitsPerSample, &t.Size,
+			&t.SampleRate, &t.Channels, &t.BitsPerSample, &t.Size, &t.Rating,
 		); err != nil {
 			return nil, err
 		}

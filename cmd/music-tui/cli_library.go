@@ -344,6 +344,7 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 		{"Duration", formatTotalDuration(t.Duration)},
 		{"Size", library.FormatFileSize(t.Size)},
 		{"Audio", library.FormatAudioInfo(&t)},
+		{"Rating", ratingSummary(t.Rating)},
 		{"ID", t.ID},
 		{"Path", t.Path},
 		{"Added", added},
@@ -376,6 +377,7 @@ type trackInfoJSON struct {
 	SampleRate    int      `json:"sample_rate"`
 	Channels      int      `json:"channels"`
 	BitsPerSample int      `json:"bits_per_sample"`
+	Rating        int      `json:"rating"`
 	AddedAt       *string  `json:"added_at"`
 	PlayCount     int      `json:"play_count"`
 	LastPlayedAt  *string  `json:"last_played_at"`
@@ -419,6 +421,7 @@ func runTrackInfoJSON(st *store.Store, path string, stdout, stderr io.Writer) in
 		SampleRate:    t.SampleRate,
 		Channels:      t.Channels,
 		BitsPerSample: t.BitsPerSample,
+		Rating:        store.NormalizeRating(t.Rating),
 		AddedAt:       jsonTimePtr(t.AddedAt),
 		PlayCount:     stats.PlayCount,
 		LastPlayedAt:  lastPlayed,

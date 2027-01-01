@@ -414,6 +414,8 @@ func sortOrderLabel(o library.SortOrder) string {
 		return T("sort_genre")
 	case library.SortPlayCount:
 		return T("sort_plays")
+	case library.SortRating:
+		return T("sort_rating")
 	default:
 		return T("sort_artist_album")
 	}
@@ -495,6 +497,12 @@ type playlistTracksLoadedMsg struct {
 	count      int
 	duplicate  bool
 	err        error
+}
+
+// ratingChangedMsg is sent after cmdSetRating writes a track's star rating.
+type ratingChangedMsg struct {
+	trackID string
+	rating  int
 }
 
 // playCountsDirtyMsg is sent after a successful play has been recorded so

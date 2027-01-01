@@ -573,6 +573,8 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 		cmd := a.searchInput.Focus()
 		a.searchInput.CursorEnd()
 		return cmd, true
+	case actionRate:
+		return a.handleRateAction(), true
 	case actionLike:
 		if a.activeOvl == overlayNone && a.activeTab == tabPlaylist && a.depth == playlistDepthList {
 			pl := a.currentPlaylist()

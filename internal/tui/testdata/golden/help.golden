@@ -9,6 +9,7 @@
            │    ❮/❯             Search  (s: artist  a: album  t: title  f: format  g:…  │           
            │    ❮a❯             Add to a playlist                                       │           
            │    ❮i❯             Track info                                              │           
+           │    ❮v❯             Rate track (cycle 0-5 stars)                            │           
            │    ❮F❯             Toggle favorites-only filter                            │           
            │    ❮A❯             Add all visible tracks to queue tail                    │           
            │    ❮X❯             Prune missing files from the library                    │           
@@ -111,7 +112,6 @@
            │    ❮B❯             Move track to bottom                                    │           
            │    ❮o❯             Sort playlist tracks                                    │           
            │    ❮D❯             Remove duplicate playlist tracks                        │           
-           │    ❮V❯             Reverse playlist                                        │           
            │                                                                            │           
            │    ❮↑/↓❯ Scroll  ❮?❯ Close  ❮Esc❯ Cancel                                   │           
            │    Close this panel  ↓                                                     │           

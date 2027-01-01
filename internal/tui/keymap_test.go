@@ -84,7 +84,7 @@ func TestKeymapFinalKeyTable(t *testing.T) {
 	scopes := []Scope{scopeLocalTracks, scopePlaylistTracks, scopePlaylistList,
 		scopeOverlayAddList, scopeTracklist, scopeGroup, scopeGlobal}
 
-	for _, k := range []string{"v", "Q", "z"} {
+	for _, k := range []string{"Q", "z"} {
 		if action, ok := registry.Resolve(scopes, runeMsg(k), a); ok {
 			t.Errorf("legacy key %q still bound to %s", k, action)
 		}

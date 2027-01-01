@@ -5610,6 +5610,7 @@ func TestRunTrackInfo(t *testing.T) {
 		"Duration: 0:02:05\n" +
 		"Size: 1 MB\n" +
 		"Audio: 44.1 kHz · Stereo · 16-bit\n" +
+		"Rating: 0/5\n" +
 		"ID: a\n" +
 		"Path: /m/a.mp3\n" +
 		"Added: " + added.Format(time.RFC3339) + "\n" +
@@ -5961,7 +5962,7 @@ func TestCompletionValueCandidates(t *testing.T) {
 		`case "$prev" in`,
 		`--completion) COMPREPLY=( $(compgen -W "bash fish zsh" -- "$cur") ); return ;;`,
 		`--sort-by-field) COMPREPLY=( $(compgen -W "album artist duration format genre title year" -- "$cur") ); return ;;`,
-		`--sort-by) COMPREPLY=( $(compgen -W "added album albums artist artist_album duration format genre id key name offset path title tracks value year" -- "$cur") ); return ;;`,
+		`--sort-by) COMPREPLY=( $(compgen -W "added album albums artist artist_album duration format genre id key name offset path plays rating title tracks value year" -- "$cur") ); return ;;`,
 	} {
 		if !strings.Contains(bash, want) {
 			t.Fatalf("bash script missing %q:\n%s", want, bash)
@@ -5986,7 +5987,7 @@ func TestCompletionValueCandidates(t *testing.T) {
 	}
 	for _, want := range []string{
 		"complete -c music-tui -l completion -r -a 'bash fish zsh'\n",
-		"complete -c music-tui -l sort-by -r -a 'added album albums artist artist_album duration format genre id key name offset path title tracks value year'\n",
+		"complete -c music-tui -l sort-by -r -a 'added album albums artist artist_album duration format genre id key name offset path plays rating title tracks value year'\n",
 		"complete -c music-tui -l sort-by-field -r -a 'album artist duration format genre title year'\n",
 	} {
 		if !strings.Contains(fish, want) {

@@ -619,6 +619,10 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 		return a, loadCounts
 
+	case ratingChangedMsg:
+		a.applyRatingChanged(msg.trackID, msg.rating)
+		return a, nil
+
 	case playCountsDirtyMsg:
 		if a.needsPlayCounts() || a.playMode == playModeWeighted {
 			a.playCounts = nil

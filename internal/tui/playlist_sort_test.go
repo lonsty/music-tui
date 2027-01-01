@@ -122,7 +122,7 @@ func TestPlaylistSortCyclesAndPersists(t *testing.T) {
 	}
 
 	// Press through the remaining orders: year, duration, format, back to default.
-	for _, want := range []library.SortOrder{library.SortYear, library.SortDuration, library.SortFormat, library.SortRecentlyAdded, library.SortGenre, library.SortPlayCount, library.SortArtistAlbum} {
+	for _, want := range []library.SortOrder{library.SortYear, library.SortDuration, library.SortFormat, library.SortRecentlyAdded, library.SortGenre, library.SortPlayCount, library.SortRating, library.SortArtistAlbum} {
 		c := a.handlePlaylistTracksKey(runeMsg("o"))
 		if a.plSortOrder != want {
 			t.Fatalf("plSortOrder = %v, want %v", a.plSortOrder, want)

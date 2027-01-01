@@ -475,6 +475,9 @@ func (a *App) renderInfoOverlay() string {
 			row(T("label_audio"), formatAudioInfo(t)),
 			row(T("label_path"), library.SanitizeDisplayText(t.Path)),
 		}
+		if t.Rating > 0 {
+			fields = append(fields, row(T("label_rating"), ratingStars(t.Rating)))
+		}
 		fields = append(fields, statRows...)
 		for _, lines := range fields {
 			bodyRows = append(bodyRows, lines...)

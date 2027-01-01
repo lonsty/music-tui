@@ -237,8 +237,11 @@ func TestCycleSortOrderIncludesRecentlyAdded(t *testing.T) {
 	if got := library.NextSortOrder(library.SortGenre); got != library.SortPlayCount {
 		t.Fatalf("NextSortOrder(SortGenre) = %v, want SortPlayCount", got)
 	}
-	if got := library.NextSortOrder(library.SortPlayCount); got != library.SortArtistAlbum {
-		t.Fatalf("NextSortOrder(SortPlayCount) = %v, want SortArtistAlbum", got)
+	if got := library.NextSortOrder(library.SortPlayCount); got != library.SortRating {
+		t.Fatalf("NextSortOrder(SortPlayCount) = %v, want SortRating", got)
+	}
+	if got := library.NextSortOrder(library.SortRating); got != library.SortArtistAlbum {
+		t.Fatalf("NextSortOrder(SortRating) = %v, want SortArtistAlbum", got)
 	}
 	if got := sortOrderLabel(library.SortRecentlyAdded); got == "" || got == "sort_recently_added" {
 		t.Fatalf("sortOrderLabel(SortRecentlyAdded) = %q", got)

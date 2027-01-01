@@ -9,6 +9,21 @@ import (
 )
 
 // Track represents a single music track with metadata.
+// MaxRating is the highest valid star rating.  Ratings are stored on Track
+// as integers in 0..MaxRating; 0 means unrated.
+const MaxRating = 5
+
+// NormalizeRating clamps r into the valid 0..MaxRating range.
+func NormalizeRating(r int) int {
+	if r < 0 {
+		return 0
+	}
+	if r > MaxRating {
+		return MaxRating
+	}
+	return r
+}
+
 type Track struct {
 	ID          string
 	Title       string
@@ -28,6 +43,8 @@ type Track struct {
 	BitsPerSample int
 	// Size is the audio file size in bytes (0 when unknown).
 	Size int64
+	// Rating is the user-assigned star rating (0..5; 0 = unrated).
+	Rating int
 	// FileFormat is the upper-case audio format string (e.g. "MP3", "FLAC").
 	// It is stored in the database (migration v4) so queries can filter by
 	// format without parsing file extensions.  Use the Format() method to
