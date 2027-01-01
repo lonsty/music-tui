@@ -109,6 +109,7 @@ const (
 	actionPrev              ActionID = "playback.prev"
 	actionSeekBack          ActionID = "playback.seek_back"
 	actionSeekForward       ActionID = "playback.seek_forward"
+	actionRestartTrack      ActionID = "playback.restart"
 	actionVolumeUp          ActionID = "playback.volume_up"
 	actionVolumeDown        ActionID = "playback.volume_down"
 	actionMute              ActionID = "playback.mute"
@@ -156,6 +157,8 @@ const (
 	actionQueueDedupe                 ActionID = "queue.dedupe"
 	actionQueueReverse                ActionID = "queue.reverse"
 	actionQueuePrune                  ActionID = "queue.prune"
+	actionQueueSkip                   ActionID = "queue.skip"
+	actionQueueUnskip                 ActionID = "queue.unskip"
 	actionQueueMoveDown               ActionID = "queue.move_down"
 	actionQueueMoveUp                 ActionID = "queue.move_up"
 	actionQueueMoveTop                ActionID = "queue.move_top"
@@ -459,6 +462,8 @@ var keyBindings = []Binding{
 		allScopes(scopeGlobal)),
 	b(actionSeekForward, []string{">"}, ">", "< >", "hint_seek", "action_seek_forward", groupPlayback, 71,
 		allScopes(scopeGlobal)),
+	b(actionRestartTrack, []string{"z"}, "z", "z", "hint_restart", "action_restart_track", groupPlayback, 71,
+		allScopes(scopeLocalTracks, scopePlaylistTracks, scopeFullscreen)),
 	b(actionVolumeUp, []string{"+", "="}, "+ / =", "+/-", "hint_vol", "action_volume_up", groupPlayback, 70,
 		allScopes(scopeGlobal)),
 	b(actionVolumeDown, []string{"-"}, "-", "+/-", "hint_vol", "action_volume_down", groupPlayback, 69,
@@ -546,6 +551,10 @@ var keyBindings = []Binding{
 	b(actionQueueReverse, []string{"V"}, "V", "V", "hint_reverse", "action_queue_reverse", groupObject, 46,
 		allScopes(scopeOverlayQueue)),
 	b(actionQueuePrune, []string{"X"}, "X", "X", "hint_prune_missing", "action_queue_prune", groupObject, 46,
+		allScopes(scopeOverlayQueue)),
+	b(actionQueueSkip, []string{"h"}, "h", "h", "hint_queue_skip", "action_queue_skip", groupObject, 46,
+		allScopes(scopeOverlayQueue)),
+	b(actionQueueUnskip, []string{"H"}, "H", "H", "hint_queue_unskip", "action_queue_unskip", groupObject, 46,
 		allScopes(scopeOverlayQueue)),
 	b(actionExportM3U, []string{"w"}, "w", "w", "hint_playlist_export", "action_export_m3u", groupObject, 44,
 		allScopes(scopeLocalTracks, scopePlaylistTracks)),

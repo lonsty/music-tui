@@ -1177,16 +1177,24 @@ func (a *App) renderQueueOverlay() string {
 			rowW += timeW
 		}
 		selected := i == a.cursor
+		skipped := a.isQueueSkipped(id)
 		fg, bg := subtext0, ""
 		if selected {
 			fg, bg = text, surface0
+		}
+		if skipped && !selected {
+			fg = overlay0
 		}
 		writeRow := func(b *strings.Builder) {
 			if favOK {
 				b.WriteString(favMark)
 			}
 			writeQueueNum(b, num)
-			b.WriteString("  ")
+			if skipped {
+				b.WriteString("⊘ ")
+			} else {
+				b.WriteString("  ")
+			}
 			if missing {
 				b.WriteString(missingText)
 			} else {

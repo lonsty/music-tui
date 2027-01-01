@@ -288,15 +288,28 @@ func (a *App) weightedPickPos(exclude map[string]bool) int {
 	total := 0
 	weights := make([]int, 0, n)
 	positions := make([]int, 0, n)
-	for pos := 0; pos < n; pos++ {
-		tr := a.filteredTrack(pos)
-		if tr.ID == "" || exclude[tr.ID] {
-			continue
+	// Skip tracks flagged skipped in the queue; if that leaves no candidate,
+	// include them so a fully skipped queue still plays.
+	for _, allowSkipped := range []bool{false, true} {
+		total = 0
+		weights = weights[:0]
+		positions = positions[:0]
+		for pos := 0; pos < n; pos++ {
+			tr := a.filteredTrack(pos)
+			if tr.ID == "" || exclude[tr.ID] {
+				continue
+			}
+			if !allowSkipped && a.isQueueSkipped(tr.ID) {
+				continue
+			}
+			w := a.trackWeight(tr.ID)
+			weights = append(weights, w)
+			positions = append(positions, pos)
+			total += w
 		}
-		w := a.trackWeight(tr.ID)
-		weights = append(weights, w)
-		positions = append(positions, pos)
-		total += w
+		if total > 0 {
+			break
+		}
 	}
 	if total <= 0 {
 		return -1
@@ -399,11 +412,24 @@ func (a *App) nextTrackPos() (nextPos int, ended, ok bool) {
 			// beginning instead of skipping the first entry.
 			shufflePos = 0
 		}
-		// Walk forward until we find an ID present in the filtered list.
-		for i := 0; i < len(a.shuffleIDs); i++ {
-			id := a.shuffleIDs[(shufflePos+i)%len(a.shuffleIDs)]
-			if p := a.filteredPos(id); p >= 0 {
+		// Walk forward until we find an ID present in the filtered list and
+		// not flagged skipped in the queue; if all are skipped, accept any.
+		for _, allowSkipped := range []bool{false, true} {
+			found := false
+			for i := 0; i < len(a.shuffleIDs); i++ {
+				id := a.shuffleIDs[(shufflePos+i)%len(a.shuffleIDs)]
+				p := a.filteredPos(id)
+				if p < 0 {
+					continue
+				}
+				if !allowSkipped && a.isQueueSkipped(id) {
+					continue
+				}
 				nextPos = p
+				found = true
+				break
+			}
+			if found {
 				break
 			}
 		}

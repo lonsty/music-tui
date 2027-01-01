@@ -102,3 +102,32 @@ func TestReplayGainText(t *testing.T) {
 		}
 	}
 }
+
+func TestQueueJSONSkippedField(t *testing.T) {
+	st := seedReplayGainCLIStore(t)
+	seedIDs := []string{}
+	_ = seedIDs
+	if err := st.SetSetting(store.KeyQueueIDs, `["rg","one"]`); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetSetting(store.KeyQueueSkipped, `["one"]`); err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := runQueueJSON(st, "", "", 0, &out, &errOut); code != 0 {
+		t.Fatalf("code=%d err=%q", code, errOut.String())
+	}
+	var raw []map[string]any
+	if err := json.Unmarshal(out.Bytes(), &raw); err != nil {
+		t.Fatalf("invalid JSON %q: %v", out.String(), err)
+	}
+	if len(raw) != 2 {
+		t.Fatalf("entries = %+v", raw)
+	}
+	if raw[0]["id"] != "rg" || raw[0]["skipped"] != false {
+		t.Fatalf("first = %+v, want skipped=false", raw[0])
+	}
+	if raw[1]["id"] != "one" || raw[1]["skipped"] != true {
+		t.Fatalf("second = %+v, want skipped=true", raw[1])
+	}
+}

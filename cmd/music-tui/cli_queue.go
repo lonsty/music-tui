@@ -1091,6 +1091,7 @@ type queueJSONTrack struct {
 	Format   string `json:"format"`
 	Rating   int    `json:"rating"`
 	Missing  bool   `json:"missing"`
+	Skipped  bool   `json:"skipped"`
 }
 
 // queueJSONMissing is a dangling queue ID: only id and missing=true are kept.
@@ -1111,6 +1112,12 @@ func runQueueJSON(st *store.Store, query, sortBy string, limit int, stdout, stde
 	if limit > 0 && limit < len(entries) {
 		entries = entries[:limit]
 	}
+	rawSkipped, _ := st.GetSetting(store.KeyQueueSkipped)
+	skippedIDs := parseQueueIDs(rawSkipped)
+	skipped := make(map[string]bool, len(skippedIDs))
+	for _, id := range skippedIDs {
+		skipped[id] = true
+	}
 	out := make([]any, 0, len(entries))
 	for i := range entries {
 		e := &entries[i]
@@ -1127,6 +1134,7 @@ func runQueueJSON(st *store.Store, query, sortBy string, limit int, stdout, stde
 			Duration: tr.Duration.Milliseconds(),
 			Format:   jsonTrackFormat(tr),
 			Rating:   store.NormalizeRating(tr.Rating),
+			Skipped:  skipped[e.id],
 		})
 	}
 	data, err := json.MarshalIndent(out, "", "  ")

@@ -45,6 +45,8 @@ func (a *App) enqueue(id string, front bool) bool {
 	} else {
 		a.ids = append(a.ids, id)
 	}
+	// Re-queuing a track clears any stale skipped flag for it.
+	a.setQueueSkipped(id, false)
 	return true
 }
 
@@ -59,6 +61,7 @@ func (a *App) captureQueueUndo(kind undoQueueKind) *undoQueueClear {
 	return &undoQueueClear{
 		kind:      kind,
 		ids:       append([]string(nil), a.ids...),
+		skipped:   cloneSkipped(a.skipped),
 		cursor:    realCursor,
 		expiresAt: time.Now().Add(queueUndoWindow),
 	}
@@ -153,23 +156,58 @@ func (a *App) popPlayableQueueID() string {
 		// restoring the pre-clear queue would resurrect consumed items.
 		a.undoClear = nil
 	}
+	// Drop leading entries whose track no longer exists in the library.
 	for len(a.ids) > 0 {
-		id := a.ids[0]
-		a.ids = a.ids[1:]
-		if cap(a.ids) > 64 && cap(a.ids) > 4*len(a.ids) {
-			// Drop the oversized backing array so popped IDs are not kept
-			// reachable through the original buffer.
-			a.ids = append([]string(nil), a.ids...)
+		if a.findTrackByID(a.ids[0]) != nil {
+			break
 		}
-		if a.findTrackByID(id) != nil {
-			a.refreshQueueFilter()
-			a.clampQueueCursor()
-			return id
+		if a.isQueueSkipped(a.ids[0]) {
+			delete(a.skipped, a.ids[0])
+		}
+		a.ids = a.ids[1:]
+	}
+	if cap(a.ids) > 64 && cap(a.ids) > 4*len(a.ids) {
+		// Drop the oversized backing array so popped IDs are not kept
+		// reachable through the original buffer.
+		a.ids = append([]string(nil), a.ids...)
+	}
+	// Consume the first entry not flagged skipped.  Skipped entries stay in
+	// the queue (visible in the overlay) but are passed over; when every
+	// remaining entry is skipped, fall back to the head so playback never
+	// dead-ends.
+	idx := -1
+	for i, id := range a.ids {
+		if a.findTrackByID(id) == nil {
+			continue
+		}
+		if !a.isQueueSkipped(id) {
+			idx = i
+			break
 		}
 	}
+	if idx < 0 && len(a.ids) > 0 {
+		idx = 0
+		for i, id := range a.ids {
+			if a.findTrackByID(id) != nil {
+				idx = i
+				break
+			}
+		}
+	}
+	if idx < 0 {
+		a.ids = nil
+		a.skipped = nil
+		a.refreshQueueFilter()
+		a.clampQueueCursor()
+		return ""
+	}
+	id := a.ids[idx]
+	a.ids = append(a.ids[:idx], a.ids[idx+1:]...)
+	a.setQueueSkipped(id, false)
+	a.pruneSkipped()
 	a.refreshQueueFilter()
 	a.clampQueueCursor()
-	return ""
+	return id
 }
 
 // ── Queue overlay filter ─────────────────────────────────────────────────────
@@ -415,10 +453,15 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			snap := &undoQueueClear{
 				kind:      undoQueueRemoveOp,
 				ids:       append([]string(nil), a.ids...),
+				skipped:   cloneSkipped(a.skipped),
 				cursor:    realCursor,
 				expiresAt: time.Now().Add(queueUndoWindow),
 			}
+			removedID := a.ids[idx]
 			a.ids = append(a.ids[:idx], a.ids[idx+1:]...)
+			a.setQueueSkipped(removedID, false)
+			a.pruneSkipped()
+			a.persistQueueSkipped()
 			snap.expected = append([]string(nil), a.ids...)
 			a.undoClear = snap
 			a.refreshQueueFilter()
@@ -440,6 +483,30 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			tracks = append(tracks, *t)
 		}
 		return a.cmdExportTracks(T("queue_playlist_default"), tracks)
+	case actionQueueSkip, actionQueueUnskip:
+		idx := a.queueIndexOf(a.cursor)
+		if idx < 0 || a.cursor < 0 || a.cursor >= a.queueViewLen() {
+			a.statusMsg = T("queue_skip_none")
+			a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+			return nil
+		}
+		id := a.ids[idx]
+		want := action == actionQueueSkip
+		if a.isQueueSkipped(id) == want {
+			a.statusMsg = T("queue_skip_none")
+			a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+			return nil
+		}
+		a.undoClear = a.queueSkipSnapshot()
+		a.setQueueSkipped(id, want)
+		a.persistQueueSkipped()
+		if want {
+			a.statusMsg = T("queue_skipped_status")
+		} else {
+			a.statusMsg = T("queue_unskipped_status")
+		}
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return nil
 	case actionQueuePlaySel:
 		return a.playSelectedQueueItem()
 	case actionQueueMoveDown:
@@ -461,6 +528,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		snap := &undoQueueClear{
 			kind:      undoQueueShuffleOp,
 			ids:       append([]string(nil), a.ids...),
+			skipped:   cloneSkipped(a.skipped),
 			cursor:    realCursor,
 			expiresAt: time.Now().Add(queueUndoWindow),
 		}
@@ -505,12 +573,14 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		snap := &undoQueueClear{
 			kind:      undoQueueDedupeOp,
 			ids:       append([]string(nil), a.ids...),
+			skipped:   cloneSkipped(a.skipped),
 			expected:  append([]string(nil), deduped...),
 			cursor:    realCursor,
 			expiresAt: time.Now().Add(queueUndoWindow),
 		}
 		a.undoClear = snap
 		a.ids = deduped
+		a.pruneSkipped()
 		if a.qQuery != "" {
 			a.qFiltered = nil
 			a.qQuery = ""
@@ -536,6 +606,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		snap := &undoQueueClear{
 			kind:      undoQueueReverseOp,
 			ids:       append([]string(nil), a.ids...),
+			skipped:   cloneSkipped(a.skipped),
 			expected:  reversed,
 			cursor:    realCursor,
 			expiresAt: time.Now().Add(queueUndoWindow),
@@ -573,12 +644,14 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		snap := &undoQueueClear{
 			kind:      undoQueuePruneOp,
 			ids:       append([]string(nil), a.ids...),
+			skipped:   cloneSkipped(a.skipped),
 			expected:  append([]string(nil), kept...),
 			cursor:    realCursor,
 			expiresAt: time.Now().Add(queueUndoWindow),
 		}
 		a.undoClear = snap
 		a.ids = kept
+		a.pruneSkipped()
 		if a.qQuery != "" {
 			a.qFiltered = nil
 			a.qQuery = ""
@@ -602,6 +675,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			a.undoClear = &undoQueueClear{
 				kind:      undoQueueClearOp,
 				ids:       append([]string(nil), a.ids...),
+				skipped:   cloneSkipped(a.skipped),
 				cursor:    realCursor,
 				expiresAt: time.Now().Add(queueUndoWindow),
 			}
@@ -613,6 +687,8 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
 		a.ids = nil
+		a.skipped = nil
+		a.persistQueueSkipped()
 		a.cursor = 0
 		a.ovlScrollRow = 0
 	case actionQueueUndoClear:
@@ -628,6 +704,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		snap := &undoQueueClear{
 			kind:      undoQueueSortOp,
 			ids:       append([]string(nil), a.ids...),
+			skipped:   cloneSkipped(a.skipped),
 			cursor:    realCursor,
 			expiresAt: time.Now().Add(queueUndoWindow),
 		}
@@ -659,6 +736,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 		snap.expected = append([]string(nil), sorted...)
 		a.ids = sorted
+		a.pruneSkipped()
 		a.undoClear = snap
 		if a.qQuery != "" {
 			a.qFiltered = nil
@@ -787,7 +865,7 @@ func (a *App) undoQueueClear() tea.Cmd {
 	a.undoClear = nil
 	if !expired {
 		switch u.kind {
-		case undoQueueRemoveOp, undoQueueShuffleOp, undoQueueMoveOp, undoQueueSortOp, undoQueueEnqueueOp, undoQueueDedupeOp, undoQueueReverseOp, undoQueuePruneOp:
+		case undoQueueRemoveOp, undoQueueShuffleOp, undoQueueMoveOp, undoQueueSortOp, undoQueueEnqueueOp, undoQueueDedupeOp, undoQueueReverseOp, undoQueuePruneOp, undoQueueSkipOp:
 			expired = !equalQueueIDs(a.ids, u.expected)
 		default:
 			expired = len(a.ids) != 0
@@ -799,6 +877,8 @@ func (a *App) undoQueueClear() tea.Cmd {
 		return nil
 	}
 	a.ids = append([]string(nil), u.ids...)
+	a.skipped = cloneSkipped(u.skipped)
+	a.persistQueueSkipped()
 	a.refreshQueueFilter()
 	// Put the cursor back on the restored entry in the displayed (possibly
 	// filtered) list; fall back to clamping when it is hidden by the filter.
@@ -865,6 +945,7 @@ func (a *App) moveQueueCursorUndoable(delta int) {
 	snap := &undoQueueClear{
 		kind:      undoQueueMoveOp,
 		ids:       append([]string(nil), a.ids...),
+		skipped:   cloneSkipped(a.skipped),
 		cursor:    cur,
 		expiresAt: time.Now().Add(queueUndoWindow),
 	}
@@ -892,6 +973,7 @@ func (a *App) moveQueueCursorEdge(top bool) {
 	snap := &undoQueueClear{
 		kind:      undoQueueMoveOp,
 		ids:       append([]string(nil), a.ids...),
+		skipped:   cloneSkipped(a.skipped),
 		cursor:    cur,
 		expiresAt: time.Now().Add(queueUndoWindow),
 	}
@@ -959,6 +1041,8 @@ func (a *App) playSelectedQueueItem() tea.Cmd {
 	}
 	a.undoClear = nil
 	a.ids = a.ids[idx+1:]
+	a.pruneSkipped()
+	a.persistQueueSkipped()
 	a.refreshQueueFilter()
 	a.clampQueueCursor()
 	a.keepQueueCursorVisible()

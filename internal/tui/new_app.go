@@ -189,6 +189,17 @@ func (a *App) restoreQueue(sess *SessionState) {
 		seen[id] = struct{}{}
 		a.ids = append(a.ids, id)
 	}
+	if len(sess.QueueSkipped) > 0 {
+		skipSet := make(map[string]struct{}, len(sess.QueueSkipped))
+		for _, id := range sess.QueueSkipped {
+			skipSet[id] = struct{}{}
+		}
+		for _, id := range a.ids {
+			if _, ok := skipSet[id]; ok {
+				a.setQueueSkipped(id, true)
+			}
+		}
+	}
 }
 
 // restoredPrefs holds the persisted UI preferences read from the settings

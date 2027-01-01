@@ -25,6 +25,8 @@ type SessionState struct {
 	Chip8Options string
 	// QueueIDs holds the remaining play-queue track IDs restored at startup.
 	QueueIDs []string
+	// QueueSkipped holds the queued track IDs flagged skipped.
+	QueueSkipped []string
 	// LocalView is the persisted Local library browsing level ("tracks",
 	// "albums", "artists" or "genres"); empty means "tracks".
 	LocalView string
@@ -390,8 +392,9 @@ type OverlayState struct {
 // QueueState holds the temporary play queue.  It is never persisted: quitting
 // discards it.
 type QueueState struct {
-	ids    []string // Track.ID values in play order
-	cursor int      // cursor inside the queue overlay (display index while filtered)
+	ids     []string        // Track.ID values in play order
+	skipped map[string]bool // queued IDs the user marked skipped (nil = none)
+	cursor  int             // cursor inside the queue overlay (display index while filtered)
 
 	// Queue overlay search state.  qFiltered holds positions into ids of the
 	// queue entries that pass qQuery; nil means the whole queue is shown.
@@ -428,6 +431,8 @@ const (
 	undoQueueReverseOp
 	// undoQueuePruneOp restores the queue before missing entries are removed.
 	undoQueuePruneOp
+	// undoQueueSkipOp restores the skipped flags before h / H toggled one.
+	undoQueueSkipOp
 )
 
 // undoQueueClear is the snapshot restored by queue.undo_clear: the full
@@ -438,6 +443,7 @@ type undoQueueClear struct {
 	kind      undoQueueKind
 	ids       []string
 	expected  []string
+	skipped   map[string]bool
 	cursor    int
 	expiresAt time.Time
 }

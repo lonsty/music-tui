@@ -267,6 +267,7 @@ func (a *App) saveSession() {
 		pairs[store.KeyLastPositionMs] = strconv.FormatInt(posMs, 10)
 	}
 	pairs[store.KeyQueueIDs] = encodeQueueIDs(a.ids)
+	pairs[store.KeyQueueSkipped] = encodeQueueSkipped(a.ids, a.skipped)
 	if err := a.st.SetSettings(pairs); err != nil {
 		// Cleanup runs after the TUI has stopped, so there is no status bar
 		// left to notify; the log is the only visible trace.

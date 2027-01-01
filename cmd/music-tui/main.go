@@ -922,7 +922,7 @@ func loadSession(st *store.Store) *tui.SessionState {
 	settings, _ := st.GetSettings(
 		store.KeyLastTrackID, store.KeyLastPositionMs, store.KeyWasPlaying,
 		store.KeyVolume, store.KeyPlayMode, store.KeyRetroIdx, store.KeyChip8Options,
-		store.KeyQueueIDs, store.KeyLocalView,
+		store.KeyQueueIDs, store.KeyQueueSkipped, store.KeyLocalView,
 	)
 	get := func(key string) string {
 		return settings[key]
@@ -949,6 +949,7 @@ func loadSession(st *store.Store) *tui.SessionState {
 	}
 
 	queueIDs := parseQueueIDs(get(store.KeyQueueIDs))
+	queueSkipped := parseQueueIDs(get(store.KeyQueueSkipped))
 
 	lastTrackID := get(store.KeyLastTrackID)
 	if lastTrackID == "" {
@@ -960,6 +961,7 @@ func loadSession(st *store.Store) *tui.SessionState {
 			RetroIdx:     atoi(get(store.KeyRetroIdx), 0),
 			Chip8Options: get(store.KeyChip8Options),
 			QueueIDs:     queueIDs,
+			QueueSkipped: queueSkipped,
 			LocalView:    normalizeLocalView(get(store.KeyLocalView)),
 		}
 	}
@@ -973,6 +975,7 @@ func loadSession(st *store.Store) *tui.SessionState {
 		RetroIdx:       atoi(get(store.KeyRetroIdx), 0),
 		Chip8Options:   get(store.KeyChip8Options),
 		QueueIDs:       queueIDs,
+		QueueSkipped:   queueSkipped,
 		LocalView:      normalizeLocalView(get(store.KeyLocalView)),
 	}
 }

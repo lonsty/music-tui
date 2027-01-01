@@ -315,6 +315,13 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 		return a.cmdSeek(-seekStep), true
 	case actionSeekForward:
 		return a.cmdSeek(+seekStep), true
+	case actionRestartTrack:
+		if a.currentTrack == nil {
+			return nil, true
+		}
+		a.statusMsg = T("restart_status")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return a.cmdSeekAndResume(0), true
 	case actionVolumeUp:
 		a.adjustVolume(+volumeStep)
 		return nil, true

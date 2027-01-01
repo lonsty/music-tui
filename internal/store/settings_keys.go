@@ -61,6 +61,9 @@ const (
 	KeySortOrder = "sort_order"
 	// KeyQueueIDs stores the play queue as a JSON array of track IDs.
 	KeyQueueIDs = "queue_ids"
+	// KeyQueueSkipped stores the queued track IDs flagged skipped as a JSON
+	// array.  Cleared when the queue is emptied.
+	KeyQueueSkipped = "queue_skipped"
 	// KeyLyricsOffsetPrefix is the prefix for per-track lyrics timing offsets,
 	// stored in milliseconds.  Append the Track.ID to form the full key.
 	KeyLyricsOffsetPrefix = "lyrics_offset."
