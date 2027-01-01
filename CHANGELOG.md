@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **CLI clear queue skip markers** — new `--clear-queue-skipped` mode clears every skip marker of the persisted queue (leaving `queue_ids` untouched) and prints `Cleared N skip markers` (with `--dry-run` it only prints `Would clear N skip markers`). `--clear-queue` now also clears `queue_skipped` so no stale markers remain after the queue is emptied.
 - **CLI exclude-skipped queue modifier** — new `--exclude-skipped` flag omits entries flagged skipped in `queue_skipped` from `--export-queue`, `--save-queue-playlist`, `--queue-tracks` and `--queue-json`; other queue modes reject it with exit code 2.
 - **Queue text listing skip marker** — `--queue-tracks` now appends a trailing `\t⊘` column to rows whose entry is flagged skipped in `queue_skipped`; unskipped rows and the `<N> tracks` trailer are unchanged.
 - **CLI search queue-next** — new `--search-queue-next <query>` inserts the matching library tracks at the front of the persisted queue in result order (honouring `--sort-by`, `--sort-desc` and `--limit`), skips IDs already queued, prints `Queued N tracks next`, supports `--dry-run` (`Would queue N tracks next`) and conflicts with other modes.

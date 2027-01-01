@@ -375,7 +375,55 @@ func runClearQueue(st *store.Store, dryRun bool, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stderr, "music-tui: clear queue: %v\n", err)
 		return 1
 	}
+	if err := st.SetSetting(store.KeyQueueSkipped, ""); err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: clear queue: %v\n", err)
+		return 1
+	}
 	_, _ = fmt.Fprintf(stdout, "Cleared %d queued tracks\n", n)
+	return 0
+}
+
+// countQueuedSkippedMarkers counts the skip markers of queue_skipped whose ID
+// is still present in the persisted queue ids.
+func countQueuedSkippedMarkers(ids, skippedIDs []string) int {
+	inQueue := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		inQueue[id] = true
+	}
+	seen := make(map[string]bool, len(skippedIDs))
+	n := 0
+	for _, id := range skippedIDs {
+		if inQueue[id] && !seen[id] {
+			seen[id] = true
+			n++
+		}
+	}
+	return n
+}
+
+// runClearQueueSkipped clears every skip marker of the persisted play queue
+// while leaving queue_ids untouched.
+func runClearQueueSkipped(st *store.Store, dryRun bool, stdout, stderr io.Writer) int {
+	rawIDs, err := st.GetSetting(store.KeyQueueIDs)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: clear queue skipped: %v\n", err)
+		return 1
+	}
+	rawSkipped, err := st.GetSetting(store.KeyQueueSkipped)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: clear queue skipped: %v\n", err)
+		return 1
+	}
+	n := countQueuedSkippedMarkers(parseQueueIDs(rawIDs), parseQueueIDs(rawSkipped))
+	if dryRun {
+		_, _ = fmt.Fprintf(stdout, "Would clear %d skip markers\n", n)
+		return 0
+	}
+	if err := st.SetSetting(store.KeyQueueSkipped, ""); err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: clear queue skipped: %v\n", err)
+		return 1
+	}
+	_, _ = fmt.Fprintf(stdout, "Cleared %d skip markers\n", n)
 	return 0
 }
 

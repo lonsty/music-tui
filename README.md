@@ -852,7 +852,8 @@ pkill xbindkeys; xbindkeys
 | `--queue-playlist-insert <名称> --to-index <下标>` | 按歌单顺序取曲目（可用 `--query <查询>` 过滤、`--sort-by <字段>` 排序与 `--limit <N>` 截断），跳过已在队列中的曲目，插入持久化队列的 0 起始下标（越界夹紧到 `[0, 队列长度]`），打印 `Inserted N tracks into the queue at position <下标+1>`；支持 `--dry-run` 仅打印 `Would insert ...` 预览；未知歌单退出 1，缺少名称或 `--to-index`、下标为负或与其他队列写模式组合时退出 2 |
 | `--queue-playlist-next <名称>` | 把歌单曲目中尚未入队的曲目按顺序插入队头（下一批播放；支持 `--dry-run`；可配合 `--query <查询>` 只入队匹配曲目，`--sort-by <字段>` 排序、`--limit <N>` 截断） |
 | `--sort-queue --sort-by <字段>` | 按字段（`title`、`album`、`year`、`duration`、`format`、`added`、`genre`、`artist_album`）稳定排序队列中仍在曲库的条目，缺失条目保持原位置（支持 `--dry-run`） |
-| `--clear-queue` | 清空持久化队列 |
+| `--clear-queue` | 清空持久化队列，同时清空 `queue_skipped` 跳过标记 |
+| `--clear-queue-skipped` | 清除持久化队列的全部跳过标记（`queue_ids` 不变），打印 `Cleared N skip markers`；支持 `--dry-run` 只打印 `Would clear N skip markers` |
 
 **历史与统计 / History & stats**
 

@@ -671,6 +671,11 @@ func main() {
 		_ = st.Close()
 		os.Exit(code)
 	}
+	if cli.clearQueueSkipped {
+		code := runClearQueueSkipped(st, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
 	if len(cli.queueSkip) > 0 || len(cli.queueUnskip) > 0 {
 		code := runQueueSkip(st, cli.queueSkip, cli.queueUnskip, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()
