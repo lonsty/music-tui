@@ -143,6 +143,7 @@ const (
 	actionLike                        ActionID = "library.like"
 	actionRate                        ActionID = "library.rate"
 	actionCopyPath                    ActionID = "library.copy_path"
+	actionCopyPlaylistName            ActionID = "playlist.copy_name"
 	actionFavoritesOnly               ActionID = "library.only_favorites"
 	actionPruneMissing                ActionID = "library.prune_missing"
 	actionQueueAppend                 ActionID = "queue.append"
@@ -528,6 +529,8 @@ var keyBindings = []Binding{
 		allScopes(scopeTracklist, scopeGroup, scopePlaylistList, scopeOverlayQueue, scopeOverlayRecent, scopeOverlayTopPlayed, scopeOverlayDuplicates, scopeOverlayListeningStats, scopeFullscreen)),
 	b(actionRate, []string{"v"}, "v", "v", "hint_rate", "action_rate", groupObject, 50,
 		allScopes(scopeLocalTracks, scopePlaylistTracks, scopeTracklist, scopeGroup, scopeOverlayQueue, scopeOverlayRecent, scopeOverlayTopPlayed, scopeOverlayDuplicates, scopeOverlayListeningStats, scopeOverlayInfo, scopeFullscreen)),
+	b(actionCopyPlaylistName, []string{"ctrl+y"}, "Ctrl+Y", "Ctrl+Y", "hint_copy_playlist_name", "action_copy_playlist_name", groupObject, 52,
+		allScopes(scopePlaylistList)),
 	b(actionCopyPath, []string{"y"}, "y", "y", "hint_copy_path", "action_copy_path", groupObject, 51,
 		allScopes(scopeTracklist, scopeGroup, scopeOverlayQueue, scopeOverlayRecent, scopeOverlayTopPlayed, scopeOverlayDuplicates, scopeOverlayListeningStats)),
 	b(actionFavoritesOnly, []string{"F"}, "F", "F", "hint_favorites_only", "action_favorites_only", groupObject, 49,

@@ -85,6 +85,7 @@
            [95m│[0m    [1;94m❮Enter❯[0m         [95mOpen playlist[0m                                           [95m│[0m           
            [95m│[0m    [1;94m❮P❯[0m             [95mPlay playlist from top[0m                                  [95m│[0m           
            [95m│[0m    [1;94m❮S❯[0m             [95mPlay playlist in shuffled order[0m                         [95m│[0m           
+           [95m│[0m    [1;94m❮Ctrl+Y❯[0m        [95mCopy playlist name[0m                                      [95m│[0m           
            [95m│[0m    [1;94m❮N❯[0m             [95mNew playlist[0m                                            [95m│[0m           
            [95m│[0m    [1;94m❮F2❯[0m            [95mRename playlist[0m                                         [95m│[0m           
            [95m│[0m    [1;94m❮d❯[0m             [95mDelete playlist[0m                                         [95m│[0m           
@@ -111,7 +112,6 @@
            [95m│[0m    [1;94m❮u❯[0m             [95mUndo remove or reorder  (5 seconds)[0m                     [95m│[0m           
            [95m│[0m    [1;94m❮J❯[0m             [95mMove track down[0m                                         [95m│[0m           
            [95m│[0m    [1;94m❮K❯[0m             [95mMove track up[0m                                           [95m│[0m           
-           [95m│[0m    [1;94m❮T❯[0m             [95mMove track to top[0m                                       [95m│[0m           
            [95m│[0m                                                                            [95m│[0m           
            [95m│[0m    [1;94m❮↑/↓❯[0m[94m Scroll  [0m[1;94m❮?❯[0m[94m Close  [0m[1;94m❮Esc❯[0m[94m Cancel  [0m                                 [95m│[0m           
            [95m│[0m  [94m  Close this panel[0m[94m  ↓[0m                                                     [95m│[0m           

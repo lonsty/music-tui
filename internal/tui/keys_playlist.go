@@ -123,6 +123,8 @@ func (a *App) handlePlaylistListAction(action ActionID, msg tea.KeyMsg) tea.Cmd 
 		a.nameInput.SetValue("")
 		a.nameInput.Placeholder = T("playlist_import_prompt")
 		return a.nameInput.Focus()
+	case actionCopyPlaylistName:
+		a.copyPlaylistName()
 	case actionPlaylistExport:
 		pl := a.currentPlaylist()
 		if pl.ID == "" {

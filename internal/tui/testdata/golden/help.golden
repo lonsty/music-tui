@@ -85,6 +85,7 @@
            │    ❮Enter❯         Open playlist                                           │           
            │    ❮P❯             Play playlist from top                                  │           
            │    ❮S❯             Play playlist in shuffled order                         │           
+           │    ❮Ctrl+Y❯        Copy playlist name                                      │           
            │    ❮N❯             New playlist                                            │           
            │    ❮F2❯            Rename playlist                                         │           
            │    ❮d❯             Delete playlist                                         │           
@@ -111,7 +112,6 @@
            │    ❮u❯             Undo remove or reorder  (5 seconds)                     │           
            │    ❮J❯             Move track down                                         │           
            │    ❮K❯             Move track up                                           │           
-           │    ❮T❯             Move track to top                                       │           
            │                                                                            │           
            │    ❮↑/↓❯ Scroll  ❮?❯ Close  ❮Esc❯ Cancel                                   │           
            │    Close this panel  ↓                                                     │           
