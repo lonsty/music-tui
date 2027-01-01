@@ -833,7 +833,7 @@ pkill xbindkeys; xbindkeys
 | `--import-queue-next <路径>` | 把 M3U 或 CSV 曲目插入持久化队列头部（跳过已排队 ID 与未知路径；支持 `--dry-run`） |
 | `--import-queue <路径>` | 把 M3U 或 CSV 曲目追加到持久化队列（支持 `--dry-run`） |
 | `--export-queue <路径>` | 把持久化队列导出为 M3U（支持 `--absolute`；`--query <查询>` 只导出仍在曲库且匹配的曲目，`--sort-by <字段>` 只重排库内条目，`--limit <N>` 截断写出条数；支持 `--dry-run` 预览） |
-| `--queue-tracks` / `--queue-json` | 查看持久化队列（文本 / JSON，含缺失条目标记；`--queue-json` 的库内条目含布尔 `skipped` 字段表示是否被标记跳过；可用 `--query <查询>` 过滤、`--sort-by <字段>` 排序库内条目（缺失条目保持原位，同 `--sort-queue`）、`--limit <N>` 截断） |
+| `--queue-tracks` / `--queue-json` | 查看持久化队列（文本 / JSON，含缺失条目标记；文本输出对已标记跳过的条目行尾追加 `\t⊘` 标记；`--queue-json` 的库内条目含布尔 `skipped` 字段表示是否被标记跳过；可用 `--query <查询>` 过滤、`--sort-by <字段>` 排序库内条目（缺失条目保持原位，同 `--sort-queue`）、`--limit <N>` 截断） |
 | `--queue-remove-playlist <名称>…` | 从持久化队列移除该歌单全部曲目的队列条目（可重复；未知歌单退出 1；支持 `--dry-run`，可与 `--queue-remove` 组合） |
 | `--queue-remove-search <查询>…` | 按共享搜索语义（字段前缀、引号短语、`-` 排除词项）匹配曲库曲目并从持久化队列移除命中条目（可重复，多条取并集；可与 `--queue-remove`、`--queue-remove-playlist` 组合为同一次移除；支持 `--dry-run`；空查询退出 2） |
 | `--queue-remove <路径>` | 从队列移除指定路径（可重复；支持 `--dry-run`） |

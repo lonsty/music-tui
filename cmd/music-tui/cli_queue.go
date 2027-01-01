@@ -1004,6 +1004,11 @@ func runQueueTracksList(st *store.Store, query, sortBy string, limit int, stdout
 		return 1
 	}
 	entries := queueListEntries(ids, byID, query, sortBy)
+	rawSkipped, _ := st.GetSetting(store.KeyQueueSkipped)
+	skipped := make(map[string]bool, len(ids))
+	for _, id := range parseQueueIDs(rawSkipped) {
+		skipped[id] = true
+	}
 	n := 0
 	for i := range entries {
 		if limit > 0 && n >= limit {
@@ -1014,7 +1019,11 @@ func runQueueTracksList(st *store.Store, query, sortBy string, limit int, stdout
 			continue
 		}
 		tr := &e.track
-		_, _ = fmt.Fprintf(stdout, "%s\t%s\t%s\n", cliTrackArtist(tr), tr.DisplayTitle(), tr.Path)
+		if skipped[e.id] {
+			_, _ = fmt.Fprintf(stdout, "%s\t%s\t%s\t⊘\n", cliTrackArtist(tr), tr.DisplayTitle(), tr.Path)
+		} else {
+			_, _ = fmt.Fprintf(stdout, "%s\t%s\t%s\n", cliTrackArtist(tr), tr.DisplayTitle(), tr.Path)
+		}
 		n++
 	}
 	_, _ = fmt.Fprintf(stdout, "%d tracks\n", n)

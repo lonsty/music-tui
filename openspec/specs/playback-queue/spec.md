@@ -541,3 +541,13 @@ README SHALL 在生成的快捷键表之后补充说明：队列浮层中 `l` �
 #### Scenario: 说明存在
 - **WHEN** 用户阅读 README 快捷键区域后的说明段落
 - **THEN** 可看到 `l` 与 `r` 在队列浮层中的行为说明
+
+### Requirement: 队列文本列表标记跳过条目
+
+`--queue-tracks` 文本输出 SHALL 在被标记跳过的队列条目行尾追加制表符与
+`⊘`（`artist<TAB>title<TAB>path<TAB>⊘`），未跳过条目与 `<N> tracks` 结尾行
+MUST 保持原有格式不变。
+
+#### Scenario: 标记跳过条目
+- **WHEN** 队列 `[A, B]` 中 B 被 `--queue-skip` 标记跳过并运行 `--queue-tracks`
+- **THEN** B 所在行以 `\t⊘` 结尾，A 所在行保持三列格式
