@@ -71,60 +71,51 @@ func ContainsFoldPre(s, q string, qASCII bool) bool {
 	if q == "" {
 		return true
 	}
-	if !qASCII || !IsASCII(s) {
+	if !qASCII {
 		return strings.Contains(strings.ToLower(s), q)
 	}
 	n := len(q)
 	if n > len(s) {
 		return false
 	}
-	if n == 1 {
-		q0 := q[0]
-		if q0 >= 'a' && q0 <= 'z' {
-			return strings.IndexByte(s, q0) >= 0 || strings.IndexByte(s, q0-('a'-'A')) >= 0
-		}
-		return strings.IndexByte(s, q0) >= 0
-	}
-	// Locate the first query byte in either case with IndexByte (SIMD scan),
-	// then verify the remaining n-1 bytes with case folding.
+	// ASCII fast path: one allocation-free pass over s.  Non-ASCII bytes are
+	// rare in tags; as soon as one is seen (or in the unscanned tail) fall
+	// back to the Unicode-aware ToLower path so results stay identical to the
+	// reference implementation (e.g. "İ" lowercases to "i" + combining dot).
 	q0 := q[0]
-	upper := byte(0)
-	if q0 >= 'a' && q0 <= 'z' {
-		upper = q0 - ('a' - 'A')
-	}
-	from := 0
-	for from+n <= len(s) {
-		lo := strings.IndexByte(s[from:], q0)
-		hi := -1
-		if upper != 0 {
-			hi = strings.IndexByte(s[from:], upper)
+	limit := len(s) - n
+	for i := 0; i <= limit; i++ {
+		c := s[i]
+		if c >= 0x80 {
+			return strings.Contains(strings.ToLower(s), q)
 		}
-		if lo < 0 && hi < 0 {
-			return false
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
 		}
-		off := lo
-		if lo < 0 || (hi >= 0 && hi < lo) {
-			off = hi
+		if c != q0 {
+			continue
 		}
-		i := from + off
-		if i+n > len(s) {
-			return false
-		}
-		match := true
-		for j := 1; j < n; j++ {
-			c := s[i+j]
-			if c >= 'A' && c <= 'Z' {
-				c += 'a' - 'A'
+		j := 1
+		for ; j < n; j++ {
+			b := s[i+j]
+			if b >= 0x80 {
+				return strings.Contains(strings.ToLower(s), q)
 			}
-			if c != q[j] {
-				match = false
+			if b >= 'A' && b <= 'Z' {
+				b += 'a' - 'A'
+			}
+			if b != q[j] {
 				break
 			}
 		}
-		if match {
+		if j == n {
 			return true
 		}
-		from = i + 1
+	}
+	for i := limit + 1; i < len(s); i++ {
+		if s[i] >= 0x80 {
+			return strings.Contains(strings.ToLower(s), q)
+		}
 	}
 	return false
 }

@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **Faster ASCII search matching** — `ContainsFoldPre` now scans ASCII fields in a single allocation-free pass and only falls back to Unicode `ToLower` when non-ASCII bytes appear; `SanitizeDisplayText` skips the redundant trim pass for already-clean printable-ASCII text. Search results are unchanged (verified against the reference implementation).
 - **TUI shuffle-play the visible library list** — `S` (`library.shuffle_play`) in the local library track list shuffles the currently visible tracks (after search, format preference, favorites-only filter, drill-down and sort) with the injectable shuffle source and plays from the first shuffled track, without changing the persisted play mode.
 - **Play-count sort in the queue and playlist track level** — cycling `o` to `plays` in the queue overlay or playlist track level now orders tracks by cumulative play counts (unplayed last, descending by default, reversed with `O`); clearing, removing or restoring play statistics invalidates the cached counts.
 - **TUI queue save respects the filter** — pressing `s` (`queue.save_playlist`) in the queue overlay while a search filter is active saves only the currently visible entries in display order; an empty filtered view reports `Queue is empty` and creates no playlist.

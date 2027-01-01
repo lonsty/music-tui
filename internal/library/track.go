@@ -61,26 +61,21 @@ type Track struct {
 // leading/trailing whitespace is trimmed.  Tag values with embedded newlines
 // would otherwise wrap or split a list row and break the panel layout.
 func SanitizeDisplayText(s string) string {
-	// Printable-ASCII fast path: a single byte scan both rejects control
-	// bytes and non-ASCII runes (which need the Unicode path), and trims
-	// surrounding ASCII spaces without allocation.
-	ascii := true
+	// Printable-ASCII fast path: a single byte scan rejects control bytes and
+	// non-ASCII runes (which need the Unicode path).  For the overwhelmingly
+	// common already-trimmed printable-ASCII value the scan alone proves it is
+	// clean, so no second trim pass runs (strings.Trim(s, " ") shares the
+	// bound-tracking loop for the untrimmed case).
 	for i := 0; i < len(s); i++ {
 		if b := s[i]; b < 0x20 || b == 0x7f || b >= 0x80 {
-			ascii = false
-			break
+			goto slow
 		}
 	}
-	if ascii {
-		i, j := 0, len(s)
-		for i < j && s[i] == ' ' {
-			i++
-		}
-		for j > i && s[j-1] == ' ' {
-			j--
-		}
-		return s[i:j]
+	if len(s) == 0 || (s[0] != ' ' && s[len(s)-1] != ' ') {
+		return s
 	}
+	return strings.Trim(s, " ")
+slow:
 	needsClean := false
 	for _, r := range s {
 		if unicode.IsControl(r) {

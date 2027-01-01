@@ -1,6 +1,9 @@
 package library
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestLibraryMatchTrackQuerySemantics(t *testing.T) {
 	tr := Track{
@@ -321,5 +324,71 @@ func TestPathAndTrackNumberPrefixSearch(t *testing.T) {
 	}
 	if TrackMatchesQuery(Track{TrackNumber: ""}, SearchFieldTrackNumber, "0") {
 		t.Error("empty track number should not match n:0")
+	}
+}
+
+func TestContainsFoldPreMatchesReference(t *testing.T) {
+	haystacks := []string{
+		"", "a", "A", "Kind of Blue", "kind of blue", "KIND OF BLUE",
+		"  padded  ", "Übermensch", "übermensch", "ÜBERMENSCH",
+		"İstanbul", "Istanbul", "Straße", "STRASSE",
+		"abc\u00e9abc", "abcabc\u00e9", "prefix-É-ABC", "trailÉ",
+		"x" + strings.Repeat("a", 64) + "Z",
+	}
+	queries := []string{
+		"", "a", "A", "kind", "KIND", "of blue", "OF BLUE", "uber", "über",
+		"Über", "ÜBER", "istanbul", "İstan", "straße", "strasse", "abc",
+		"c\u00e9a", "é", "É", "zzz", "aZ", "xa",
+	}
+	for _, s := range haystacks {
+		for _, q := range queries {
+			want := strings.Contains(strings.ToLower(s), strings.ToLower(q))
+			if q == "" {
+				want = true
+			}
+			got := ContainsFoldPre(s, strings.ToLower(q), IsASCII(q))
+			if got != want {
+				t.Errorf("ContainsFoldPre(%q, %q) = %v, want %v", s, q, got, want)
+			}
+			if got2 := ContainsFold(s, strings.ToLower(q)); got2 != want {
+				t.Errorf("ContainsFold(%q, %q) = %v, want %v", s, q, got2, want)
+			}
+		}
+	}
+	// The ANSI-folding corner cases keep their documented behaviour:
+	// plain "uber" still does not match "Über".
+	if ContainsFold("Über", "uber") {
+		t.Fatal("ASCII folding must not match Ü with u")
+	}
+	if !ContainsFold("Über", "über") {
+		t.Fatal("exact non-ASCII case should still match")
+	}
+	// Unicode lowering keeps its reference semantics: results must agree with
+	// strings.Contains(strings.ToLower(s), q) for non-ASCII strings too.
+	for _, q := range []string{"stan", "istan", "i\u0307stan"} {
+		if got, want := ContainsFold("İstanbul", q), strings.Contains(strings.ToLower("İstanbul"), q); got != want {
+			t.Errorf("ContainsFold(%q, %q) = %v, want %v", "İstanbul", q, got, want)
+		}
+	}
+}
+
+func TestSanitizeDisplayTextASCIIFastPath(t *testing.T) {
+	cases := map[string]string{
+		"":               "",
+		"Plain Title":    "Plain Title",
+		"  padded  ":     "padded",
+		"   ":            "",
+		"tab\there":      "tab here",
+		"line\nbreak":    "line break",
+		"Über Song":      "Über Song",
+		"Über\tSong":     "Über Song",
+		"  Über  Song  ": "Über  Song",
+		"a\x7fb":         "a b",
+		"multi   spaces": "multi   spaces",
+	}
+	for in, want := range cases {
+		if got := SanitizeDisplayText(in); got != want {
+			t.Errorf("SanitizeDisplayText(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
