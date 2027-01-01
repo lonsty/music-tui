@@ -3,6 +3,8 @@ package store
 import (
 	"database/sql"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/lonsty/music-tui/internal/library"
@@ -108,6 +110,35 @@ type PlayHistorySummary struct {
 // DefaultPlayHistoryRecent is the number of most-recent plays returned when
 // TrackPlaySummary is called with a non-positive limit.
 const DefaultPlayHistoryRecent = 5
+
+// Bounds for the persisted recent_plays_limit setting.
+const (
+	MinRecentPlaysLimit = 1
+	MaxRecentPlaysLimit = 20
+)
+
+// RecentPlaysLimit returns how many recent plays the track-info views should
+// load, read from the recent_plays_limit setting and clamped to
+// [MinRecentPlaysLimit, MaxRecentPlaysLimit].  Missing, unparsable or
+// out-of-range values fall back to DefaultPlayHistoryRecent when the parsed
+// value is not positive, otherwise clamp to the bounds.
+func (s *Store) RecentPlaysLimit() int {
+	raw, err := s.GetSetting(KeyRecentPlaysLimit)
+	if err != nil {
+		return DefaultPlayHistoryRecent
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil || n <= 0 {
+		return DefaultPlayHistoryRecent
+	}
+	if n < MinRecentPlaysLimit {
+		n = MinRecentPlaysLimit
+	}
+	if n > MaxRecentPlaysLimit {
+		n = MaxRecentPlaysLimit
+	}
+	return n
+}
 
 // TrackPlayHistory returns up to limit most recent play-log timestamps for
 // trackID, newest first.  Non-positive timestamps are ignored.  A non-positive

@@ -885,6 +885,7 @@ pkill xbindkeys; xbindkeys
 | `--get-setting <键>` / `--set-setting <键>=<值>` | 读取单个设置项 / 写入设置项（可重复；`--set-setting` 支持 `--dry-run`） |
 | `--list-settings` / `--list-settings-json` | 列出全部设置（`key<TAB>value` / JSON 对象；可用 `--query <查询>` 按键或值过滤（共享搜索分词：AND 词项、双引号短语、前缀剥离）、`--sort-by key|value` 排序、`--limit <N>` 截断） |
 | `--unset-setting <键>…` | 删除设置项（可重复） |
+| `recent_plays_limit` 设置 | 曲目信息浮层（`i`）、`--track-info` 与 `--track-info-json` 加载的最近播放记录条数（默认 5，范围 1–20；缺失或非法值回退 5，越界按边界截断），通过 `--set-setting recent_plays_limit=<N>` 配置 |
 | `--export-backup <路径>` / `--import-backup <路径>` | 导出一致性数据库快照 / 校验后整体恢复数据库（均支持 `--dry-run` 预览） |
 | `--check-db` / `--check-db-json` | 运行 SQLite 完整性检查并输出摘要（文本 / JSON），损坏时退出 1 |
 | `--db-orphans` / `--db-orphans-json` | 只读统计指向已删除曲目的孤儿记录（playlist_tracks、play_history、track_stats、play_log 行及 `lyrics_offset.*` 设置键），文本输出逐类计数与 `N orphan rows`（无孤儿输出 `No orphan rows`），JSON 输出五类计数与 `total` |

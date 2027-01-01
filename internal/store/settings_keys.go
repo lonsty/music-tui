@@ -43,6 +43,9 @@ const (
 	// rock).  Absent or unknown values default to flat.
 	KeyEQPreset      = "eq_preset"
 	KeyPlaybackSpeed = "playback_speed"
+	// KeyRecentPlaysLimit stores how many recent plays the track-info
+	// views load (default 5, clamped to 1..20).
+	KeyRecentPlaysLimit = "recent_plays_limit"
 	// ValResumeMemoryOn / ValResumeMemoryOff are the values for KeyResumeMemory.
 	ValResumeMemoryOn  = "on"
 	ValResumeMemoryOff = "off"

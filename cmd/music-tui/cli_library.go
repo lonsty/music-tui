@@ -313,7 +313,7 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	stats, _ := st.TrackPlayStats(t.ID)
-	history, _ := st.TrackPlaySummary(t.ID, store.DefaultPlayHistoryRecent)
+	history, _ := st.TrackPlaySummary(t.ID, st.RecentPlaysLimit())
 	playlists, _ := st.PlaylistsForTrack(t.ID)
 	added := ""
 	if !t.AddedAt.IsZero() {
@@ -407,7 +407,7 @@ func runTrackInfoJSON(st *store.Store, path string, stdout, stderr io.Writer) in
 	}
 	stats, _ := st.TrackPlayStats(t.ID)
 	lastPlayed := jsonTimePtr(stats.LastPlayedAt)
-	history, _ := st.TrackPlaySummary(t.ID, store.DefaultPlayHistoryRecent)
+	history, _ := st.TrackPlaySummary(t.ID, st.RecentPlaysLimit())
 	playlists, _ := st.PlaylistsForTrack(t.ID)
 	if playlists == nil {
 		playlists = make([]string, 0)
