@@ -188,7 +188,12 @@ func (a *App) handlePlaylistListAction(action ActionID, msg tea.KeyMsg) tea.Cmd 
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
 		return a.cmdShufflePlayPlaylist(pl.ID)
+	case actionPlaylistListDedupeAll:
+		return a.dedupeAllPlaylists()
 	case actionPlaylistUndoDelete:
+		if a.dedupeAllUndo != nil {
+			return a.undoPlaylistListDedupe()
+		}
 		undo := a.undoDelete
 		if undo == nil || time.Now().After(undo.expiresAt) {
 			a.undoDelete = nil
@@ -242,6 +247,7 @@ func (a *App) handlePlaylistListAction(action ActionID, msg tea.KeyMsg) tea.Cmd 
 			delta = -1
 		}
 		if moved := movedPlaylistOrder(a.playlistListOrderIDs(), pl.ID, delta); moved != nil {
+			a.dedupeAllUndo = nil
 			a.undoDelete = &undoPlaylistDelete{
 				kind:          undoPlaylistKindMove,
 				order:         a.playlistListOrderIDs(),
@@ -279,6 +285,7 @@ func (a *App) handlePlaylistListAction(action ActionID, msg tea.KeyMsg) tea.Cmd 
 		moved = append(moved, rest[:to]...)
 		moved = append(moved, pl.ID)
 		moved = append(moved, rest[to:]...)
+		a.dedupeAllUndo = nil
 		a.undoDelete = &undoPlaylistDelete{
 			kind:          undoPlaylistKindMove,
 			order:         order,
@@ -1285,4 +1292,140 @@ func (a *App) handleDeletePlaylistAction(action ActionID, msg tea.KeyMsg) tea.Cm
 		a.deletePlaylistID = ""
 	}
 	return nil
+}
+
+// dedupedPlaylist describes one playlist changed by playlist.list_dedupe_all:
+// its ID, the track IDs before the dedupe and the kept IDs after it.
+type dedupedPlaylist struct {
+	id     string
+	before []string
+	after  []string
+}
+
+// playlistsDedupedMsg reports the result of playlist.list_dedupe_all.
+type playlistsDedupedMsg struct {
+	changed []dedupedPlaylist
+	removed int
+	err     error
+}
+
+// dedupeTrackIDs applies the shared playlist dedupe rule to tracks: lower-cased
+// artist / album / title identity, keep the highest-quality copy, first on
+// ties.  It returns the kept track IDs in their original order and the number
+// of removed tracks.
+func dedupeTrackIDs(tracks []library.Track) (kept []string, removed int) {
+	best, _ := dedupePlaylistTracksOrder(tracks)
+	kept = make([]string, 0, len(best))
+	for i := range best {
+		kept = append(kept, best[i].ID)
+	}
+	return kept, len(tracks) - len(kept)
+}
+
+// dedupeAllPlaylists deduplicates every playlist (including Favorites) in the
+// store using the playlist.dedupe rule.  The database work runs in a command;
+// playlistsDedupedMsg arms the 5-second undo snapshot and refreshes the list.
+func (a *App) dedupeAllPlaylists() tea.Cmd {
+	if a.st == nil {
+		return nil
+	}
+	ids := make([]string, 0, len(a.playlists))
+	for i := range a.playlists {
+		ids = append(ids, a.playlists[i].ID)
+	}
+	st := a.st
+	return func() tea.Msg {
+		var changed []dedupedPlaylist
+		removed := 0
+		for _, id := range ids {
+			tracks, err := st.GetPlaylistTracks(id)
+			if err != nil {
+				return playlistsDedupedMsg{err: err}
+			}
+			if len(tracks) <= 1 {
+				continue
+			}
+			kept, n := dedupeTrackIDs(tracks)
+			if n == 0 {
+				continue
+			}
+			before := make([]string, len(tracks))
+			for i := range tracks {
+				before[i] = tracks[i].ID
+			}
+			if err := st.RewritePlaylistTracks(id, kept); err != nil {
+				return playlistsDedupedMsg{err: err}
+			}
+			changed = append(changed, dedupedPlaylist{id: id, before: before, after: kept})
+			removed += n
+		}
+		return playlistsDedupedMsg{changed: changed, removed: removed}
+	}
+}
+
+// undoPlaylistListDedupe restores every playlist changed by the last
+// playlist.list_dedupe_all run to its previous track order.  The snapshot is
+// always consumed; an expired snapshot reports undo_expired.
+func (a *App) undoPlaylistListDedupe() tea.Cmd {
+	snap := a.dedupeAllUndo
+	a.dedupeAllUndo = nil
+	if snap == nil || time.Now().After(snap.expiresAt) {
+		a.statusMsg = T("undo_expired")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return nil
+	}
+	a.statusMsg = ""
+	entries := snap.entries
+	st := a.st
+	return func() tea.Msg {
+		restored := 0
+		for _, e := range entries {
+			if st == nil {
+				break
+			}
+			tracks, err := st.GetPlaylistTracks(e.id)
+			if err != nil {
+				return playlistsLoadedMsg{err: err, successMsg: T("undo_expired")}
+			}
+			current := make([]string, len(tracks))
+			for i := range tracks {
+				current[i] = tracks[i].ID
+			}
+			if len(current) != len(e.after) {
+				return a.reloadPlaylistsWithStatus(T("undo_expired"))
+			}
+			same := true
+			for i := range current {
+				if current[i] != e.after[i] {
+					same = false
+					break
+				}
+			}
+			if !same {
+				return a.reloadPlaylistsWithStatus(T("undo_expired"))
+			}
+			// RestorePlaylistTracks re-adds the removed duplicates (still in
+			// the library) in their original order; tracks that vanished from
+			// the library are skipped.
+			if _, err := st.RestorePlaylistTracks(e.id, e.before); err != nil {
+				return playlistsLoadedMsg{err: err, successMsg: T("undo_expired")}
+			}
+			restored++
+		}
+		pls, err := st.GetPlaylists()
+		status := T("undo_expired")
+		if restored > 0 {
+			status = fmt.Sprintf(T("playlist_list_undo_restored"), restored)
+		}
+		return playlistsLoadedMsg{playlists: pls, err: err, successMsg: status}
+	}
+}
+
+// reloadPlaylistsWithStatus loads the playlist list and attaches successMsg.
+func (a *App) reloadPlaylistsWithStatus(status string) tea.Msg {
+	if a.st == nil {
+		return playlistsLoadedMsg{successMsg: status}
+	}
+	pls, err := a.st.GetPlaylists()
+	return playlistsLoadedMsg{playlists: pls, err: err, successMsg: status}
 }

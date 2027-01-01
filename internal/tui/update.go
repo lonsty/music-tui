@@ -210,6 +210,26 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, a.windowTitleCmd())
 		return a, tea.Batch(cmds...)
 
+	case playlistsDedupedMsg:
+		if msg.err != nil {
+			a.statusMsg = T("playlist_load_error") + ": " + msg.err.Error()
+			a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+			return a, nil
+		}
+		if len(msg.changed) == 0 {
+			a.statusMsg = T("playlist_list_dedupe_none")
+			a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+			return a, nil
+		}
+		a.dedupeAllUndo = &undoPlaylistListDedupe{
+			entries:   append([]dedupedPlaylist(nil), msg.changed...),
+			expiresAt: time.Now().Add(playlistUndoWindow),
+		}
+		a.undoDelete = nil
+		a.statusMsg = fmt.Sprintf(T("playlist_list_deduped"), len(msg.changed), msg.removed)
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return a, a.cmdLoadPlaylists()
+
 	case playlistsLoadedMsg:
 		if msg.err != nil {
 			a.statusMsg = T("playlist_load_error") + ": " + msg.err.Error()

@@ -105,13 +105,13 @@
            │    ❮O❯             Reverse playlist list sort                              │           
            │    ❮W❯             Export filtered playlists to M3U                        │           
            │    ❮b❯             Import playlist from M3U                                │           
+           │    ❮D❯             Deduplicate all playlists                               │           
            │    ❮M❯             Show only playlists with missing tracks                 │           
            │    ❮Esc❯           Back to playlist list                                   │           
            │    ❮a❯             Add or remove track                                     │           
            │    ❮C❯             Clear playlist tracks  (undo with u)                    │           
            │    ❮X❯             Remove selected track and everything after  (undo wit…  │           
            │    ❮x❯             Remove track                                            │           
-           │    ❮u❯             Undo remove or reorder  (5 seconds)                     │           
            │                                                                            │           
            │    ❮↑/↓❯ Scroll  ❮?❯ Close  ❮Esc❯ Cancel                                   │           
            │    Close this panel  ↓                                                     │           

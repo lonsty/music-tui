@@ -234,6 +234,13 @@ type undoPlaylistDelete struct {
 	restoreCursor int
 }
 
+// undoPlaylistListDedupe records the playlists changed by
+// playlist.list_dedupe_all so u can restore their previous track order.
+type undoPlaylistListDedupe struct {
+	entries   []dedupedPlaylist
+	expiresAt time.Time
+}
+
 // PlaylistState holds playlist management state.
 // It is embedded in App and accessed via a.playlists, a.listCursor, etc.
 type PlaylistState struct {
@@ -257,6 +264,11 @@ type PlaylistState struct {
 	// undoDelete is the most recently deleted playlist, kept for the
 	// 5-second undo window.  A newer deletion replaces it.
 	undoDelete *undoPlaylistDelete
+
+	// dedupeAllUndo is the 5-second undo snapshot of the last
+	// playlist.list_dedupe_all run (changed playlists and their previous
+	// track order).
+	dedupeAllUndo *undoPlaylistListDedupe
 
 	// plListMaxColW caches the max display width of the right-column
 	// track count across all playlists.  Recomputed in playlistsLoadedMsg
