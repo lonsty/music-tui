@@ -23,7 +23,20 @@ const (
 	hitOverlayDuplicates
 	hitOverlayListeningStats
 	hitFullscreenLyrics
+	hitMiniLyrics
 )
+
+// lyricsHitRel is the panel-relative geometry of visible lyric lines inside
+// the mini lyrics panel being built.
+type lyricsHitRel struct {
+	valid    bool
+	relTop   int // inner-content row (0-based) of the first lyric row
+	visible  int // number of lyric rows visible
+	total    int // total rows in the lyric list
+	innerW   int // inner content width
+	innerH   int // inner content height used for vertical centring
+	totalRow int // total inner-content rows before vertical centring
+}
 
 // hitRegion describes the rectangle of visible data rows of the focused
 // surface, in terminal cell coordinates.  It is recorded by the renderer that
@@ -49,6 +62,75 @@ type seekBarHit struct {
 	x0    int // first terminal column of the bar (inclusive)
 	x1    int // last terminal column of the bar (inclusive)
 	y     int // terminal row of the bar
+}
+
+// resetLyricsHit clears the pending mini-lyrics hit geometry at the start of
+// a panel build.
+func (a *App) resetLyricsHit() { a.lyricsRel = lyricsHitRel{} }
+
+// setLyricsHit records where the visible synced lyric rows of the mini lyrics
+// panel sit relative to the panel inner content.
+func (a *App) setLyricsHit(relTop, visible, total, innerW, innerH, totalRow int) {
+	if visible <= 0 || total <= 0 || innerW <= 0 {
+		a.lyricsRel = lyricsHitRel{}
+		return
+	}
+	a.lyricsRel = lyricsHitRel{valid: true, relTop: relTop, visible: visible, total: total, innerW: innerW, innerH: innerH, totalRow: totalRow}
+}
+
+// commitLyricsHit converts the pending mini-lyrics geometry to terminal
+// coordinates given the panel outer origin and publishes frameLyrics.
+func (a *App) commitLyricsHit(panelLeft, panelTop int) {
+	rel := a.lyricsRel
+	if !rel.valid || a.W <= 0 || a.H <= 0 {
+		return
+	}
+	topOffset := 0
+	if gap := rel.innerH - rel.totalRow; gap > 0 {
+		topOffset = gap - (gap+1)/2
+	}
+	rowTop := panelTop + 1 + topOffset + rel.relTop
+	x0 := panelLeft + 1
+	x1 := panelLeft + rel.innerW
+	if rowTop < 0 || rowTop >= a.H || x0 < 0 || x1 >= a.W || x1 < x0 {
+		return
+	}
+	centerIdx := a.activeIdx
+	if a.browseCenterIdx >= 0 {
+		centerIdx = a.browseCenterIdx
+	}
+	if centerIdx < 0 {
+		centerIdx = -1
+	}
+	visible := rel.visible
+	rowEnd := rowTop + visible
+	if rowEnd > a.H {
+		rowEnd = a.H
+	}
+	a.frameLyrics = hitRegion{
+		valid:  true,
+		kind:   hitMiniLyrics,
+		x0:     x0,
+		x1:     x1,
+		rowTop: rowTop,
+		rowEnd: rowEnd,
+		start:  centerIdx - visible/2,
+		total:  rel.total,
+	}
+}
+
+// miniLyricsHitPoint maps the last frame's mini-lyrics rectangle to a lyric
+// line index when (x, y) falls inside it.
+func (a *App) miniLyricsHitPoint(x, y int) (int, bool) {
+	h := a.frameLyrics
+	if !h.valid || h.kind != hitMiniLyrics || x < h.x0 || x > h.x1 || y < h.rowTop || y >= h.rowEnd {
+		return 0, false
+	}
+	row := h.start + (y - h.rowTop)
+	if row < 0 || row >= h.total {
+		return 0, false
+	}
+	return row, true
 }
 
 // setHitRegion records the visible data-row rectangle for the current frame.
@@ -128,6 +210,11 @@ func (a *App) handleSeekBarClick(x, y int) tea.Cmd {
 func (a *App) handleLeftClick(x, y int) tea.Cmd {
 	if cmd := a.handleSeekBarClick(x, y); cmd != nil {
 		return cmd
+	}
+	if a.activeOvl == overlayNone {
+		if line, ok := a.miniLyricsHitPoint(x, y); ok {
+			return a.handleLyricLineClick(line)
+		}
 	}
 	h := a.frameHit
 	if !h.valid || h.kind == hitNone {

@@ -81,6 +81,14 @@ type App struct {
 	// of the most recent frame, used for click-to-seek hit testing.
 	frameSeek seekBarHit
 
+	// frameLyrics records the terminal rectangle of visible synced lyric lines
+	// of the mini lyrics panel for the most recent frame.
+	frameLyrics hitRegion
+
+	// lyricsRel is the pending panel-relative lyric-line geometry recorded
+	// while the mini lyrics panel builds its content.
+	lyricsRel lyricsHitRel
+
 	// seekBarRel is the pending panel-relative progress-bar geometry recorded
 	// while a player panel builds its content.
 	seekBarRel seekBarRel

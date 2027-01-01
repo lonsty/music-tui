@@ -30,9 +30,13 @@ func (a *App) renderMiniLyrics() string {
 	innerH := a.panelInnerH()
 
 	a.resetSeekBar()
+	a.resetLyricsHit()
 	content := a.buildMiniLyricsContent(innerW, innerH)
 	out := a.renderRightPanel(content, innerW, innerH)
 	a.commitSeekBar(a.trackListOuterW(), topPad+tabBarH)
+	if a.activeOvl == overlayNone {
+		a.commitLyricsHit(a.trackListOuterW(), topPad+tabBarH)
+	}
 	return out
 }
 
@@ -84,6 +88,9 @@ func (a *App) buildMiniLyricsContentDirect(w, h int, parts []string, textW int, 
 		lyricsContent = centerBlock(styledRow(T("no_lyrics"), overlay1), w, lyricsH)
 	default:
 		lyricsContent = a.renderLyricsScroll(w, lyricsH)
+		if a.synced && !a.lyricsLoading {
+			a.setLyricsHit(1, lyricsH, len(a.lines), w, h, lyricsH+topPadRows+belowRows)
+		}
 	}
 
 	titleAvail := w - 2
@@ -180,6 +187,9 @@ func (a *App) buildMiniLyricsContentLegacy(w, h int) string {
 		lyricsContent = centerBlock(styledRow(T("no_lyrics"), overlay1), w, lyricsH)
 	default:
 		lyricsContent = a.renderLyricsScroll(w, lyricsH)
+		if a.synced && !a.lyricsLoading {
+			a.setLyricsHit(1, lyricsH, len(a.lines), w, h, lyricsH+topPadRows+belowRows)
+		}
 	}
 
 	// Track info
