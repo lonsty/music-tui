@@ -62,6 +62,7 @@ func (a *App) renderListeningStatsOverlay() string {
 		if a.lsQuery != "" {
 			title += a.searchFilterChip(a.lsQuery)
 		}
+		title += a.overlayFavoritesOnlyChip(a.lsFavoritesOnly)
 		if a.lsDays > 0 {
 			title += windowChip(a.lsDays)
 		}
@@ -112,6 +113,10 @@ func (a *App) renderListeningStatsOverlay() string {
 			if a.lsQuery != "" {
 				emptyText := fmt.Sprintf(T("no_search_results"), a.lsQuery) + "\n" + T("search_clear_hint") +
 					" " + a.renderChip(actionClearFilter)
+				return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
+			}
+			if a.lsFavoritesOnly {
+				emptyText := T("overlay_favorites_empty") + "\n" + T("search_clear_hint") + " " + a.renderChip(actionClearFilter)
 				return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
 			}
 			return centerEmptyLines([]string{T("listening_empty")}, innerW, 1)

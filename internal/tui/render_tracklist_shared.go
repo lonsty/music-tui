@@ -48,6 +48,15 @@ func (a *App) favoritesOnlyChip() string {
 	return ansiStyled("  "+T("favorites_only_chip"), yellow, "", true) + " " + a.renderChip(actionFavoritesOnly)
 }
 
+// overlayFavoritesOnlyChip renders the header chip shown while an overlay's
+// favorites-only filter is active (F turns it off).
+func (a *App) overlayFavoritesOnlyChip(on bool) string {
+	if !on {
+		return ""
+	}
+	return ansiStyled("  "+T("favorites_only_chip"), yellow, "", true) + " " + a.renderChip(actionFavoritesOnly)
+}
+
 // renderSharedTrackList renders a track-list panel using the supplied
 // TrackListContext.  It produces the full bordered panel (header + divider +
 // rows) at the given dimensions and is the single source of truth for track-

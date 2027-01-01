@@ -202,22 +202,62 @@ func (a *App) topPlayedDisplayedTracks() []library.Track {
 	return out
 }
 
-// recomputeTopPlayedFilter rebuilds tpFiltered from tpQuery over the base
-// (windowed) indices without trying to keep the previously selected real
-// row, which may have been removed.
-func (a *App) recomputeTopPlayedFilter() {
-	if a.tpQuery == "" {
+// rebuildTopPlayedFiltered recomputes tpFiltered from the windowed base using
+// the active search query and favorites-only filter, keeping the cursor on the
+// previously selected real entry when it still passes.
+func (a *App) rebuildTopPlayedFiltered() {
+	if !a.topPlayedFilterVisible() {
 		a.tpFiltered = nil
+		a.clampTopPlayedCursor()
 		return
+	}
+	prevReal := -1
+	if a.tpFiltered != nil && a.tpCursor >= 0 && a.tpCursor < len(a.tpFiltered) {
+		prevReal = a.tpFiltered[a.tpCursor]
 	}
 	base := a.topPlayedBaseIndices()
 	idxs := make([]int, 0, len(base))
 	for _, i := range base {
-		if a.topPlayedMatches(i, a.tpQuery) {
-			idxs = append(idxs, i)
+		if a.tpFavoritesOnly && !a.favoriteID(a.tpEntries[i].Track.ID) {
+			continue
 		}
+		if a.tpQuery != "" && !a.topPlayedMatches(i, a.tpQuery) {
+			continue
+		}
+		idxs = append(idxs, i)
 	}
 	a.tpFiltered = idxs
+	a.tpCursor = 0
+	if prevReal >= 0 {
+		for i, idx := range idxs {
+			if idx == prevReal {
+				a.tpCursor = i
+				break
+			}
+		}
+	}
+	a.clampTopPlayedCursor()
+}
+
+// recomputeTopPlayedFilter rebuilds tpFiltered after the window or entries
+// changed.
+func (a *App) recomputeTopPlayedFilter() {
+	a.rebuildTopPlayedFiltered()
+}
+
+// toggleTopPlayedFavoritesOnly flips the top-played overlay favorites-only
+// filter, rebuilds the displayed rows and reports the state in the status bar.
+func (a *App) toggleTopPlayedFavoritesOnly() {
+	on := !a.tpFavoritesOnly
+	a.tpFavoritesOnly = on
+	a.rebuildTopPlayedFiltered()
+	a.keepTopPlayedCursorVisible()
+	if on {
+		a.statusMsg = T("favorites_only_on")
+	} else {
+		a.statusMsg = T("favorites_only_off")
+	}
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 }
 
 // ── Filter ───────────────────────────────────────────────────────────────────
@@ -266,7 +306,7 @@ func (a *App) topPlayedAt(pos int) store.PlayStatEntry {
 
 // topPlayedFilterVisible reports whether a top-played overlay filter is active.
 func (a *App) topPlayedFilterVisible() bool {
-	return a.tpQuery != ""
+	return a.tpQuery != "" || a.tpFavoritesOnly
 }
 
 // topPlayedSearchScope reports whether the shared search input currently
@@ -284,95 +324,86 @@ func (a *App) topPlayedMatches(idx int, raw string) bool {
 	return a.matchTrackQueryInStats(a.tpEntries[idx].Track, raw)
 }
 
-// applyTopPlayedFilter rebuilds tpFiltered from the shared search input.
+// applyTopPlayedFilter rebuilds tpFiltered from the shared search input and
+// the favorites-only filter.
 func (a *App) applyTopPlayedFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
 	a.ensurePlayCountsForQuery(raw)
-	if raw == "" {
-		if a.tpFiltered == nil && a.tpQuery == "" {
-			return
-		}
-		keepIdx := -1
-		if a.tpFiltered != nil && a.tpCursor >= 0 && a.tpCursor < len(a.tpFiltered) {
-			keepIdx = a.tpFiltered[a.tpCursor]
-		}
-		a.tpFiltered = nil
-		a.tpQuery = ""
+	a.tpQuery = raw
+	if !a.topPlayedFilterVisible() && a.tpFiltered == nil {
+		return
+	}
+	keepIdx := -1
+	if a.tpFiltered != nil && a.tpCursor >= 0 && a.tpCursor < len(a.tpFiltered) {
+		keepIdx = a.tpFiltered[a.tpCursor]
+	}
+	a.rebuildTopPlayedFiltered()
+	if !a.topPlayedFilterVisible() {
 		if keepIdx >= 0 {
 			a.tpCursor = keepIdx
 		}
 		a.clampTopPlayedCursor()
-		return
 	}
-	prevReal := -1
-	if a.tpFiltered != nil && a.tpCursor >= 0 && a.tpCursor < len(a.tpFiltered) {
-		prevReal = a.tpFiltered[a.tpCursor]
-	}
-	base := a.topPlayedBaseIndices()
-	idxs := make([]int, 0, len(base))
-	for _, i := range base {
-		if a.topPlayedMatches(i, raw) {
-			idxs = append(idxs, i)
-		}
-	}
-	a.tpFiltered = idxs
-	a.tpQuery = raw
-	a.tpCursor = 0
-	if prevReal >= 0 {
-		for i, idx := range idxs {
-			if idx == prevReal {
-				a.tpCursor = i
-				break
-			}
-		}
-	}
-	a.clampTopPlayedCursor()
 }
 
-// refreshTopPlayedFilter recomputes the active filter after stats changed.
+// refreshTopPlayedFilter recomputes the active filter after stats or
+// favorites changed.
 func (a *App) refreshTopPlayedFilter() {
-	if a.tpQuery == "" {
-		a.clampTopPlayedCursor()
-		return
-	}
-	prevReal := -1
-	if a.tpFiltered != nil && a.tpCursor >= 0 && a.tpCursor < len(a.tpFiltered) {
-		prevReal = a.tpFiltered[a.tpCursor]
-	}
-	base := a.topPlayedBaseIndices()
-	idxs := make([]int, 0, len(base))
-	for _, i := range base {
-		if a.topPlayedMatches(i, a.tpQuery) {
-			idxs = append(idxs, i)
-		}
-	}
-	a.tpFiltered = idxs
-	a.tpCursor = 0
-	if prevReal >= 0 {
-		for i, idx := range idxs {
-			if idx == prevReal {
-				a.tpCursor = i
-				break
-			}
-		}
-	}
-	a.clampTopPlayedCursor()
+	a.rebuildTopPlayedFiltered()
 }
 
-// clearTopPlayedFilter resets the filter and the shared search input.
+// clearTopPlayedFilter clears the active top-played filter layer: the search
+// query first (keeping favorites-only active), otherwise the favorites-only
+// filter.  The cursor returns to the previously selected real entry.
 func (a *App) clearTopPlayedFilter() {
 	keepIdx := -1
 	if a.tpFiltered != nil && a.tpCursor >= 0 && a.tpCursor < len(a.tpFiltered) {
 		keepIdx = a.tpFiltered[a.tpCursor]
 	}
-	a.tpFiltered = nil
-	a.tpQuery = ""
-	a.searchInput.SetValue("")
-	a.searchInput.Blur()
-	if keepIdx >= 0 {
-		a.tpCursor = keepIdx
+	switch {
+	case a.tpQuery != "":
+		a.tpQuery = ""
+		a.searchInput.SetValue("")
+		a.searchInput.Blur()
+		if a.tpFavoritesOnly {
+			a.tpFiltered = nil
+			a.rebuildTopPlayedFiltered()
+			a.tpCursorToReal(keepIdx)
+			a.clampTopPlayedCursor()
+			return
+		}
+		a.tpFiltered = nil
+		if keepIdx >= 0 {
+			a.tpCursor = keepIdx
+		}
+		a.clampTopPlayedCursor()
+	case a.tpFavoritesOnly:
+		a.tpFavoritesOnly = false
+		a.tpFiltered = nil
+		if keepIdx >= 0 {
+			a.tpCursor = keepIdx
+		}
+		a.clampTopPlayedCursor()
 	}
-	a.clampTopPlayedCursor()
+}
+
+// tpCursorToReal moves the cursor to the displayed row holding real index
+// realIdx, or row 0 when it is not visible.
+func (a *App) tpCursorToReal(realIdx int) {
+	a.tpCursor = 0
+	if realIdx < 0 {
+		return
+	}
+	if a.tpFiltered != nil {
+		for i, idx := range a.tpFiltered {
+			if idx == realIdx {
+				a.tpCursor = i
+				return
+			}
+		}
+		return
+	}
+	a.tpCursor = realIdx
 }
 
 // clampTopPlayedCursor keeps tpCursor inside the displayed range.
@@ -507,6 +538,7 @@ func (a *App) handleTopPlayedAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.tpWindow = nil
 		a.tpFiltered = nil
 		a.tpQuery = ""
+		a.tpFavoritesOnly = false
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
 		a.tpCursor = 0
@@ -531,6 +563,8 @@ func (a *App) handleTopPlayedAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.handleTopPlayedSort()
 	case actionTopPlayedSortDesc:
 		a.toggleTopPlayedSortDesc()
+	case actionFavoritesOnly:
+		a.toggleTopPlayedFavoritesOnly()
 	case actionJumpPlaying:
 		a.jumpTopPlayedToPlaying()
 	}

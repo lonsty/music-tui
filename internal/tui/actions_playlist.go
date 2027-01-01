@@ -987,6 +987,16 @@ func (a *App) cmdLoadFavoritesSet() tea.Cmd {
 	}
 }
 
+// favoriteID reports whether trackID is in the loaded Favorites set.  It is
+// false while the favorites set has not been loaded yet.
+func (a *App) favoriteID(id string) bool {
+	if !a.favoriteSetReady || id == "" {
+		return false
+	}
+	_, ok := a.favoriteSet[id]
+	return ok
+}
+
 // favoriteMark returns the 2-column favorite marker prefix for trackID:
 // a filled heart + space when the track is in Favorites, two spaces
 // otherwise.  ok is false while the favorite set has not been loaded (the

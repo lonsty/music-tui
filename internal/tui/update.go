@@ -342,6 +342,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				a.syncRowMarquee()
 			}
 			a.refreshPlaylistFavoritesFilter()
+			a.refreshOverlayFavoritesFilters()
 		}
 		return a, nil
 
@@ -355,6 +356,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.syncRowMarquee()
 		}
 		a.refreshPlaylistFavoritesFilter()
+		a.refreshOverlayFavoritesFilters()
 		if msg.label != "" {
 			if msg.favorite {
 				a.statusMsg = iconHeartFilled() + " " + msg.label
@@ -385,6 +387,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				a.syncRowMarquee()
 			}
 			a.refreshPlaylistFavoritesFilter()
+			a.refreshOverlayFavoritesFilters()
 		}
 		// Show feedback only for explicit user actions (trackTitle is set by
 		// cmdToggleFavorite; cmdCheckFavorite leaves it empty).
@@ -432,7 +435,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		a.lsRows = msg.rows
 		a.lsTracks = msg.tracks
-		a.lsStats = store.AggregateListeningStatsWithPlaysTop(a.lsRows, a.lsTracks, a.lsQuery, 0, a.listeningStatsTopLimit(), a.playCountLookupForQuery(a.lsQuery))
+		a.recomputeListeningStats()
 		a.lsLoaded = true
 		a.clampListeningStatsCursor()
 		if a.activeOvl == overlayListeningStats || a.activeOvl == overlayListeningStatsSearch {

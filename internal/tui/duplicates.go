@@ -88,17 +88,43 @@ func (a *App) rebuildDuplicatesDisplay() {
 	} else {
 		a.dupOrder = order
 	}
-	if a.dupQuery == "" {
+	if !a.duplicatesFilterVisible() {
 		a.dupFiltered = nil
 		return
 	}
 	idxs := make([]int, 0, len(order))
 	for _, gidx := range order {
-		if a.duplicatesGroupMatches(gidx, a.dupQuery) {
+		if a.duplicatesGroupVisible(gidx) {
 			idxs = append(idxs, gidx)
 		}
 	}
 	a.dupFiltered = idxs
+}
+
+// duplicatesGroupFavorite reports whether any member of group gidx is in the
+// loaded Favorites set.
+func (a *App) duplicatesGroupFavorite(gidx int) bool {
+	if gidx < 0 || gidx >= len(a.dupGroups) {
+		return false
+	}
+	for i := range a.dupGroups[gidx].Tracks {
+		if a.favoriteID(a.dupGroups[gidx].Tracks[i].ID) {
+			return true
+		}
+	}
+	return false
+}
+
+// duplicatesGroupVisible reports whether group gidx passes the active search
+// query and favorites-only filter.
+func (a *App) duplicatesGroupVisible(gidx int) bool {
+	if a.dupFavoritesOnly && !a.duplicatesGroupFavorite(gidx) {
+		return false
+	}
+	if a.dupQuery != "" && !a.duplicatesGroupMatches(gidx, a.dupQuery) {
+		return false
+	}
+	return true
 }
 
 // duplicatesBestQuality returns the library format-quality rank of the best
@@ -139,7 +165,7 @@ func (a *App) duplicatesAt(pos int) (library.DuplicateGroup, bool) {
 
 // duplicatesFilterVisible reports whether a duplicate-report filter is active.
 func (a *App) duplicatesFilterVisible() bool {
-	return a.dupQuery != ""
+	return a.dupQuery != "" || a.dupFavoritesOnly
 }
 
 // duplicatesSearchScope reports whether the shared search input currently
@@ -153,23 +179,54 @@ func (a *App) duplicatesSearchScope() bool {
 func (a *App) applyDuplicatesFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
 	a.ensurePlayCountsForQuery(raw)
+	wasFiltered := a.duplicatesFilterVisible()
 	a.dupQuery = raw
-	if raw != "" {
-		a.dupCursor = 0
+	if a.duplicatesFilterVisible() {
+		if raw != "" || !wasFiltered {
+			a.dupCursor = 0
+		}
 	}
 	a.rebuildDuplicatesDisplay()
-	if raw != "" {
+	if a.duplicatesFilterVisible() {
 		a.clampDuplicatesCursor()
 	}
 }
 
-// clearDuplicatesFilter resets the filter and the shared search input.
-func (a *App) clearDuplicatesFilter() {
-	a.dupQuery = ""
-	a.dupFiltered = nil
-	a.searchInput.SetValue("")
-	a.searchInput.Blur()
+// toggleDuplicatesFavoritesOnly flips the duplicate-report favorites-only
+// filter, rebuilds the display and reports the state in the status bar.
+func (a *App) toggleDuplicatesFavoritesOnly() {
+	on := !a.dupFavoritesOnly
+	a.dupFavoritesOnly = on
+	if on {
+		a.dupCursor = 0
+	}
+	a.rebuildDuplicatesDisplay()
 	a.clampDuplicatesCursor()
+	a.keepDuplicatesCursorVisible()
+	if on {
+		a.statusMsg = T("favorites_only_on")
+	} else {
+		a.statusMsg = T("favorites_only_off")
+	}
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+}
+
+// clearDuplicatesFilter clears the active duplicate-report filter layer: the
+// search query first (keeping favorites-only active), otherwise the
+// favorites-only filter.
+func (a *App) clearDuplicatesFilter() {
+	switch {
+	case a.dupQuery != "":
+		a.dupQuery = ""
+		a.searchInput.SetValue("")
+		a.searchInput.Blur()
+		a.rebuildDuplicatesDisplay()
+		a.clampDuplicatesCursor()
+	case a.dupFavoritesOnly:
+		a.dupFavoritesOnly = false
+		a.rebuildDuplicatesDisplay()
+		a.clampDuplicatesCursor()
+	}
 }
 
 // duplicatesSortLabel returns the localized label for a duplicate sort order.
@@ -316,10 +373,10 @@ func (a *App) undoDuplicatesSort() {
 	a.saveSetting(store.KeyDuplicatesSortDesc, sortDescValue(false))
 	a.dupOrder = nil
 	a.dupFiltered = nil
-	if a.dupQuery != "" {
+	if a.duplicatesFilterVisible() {
 		idxs := make([]int, 0, len(a.dupGroups))
 		for gidx := range a.dupGroups {
-			if a.duplicatesGroupMatches(gidx, a.dupQuery) {
+			if a.duplicatesGroupVisible(gidx) {
 				idxs = append(idxs, gidx)
 			}
 		}
@@ -494,6 +551,8 @@ func (a *App) handleDuplicatesAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.handleDuplicatesSortDesc()
 	case actionDuplicatesUndoSort:
 		a.undoDuplicatesSort()
+	case actionFavoritesOnly:
+		a.toggleDuplicatesFavoritesOnly()
 	}
 	return nil
 }

@@ -164,6 +164,7 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 		QueueState: QueueState{
 			queueSortOrder: prefs.queueSortOrder,
 			queueSortDesc:  prefs.queueSortDesc,
+			qHideSkipped:   prefs.qHideSkipped,
 		},
 		LibraryState: LibraryState{
 			formatPref:      prefs.formatPref,
@@ -280,6 +281,8 @@ type restoredPrefs struct {
 	ovlSortRev   bool
 	// Playlist-list missing-only filter restored at startup.
 	plListMissingOnly bool
+	// Queue hide-skipped view restored at startup.
+	qHideSkipped bool
 }
 
 // applyGlobalPrefs restores process-global preferences (UI language and icon
@@ -332,7 +335,7 @@ func restorePreferences(st *store.Store) restoredPrefs {
 		store.KeyAddOvlSort, store.KeyAddOvlSortDesc, store.KeyAddOvlRev,
 		store.KeyRecentDays, store.KeyTopPlayedDays, store.KeyListeningStatsDays,
 		store.KeyLocalAddedWindowDays, store.KeyPlaylistFavoritesOnly, store.KeyPlaylistListMissingOnly,
-		store.KeyListeningStatsTopLimit))
+		store.KeyListeningStatsTopLimit, store.KeyQueueHideSkipped))
 }
 
 // loadSettingMap reads the given keys in one batched query (nil store yields
@@ -374,6 +377,7 @@ func restorePreferencesMap(settings map[string]string) restoredPrefs {
 	prefs.favoritesOnly = settings[store.KeyFavoritesOnly] == store.ValFavoritesOnlyYes
 	prefs.plFavoritesOnly = settings[store.KeyPlaylistFavoritesOnly] == store.ValFavoritesOnlyYes
 	prefs.plListMissingOnly = settings[store.KeyPlaylistListMissingOnly] == store.ValFavoritesOnlyYes
+	prefs.qHideSkipped = settings[store.KeyQueueHideSkipped] == store.ValFavoritesOnlyYes
 	prefs.sortDesc = settings[store.KeySortDesc] == store.ValSortDescYes
 	prefs.localView = parseLocalView(settings[store.KeyLocalView])
 	if raw := settings[store.KeyPlaylistSortOrder]; raw != "" {

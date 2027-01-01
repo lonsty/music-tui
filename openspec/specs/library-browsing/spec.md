@@ -701,7 +701,7 @@ Albums 与 Artists 分组列表的右侧曲目计数列 SHALL 按当前分组中
 
 ### Requirement: 仅收藏筛选
 
-本地曲库 SHALL 提供「仅收藏」筛选：在曲目列表、下钻曲目列表与专辑/艺术家分组视图按 `F`（`library.only_favorites`）开启后只显示收藏歌单内的曲目及包含收藏曲目的分组，再次按下恢复全部曲目；开启时曲目列表与分组标题 SHALL 显示 `Favorites only` 标签并给出 `Favorites only: on/off` 瞬态状态。状态 SHALL 持久化到设置键 `favorites_only`（`1` 开 / 其余关），重启后恢复；收藏集合加载完成或收藏变更后 SHALL 自动重算当前筛选；筛选可见时 `Esc` SHALL 先清除该筛选并回到完整曲库。本地库该筛选 SHALL NOT 影响歌单曲目层级与各浮层。
+本地曲库 SHALL 提供「仅收藏」筛选：在曲目列表、下钻曲目列表与专辑/艺术家分组视图按 `F`（`library.only_favorites`）开启后只显示收藏歌单内的曲目及包含收藏曲目的分组，再次按下恢复全部曲目；开启时曲目列表与分组标题 SHALL 显示 `Favorites only` 标签并给出 `Favorites only: on/off` 瞬态状态。状态 SHALL 持久化到设置键 `favorites_only`（`1` 开 / 其余关），重启后恢复；收藏集合加载完成或收藏变更后 SHALL 自动重算当前筛选；筛选可见时 `Esc` SHALL 先清除该筛选并回到完整曲库。本地库该筛选 SHALL NOT 影响歌单曲目层级与各浮层（浮层的仅收藏筛选见 `playback-history` 的「浮层仅收藏筛选」，不读写 `favorites_only`）。
 
 #### Scenario: 切换仅收藏筛选
 

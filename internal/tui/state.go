@@ -602,6 +602,10 @@ type RecentState struct {
 	// recentSortDesc reverses the recent overlay display order (replay.sort_desc).
 	recentSortDesc bool
 
+	// rFavoritesOnly keeps only favorite tracks in the recent overlay
+	// (F, session-only; cleared when the overlay closes).
+	rFavoritesOnly bool
+
 	// recentSortUndo is the 5-second undo snapshot for the last replay.sort
 	// (pre-sort ID order and cursor).  It shares the undo slot with clear /
 	// remove: the newest operation wins.
@@ -648,6 +652,10 @@ type TopPlayedState struct {
 	// tpSortDesc reverses the top-played overlay display order.
 	tpSortDesc bool
 
+	// tpFavoritesOnly keeps only favorite tracks in the top-played overlay
+	// (F, session-only; cleared when the overlay closes).
+	tpFavoritesOnly bool
+
 	// tpSortUndo is the 5-second undo snapshot for the last top_played.sort.
 	// It shares the undo slot with stats clear: the newest operation wins.
 	tpSortUndo *undoOverlaySort
@@ -668,6 +676,9 @@ type DuplicatesState struct {
 	// dupSortUndo is the 5-second undo snapshot for the last duplicates.sort
 	// or duplicates.sort_desc action (pre/post display group keys and cursor).
 	dupSortUndo *undoOverlaySort
+	// dupFavoritesOnly keeps only duplicate groups with a favorite member
+	// (F, session-only; cleared when the overlay closes).
+	dupFavoritesOnly bool
 }
 
 // ListeningStatsState holds the aggregated play-log statistics shown by the
@@ -681,6 +692,9 @@ type ListeningStatsState struct {
 	lsCursor   int // index into lsStats.TopTracks
 	lsQuery    string
 	lsDays     int // listening-statistics window in UTC days (0 = all time)
+	// lsFavoritesOnly restricts the statistics to favorite tracks (F,
+	// session-only; cleared when the overlay closes).
+	lsFavoritesOnly bool
 	// lsRows and lsTracks are the raw play log and library snapshot loaded
 	// when the overlay opens, kept so a search filter can re-aggregate in
 	// memory.  Dropped when the overlay closes.

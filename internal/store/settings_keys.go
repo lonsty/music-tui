@@ -84,6 +84,9 @@ const (
 	// KeyQueueSkipped stores the queued track IDs flagged skipped as a JSON
 	// array.  Cleared when the queue is emptied.
 	KeyQueueSkipped = "queue_skipped"
+	// KeyQueueHideSkipped stores whether the queue overlay hides skipped
+	// entries ("1" on, anything else off; missing means off).
+	KeyQueueHideSkipped = "queue_hide_skipped"
 	// KeyLyricsOffsetPrefix is the prefix for per-track lyrics timing offsets,
 	// stored in milliseconds.  Append the Track.ID to form the full key.
 	KeyLyricsOffsetPrefix = "lyrics_offset."

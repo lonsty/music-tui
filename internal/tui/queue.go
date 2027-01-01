@@ -311,9 +311,23 @@ func (a *App) rebuildQueueVisibleFilter() {
 	a.clampQueueCursor()
 }
 
+// setQueueHideSkipped updates the hide-skipped view flag and persists it to
+// the queue_hide_skipped setting (written only when the value changes, or when
+// persist is forced).
+func (a *App) setQueueHideSkipped(on, persist bool) {
+	if a.qHideSkipped == on && !persist {
+		return
+	}
+	a.qHideSkipped = on
+	if persist && a.st != nil {
+		a.saveSetting(store.KeyQueueHideSkipped, sortDescValue(on))
+	}
+}
+
 // toggleQueueHideSkipped flips the hide-skipped view of the queue overlay.
 // Turning it on with no skipped entries leaves the view unchanged and shows a
 // notice; otherwise the view is recomputed and the hidden count is reported.
+// The choice is persisted so it survives closing the overlay and restarts.
 func (a *App) toggleQueueHideSkipped() {
 	if !a.qHideSkipped {
 		hidden := a.queueSkippedVisibleCount()
@@ -322,7 +336,7 @@ func (a *App) toggleQueueHideSkipped() {
 			a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 			return
 		}
-		a.qHideSkipped = true
+		a.setQueueHideSkipped(true, true)
 		a.rebuildQueueVisibleFilter()
 		a.ovlScrollRow = 0
 		a.keepQueueCursorVisible()
@@ -330,7 +344,7 @@ func (a *App) toggleQueueHideSkipped() {
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 		return
 	}
-	a.qHideSkipped = false
+	a.setQueueHideSkipped(false, true)
 	a.rebuildQueueVisibleFilter()
 	a.ovlScrollRow = 0
 	a.keepQueueCursorVisible()
@@ -394,7 +408,7 @@ func (a *App) clearQueueFilter() {
 	}
 	a.qFiltered = nil
 	a.qQuery = ""
-	a.qHideSkipped = false
+	a.setQueueHideSkipped(false, true)
 	a.searchInput.SetValue("")
 	a.searchInput.Blur()
 	if keepIdx >= 0 {
@@ -589,7 +603,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
-			a.qHideSkipped = false
+			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
 		}
@@ -633,7 +647,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
-			a.qHideSkipped = false
+			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
 		}
@@ -671,7 +685,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
-			a.qHideSkipped = false
+			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
 		}
@@ -712,7 +726,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
-			a.qHideSkipped = false
+			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
 		}
@@ -744,7 +758,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 		a.qFiltered = nil
 		a.qQuery = ""
-		a.qHideSkipped = false
+		a.setQueueHideSkipped(false, true)
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
 		a.ids = nil
@@ -805,7 +819,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
-			a.qHideSkipped = false
+			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
 		}

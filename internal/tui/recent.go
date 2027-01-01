@@ -320,7 +320,7 @@ func (a *App) recentTrackAt(pos int) library.Track {
 
 // recentFilterVisible reports whether a recent-overlay filter is active.
 func (a *App) recentFilterVisible() bool {
-	return a.rQuery != ""
+	return a.rQuery != "" || a.rFavoritesOnly
 }
 
 // recentSearchScope reports whether the shared search input currently drives
@@ -339,103 +339,140 @@ func (a *App) recentMatches(idx int, raw string) bool {
 	return a.matchTrackQueryInStats(a.recentTracks[idx], raw)
 }
 
-// applyRecentFilter rebuilds rFiltered from the shared search input.  When the
-// query becomes empty the filter is cleared while the selected entry keeps its
-// position in the full history.
+// rebuildRecentFiltered recomputes rFiltered from the windowed base using the
+// active search query and favorites-only filter, keeping the cursor on the
+// previously selected real entry when it still passes.  When neither filter is
+// active rFiltered is cleared.
+func (a *App) rebuildRecentFiltered() {
+	if !a.recentFilterVisible() {
+		a.rFiltered = nil
+		a.clampRecentCursor()
+		return
+	}
+	prevReal := -1
+	if a.rFiltered != nil && a.recentCursor >= 0 && a.recentCursor < len(a.rFiltered) {
+		prevReal = a.rFiltered[a.recentCursor]
+	}
+	base := a.recentBaseIndices()
+	idxs := make([]int, 0, len(base))
+	for _, i := range base {
+		if a.rFavoritesOnly && !a.favoriteID(a.recentTracks[i].ID) {
+			continue
+		}
+		if a.rQuery != "" && !a.recentMatches(i, a.rQuery) {
+			continue
+		}
+		idxs = append(idxs, i)
+	}
+	a.rFiltered = idxs
+	a.recentCursor = 0
+	if prevReal >= 0 {
+		for i, idx := range idxs {
+			if idx == prevReal {
+				a.recentCursor = i
+				break
+			}
+		}
+	}
+	a.clampRecentCursor()
+}
+
+// recentCursorToReal moves the cursor to the displayed row holding real index
+// realIdx, or row 0 when it is not visible.
+func (a *App) recentCursorToReal(realIdx int) {
+	a.recentCursor = 0
+	if realIdx < 0 {
+		return
+	}
+	if a.rFiltered != nil {
+		for i, idx := range a.rFiltered {
+			if idx == realIdx {
+				a.recentCursor = i
+				return
+			}
+		}
+		return
+	}
+	a.recentCursor = realIdx
+}
+
+// applyRecentFilter rebuilds rFiltered from the shared search input and the
+// favorites-only filter.  When both become empty the filter is cleared while
+// the selected entry keeps its position in the full history.
 func (a *App) applyRecentFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
 	a.ensurePlayCountsForQuery(raw)
-	if raw == "" {
-		if a.rFiltered == nil && a.rQuery == "" {
-			return
-		}
-		keepIdx := -1
-		if a.rFiltered != nil && a.recentCursor >= 0 && a.recentCursor < len(a.rFiltered) {
-			keepIdx = a.rFiltered[a.recentCursor]
-		}
-		a.rFiltered = nil
-		a.rQuery = ""
+	a.rQuery = raw
+	if !a.recentFilterVisible() && a.rFiltered == nil {
+		return
+	}
+	keepIdx := -1
+	if a.rFiltered != nil && a.recentCursor >= 0 && a.recentCursor < len(a.rFiltered) {
+		keepIdx = a.rFiltered[a.recentCursor]
+	}
+	a.rebuildRecentFiltered()
+	if !a.recentFilterVisible() {
 		if keepIdx >= 0 {
 			a.recentCursor = keepIdx
 		}
 		a.clampRecentCursor()
-		return
 	}
-	prevReal := -1
-	if a.rFiltered != nil && a.recentCursor >= 0 && a.recentCursor < len(a.rFiltered) {
-		prevReal = a.rFiltered[a.recentCursor]
-	}
-	base := a.recentBaseIndices()
-	idxs := make([]int, 0, len(base))
-	for _, i := range base {
-		if a.recentMatches(i, raw) {
-			idxs = append(idxs, i)
-		}
-	}
-	a.rFiltered = idxs
-	a.rQuery = raw
-	a.recentCursor = 0
-	if prevReal >= 0 {
-		for i, idx := range idxs {
-			if idx == prevReal {
-				a.recentCursor = i
-				break
-			}
-		}
-	}
-	a.clampRecentCursor()
 }
 
-// refreshRecentFilter recomputes the active filter after the history changed.
+// refreshRecentFilter recomputes the active filter after the history or
+// favorites changed.
 func (a *App) refreshRecentFilter() {
-	if a.rQuery == "" {
-		if a.rFiltered != nil {
-			// The filter was dropped (e.g. history changed): fall back to the
-			// windowed view.
-			a.rFiltered = nil
-		}
-		a.clampRecentCursor()
-		return
-	}
-	prevReal := -1
-	if a.rFiltered != nil && a.recentCursor >= 0 && a.recentCursor < len(a.rFiltered) {
-		prevReal = a.rFiltered[a.recentCursor]
-	}
-	base := a.recentBaseIndices()
-	idxs := make([]int, 0, len(base))
-	for _, i := range base {
-		if a.recentMatches(i, a.rQuery) {
-			idxs = append(idxs, i)
-		}
-	}
-	a.rFiltered = idxs
-	a.recentCursor = 0
-	if prevReal >= 0 {
-		for i, idx := range idxs {
-			if idx == prevReal {
-				a.recentCursor = i
-				break
-			}
-		}
-	}
-	a.clampRecentCursor()
+	a.rebuildRecentFiltered()
 }
 
-// clearRecentFilter resets the recent overlay filter and the shared input.
-// The cursor returns to the real history entry that was selected.
+// toggleRecentFavoritesOnly flips the recent overlay favorites-only filter,
+// rebuilds the displayed rows and reports the state in the status bar.
+func (a *App) toggleRecentFavoritesOnly() {
+	on := !a.rFavoritesOnly
+	a.rFavoritesOnly = on
+	a.rebuildRecentFiltered()
+	a.keepRecentCursorVisible()
+	if on {
+		a.statusMsg = T("favorites_only_on")
+	} else {
+		a.statusMsg = T("favorites_only_off")
+	}
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+}
+
+// clearRecentFilter clears the active recent-overlay filter layer: the search
+// query first (keeping favorites-only active), otherwise the favorites-only
+// filter.  The cursor returns to the previously selected real history entry.
 func (a *App) clearRecentFilter() {
 	keepIdx := -1
 	if a.rFiltered != nil && a.recentCursor >= 0 && a.recentCursor < len(a.rFiltered) {
 		keepIdx = a.rFiltered[a.recentCursor]
 	}
-	a.rFiltered = nil
-	a.rQuery = ""
-	a.searchInput.SetValue("")
-	a.searchInput.Blur()
-	if keepIdx >= 0 {
-		a.recentCursor = keepIdx
+	switch {
+	case a.rQuery != "":
+		a.rQuery = ""
+		a.searchInput.SetValue("")
+		a.searchInput.Blur()
+		if a.rFavoritesOnly {
+			a.rFiltered = nil
+			a.rebuildRecentFiltered()
+			a.recentCursorToReal(keepIdx)
+			a.clampRecentCursor()
+			return
+		}
+		a.rFiltered = nil
+		if keepIdx >= 0 {
+			a.recentCursor = keepIdx
+		}
+		a.clampRecentCursor()
+	case a.rFavoritesOnly:
+		a.rFavoritesOnly = false
+		a.rFiltered = nil
+		if keepIdx >= 0 {
+			a.recentCursor = keepIdx
+		}
+		a.clampRecentCursor()
 	}
-	a.clampRecentCursor()
 }
 
 // clampRecentCursor keeps the recent-overlay cursor inside the displayed
@@ -586,6 +623,7 @@ func (a *App) handleRecentAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.recentWindow = nil
 		a.rFiltered = nil
 		a.rQuery = ""
+		a.rFavoritesOnly = false
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
 		a.recentCursor = 0
@@ -610,6 +648,8 @@ func (a *App) handleRecentAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.handleRecentSort()
 	case actionReplaySortDesc:
 		a.toggleRecentSortDesc()
+	case actionFavoritesOnly:
+		a.toggleRecentFavoritesOnly()
 	case actionJumpPlaying:
 		a.jumpRecentToPlaying()
 	}

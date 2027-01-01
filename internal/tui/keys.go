@@ -117,14 +117,19 @@ func (a *App) closeOverlay() {
 		// The undo snapshot is transient; the sort field, direction and day
 		// window are persisted view preferences and stay as set.
 		a.recentSortUndo = nil
+		a.rFavoritesOnly = false
+		a.rFiltered = nil
 	case overlayTopPlayed:
 		a.tpSortUndo = nil
+		a.tpFavoritesOnly = false
+		a.tpFiltered = nil
 	case overlayDuplicates, overlayDuplicatesSearch:
 		// Filter and query are transient; the sort preference persists.
 		a.dupOrder = nil
 		a.dupFiltered = nil
 		a.dupSortUndo = nil
 		a.dupQuery = ""
+		a.dupFavoritesOnly = false
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
 	case overlayListeningStats, overlayListeningStatsSearch:
@@ -136,6 +141,7 @@ func (a *App) closeOverlay() {
 		a.lsStats = store.ListeningStats{}
 		a.lsLoaded = false
 		a.lsCursor = 0
+		a.lsFavoritesOnly = false
 		a.undoPlayLog = nil
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()

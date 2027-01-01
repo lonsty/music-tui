@@ -46,7 +46,7 @@ func (a *App) cmdLoadListeningStats() tea.Cmd {
 // listeningStatsFilterVisible reports whether a listening-statistics filter is
 // active.
 func (a *App) listeningStatsFilterVisible() bool {
-	return a.lsQuery != ""
+	return a.lsQuery != "" || a.lsFavoritesOnly
 }
 
 // listeningStatsSearchScope reports whether the shared search input currently
@@ -121,8 +121,43 @@ func (a *App) cycleListeningStatsTopLimit(now time.Time) tea.Cmd {
 func (a *App) recomputeListeningStats() {
 	rows := a.listeningStatsVisibleRows()
 	lookup := a.playCountLookupForQuery(a.lsQuery)
-	a.lsStats = store.AggregateListeningStatsWithPlaysTop(rows, a.lsTracks, a.lsQuery, 0, a.listeningStatsTopLimit(), lookup)
+	a.lsStats = store.AggregateListeningStatsWithPlaysTop(rows, a.listeningStatsFilteredTracks(), a.lsQuery, 0, a.listeningStatsTopLimit(), lookup)
 	a.clampListeningStatsCursor()
+}
+
+// listeningStatsFilteredTracks returns the library snapshot used for
+// aggregation and group actions: the whole loaded snapshot, or only favorite
+// tracks while the favorites-only filter is active (non-favorite play-log rows
+// then resolve to no track and drop out of every aggregate).
+func (a *App) listeningStatsFilteredTracks() []library.Track {
+	if !a.lsFavoritesOnly {
+		return a.lsTracks
+	}
+	out := make([]library.Track, 0, len(a.lsTracks))
+	for i := range a.lsTracks {
+		if a.favoriteID(a.lsTracks[i].ID) {
+			out = append(out, a.lsTracks[i])
+		}
+	}
+	return out
+}
+
+// toggleListeningStatsFavoritesOnly flips the listening-statistics favorites-
+// only filter, recomputes the statistics and reports the state in the status
+// bar.
+func (a *App) toggleListeningStatsFavoritesOnly() {
+	on := !a.lsFavoritesOnly
+	a.lsFavoritesOnly = on
+	a.recomputeListeningStats()
+	a.lsCursor = 0
+	a.ovlScrollRow = 0
+	a.keepListeningStatsCursorVisible()
+	if on {
+		a.statusMsg = T("favorites_only_on")
+	} else {
+		a.statusMsg = T("favorites_only_off")
+	}
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 }
 
 // cycleListeningStatsWindow advances lsDays through the window presets and
@@ -151,15 +186,26 @@ func (a *App) applyListeningStatsFilter() {
 	a.keepListeningStatsCursorVisible()
 }
 
-// clearListeningStatsFilter resets the filter and the shared search input.
+// clearListeningStatsFilter clears the active listening-statistics filter
+// layer: the search query first (keeping favorites-only active), otherwise
+// the favorites-only filter.
 func (a *App) clearListeningStatsFilter() {
-	a.lsQuery = ""
-	a.searchInput.SetValue("")
-	a.searchInput.Blur()
-	a.recomputeListeningStats()
-	a.lsCursor = 0
-	a.ovlScrollRow = 0
-	a.keepListeningStatsCursorVisible()
+	switch {
+	case a.lsQuery != "":
+		a.lsQuery = ""
+		a.searchInput.SetValue("")
+		a.searchInput.Blur()
+		a.recomputeListeningStats()
+		a.lsCursor = 0
+		a.ovlScrollRow = 0
+		a.keepListeningStatsCursorVisible()
+	case a.lsFavoritesOnly:
+		a.lsFavoritesOnly = false
+		a.recomputeListeningStats()
+		a.lsCursor = 0
+		a.ovlScrollRow = 0
+		a.keepListeningStatsCursorVisible()
+	}
 }
 
 // openListeningStatsOverlay shows the listening-statistics overlay; the data
@@ -394,16 +440,16 @@ func (a *App) handleListeningStatsAction(action ActionID, msg tea.KeyMsg) tea.Cm
 		if grp, ok := a.listeningStatsCursorGroup(); ok {
 			return a.cmdExportTracks(listeningStatsGroupExportName(grp), a.listeningStatsGroupTracks(grp))
 		}
-		tracks := store.ListeningStatsTracksWithPlays(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery, a.playCountLookupForQuery(a.lsQuery))
+		tracks := store.ListeningStatsTracksWithPlays(a.listeningStatsVisibleRows(), a.listeningStatsFilteredTracks(), a.lsQuery, a.playCountLookupForQuery(a.lsQuery))
 		return a.cmdExportTracks(T("listening_title"), tracks)
 	case actionListeningStatsExportArtists:
-		tracks := store.ListeningStatsArtistTracksWithPlaysTop(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery, a.listeningStatsTopLimit(), a.playCountLookupForQuery(a.lsQuery))
+		tracks := store.ListeningStatsArtistTracksWithPlaysTop(a.listeningStatsVisibleRows(), a.listeningStatsFilteredTracks(), a.lsQuery, a.listeningStatsTopLimit(), a.playCountLookupForQuery(a.lsQuery))
 		return a.cmdExportTracks(T("listening_artists_export_name"), tracks)
 	case actionListeningStatsSavePlaylist:
 		if grp, ok := a.listeningStatsCursorGroup(); ok {
 			return a.saveVisiblePlaylist(listeningStatsGroupExportName(grp), a.listeningStatsGroupTracks(grp), "listening_empty")
 		}
-		tracks := store.ListeningStatsTracksWithPlays(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery, a.playCountLookupForQuery(a.lsQuery))
+		tracks := store.ListeningStatsTracksWithPlays(a.listeningStatsVisibleRows(), a.listeningStatsFilteredTracks(), a.lsQuery, a.playCountLookupForQuery(a.lsQuery))
 		return a.saveVisiblePlaylist(T("listening_title"), tracks, "listening_empty")
 	case actionListeningStatsCycleWindow:
 		a.cycleListeningStatsWindow()
@@ -413,6 +459,8 @@ func (a *App) handleListeningStatsAction(action ActionID, msg tea.KeyMsg) tea.Cm
 		return a.undoListeningStatsClear()
 	case actionListeningStatsRemovePlayLog:
 		return a.removeListeningStatsPlayLog()
+	case actionFavoritesOnly:
+		a.toggleListeningStatsFavoritesOnly()
 	case actionAddToPlaylist:
 		if grp, ok := a.listeningStatsCursorGroup(); ok {
 			ids := make([]string, 0, 4)
@@ -510,10 +558,11 @@ func listeningStatsGroupMatch(grp listeningStatsCursorGroup) func(tr *library.Tr
 // grp in loaded-library order (tracks removed from the library are skipped).
 func (a *App) listeningStatsGroupTracks(grp listeningStatsCursorGroup) []library.Track {
 	match := listeningStatsGroupMatch(grp)
+	tracks := a.listeningStatsFilteredTracks()
 	out := make([]library.Track, 0, 4)
-	for i := range a.lsTracks {
-		if match(&a.lsTracks[i]) {
-			if t := a.findTrackByID(a.lsTracks[i].ID); t != nil {
+	for i := range tracks {
+		if match(&tracks[i]) {
+			if t := a.findTrackByID(tracks[i].ID); t != nil {
 				out = append(out, *t)
 			}
 		}

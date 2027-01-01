@@ -1651,6 +1651,7 @@ func (a *App) renderRecentOverlay() string {
 		if a.rQuery != "" {
 			recentTitle += a.searchFilterChip(a.rQuery)
 		}
+		recentTitle += a.overlayFavoritesOnlyChip(a.rFavoritesOnly)
 		if a.recentDays > 0 {
 			recentTitle += windowChip(a.recentDays)
 		}
@@ -1681,6 +1682,10 @@ func (a *App) renderRecentOverlay() string {
 			return centerEmptyLines([]string{T("recent_empty")}, innerW, 1)
 		}
 		if viewLen == 0 {
+			if a.rQuery == "" {
+				emptyText := T("overlay_favorites_empty") + "\n" + T("search_clear_hint") + " " + a.renderChip(actionClearFilter)
+				return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
+			}
 			emptyText := fmt.Sprintf(T("no_search_results"), a.rQuery) + "\n" + T("search_clear_hint") +
 				" " + a.renderChip(actionClearFilter)
 			return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
@@ -2176,6 +2181,7 @@ func (a *App) renderTopPlayedOverlay() string {
 		if a.tpQuery != "" {
 			title += a.searchFilterChip(a.tpQuery)
 		}
+		title += a.overlayFavoritesOnlyChip(a.tpFavoritesOnly)
 		if a.tpDays > 0 {
 			title += windowChip(a.tpDays)
 		}
@@ -2210,6 +2216,10 @@ func (a *App) renderTopPlayedOverlay() string {
 			return centerEmptyLines([]string{T("top_played_empty")}, innerW, 1)
 		}
 		if viewLen == 0 {
+			if a.tpQuery == "" {
+				emptyText := T("overlay_favorites_empty") + "\n" + T("search_clear_hint") + " " + a.renderChip(actionClearFilter)
+				return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
+			}
 			emptyText := fmt.Sprintf(T("no_search_results"), a.tpQuery) + "\n" + T("search_clear_hint") +
 				" " + a.renderChip(actionClearFilter)
 			return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
@@ -2385,6 +2395,7 @@ func (a *App) renderDuplicatesOverlay() string {
 		if a.dupQuery != "" {
 			title += a.searchFilterChip(a.dupQuery)
 		}
+		title += a.overlayFavoritesOnlyChip(a.dupFavoritesOnly)
 		if a.dupSort != duplicatesSortIdentity || a.dupSortDesc {
 			chip := duplicatesSortLabel(a.dupSort)
 			if a.dupSortDesc {
@@ -2402,6 +2413,10 @@ func (a *App) renderDuplicatesOverlay() string {
 			return centerEmptyLines([]string{T("duplicates_empty")}, innerW, 1)
 		}
 		if viewLen == 0 {
+			if a.dupQuery == "" {
+				emptyText := T("overlay_favorites_empty") + "\n" + T("search_clear_hint") + " " + a.renderChip(actionClearFilter)
+				return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
+			}
 			emptyText := fmt.Sprintf(T("no_search_results"), a.dupQuery) + "\n" + T("search_clear_hint") +
 				" " + a.renderChip(actionClearFilter)
 			return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
