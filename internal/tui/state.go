@@ -390,6 +390,14 @@ type OverlayState struct {
 	// playlist list is shown.
 	ovlPlFiltered []int
 	ovlPlQuery    string
+	// Display-only sort state of the add-to-playlist overlay (o / O / V).
+	// Resets to the manual playlist order every time the overlay opens.
+	ovlSortOrder playlistListSortOrder
+	ovlSortDesc  bool
+	ovlSortRev   bool
+	// ovlPlSelectedID carries the selected playlist across an overlay sort
+	// change so the cursor can follow it after reordering.
+	ovlPlSelectedID string
 
 	// deletePlaylistID is the playlist ID for which the delete-confirm
 	// overlay was opened.  Confirm/display resolve the target from this ID

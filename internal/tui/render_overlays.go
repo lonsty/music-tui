@@ -1654,6 +1654,19 @@ func (a *App) renderAddToPlaylistOverlay() string {
 	if a.ovlPlQuery != "" {
 		addTitle += a.searchFilterChip(a.ovlPlQuery)
 	}
+	if a.ovlSortOrder != playlistListSortDefault || a.ovlSortDesc || a.ovlSortRev {
+		chip := ""
+		if a.ovlSortOrder != playlistListSortDefault {
+			chip = playlistListSortLabel(a.ovlSortOrder)
+			if a.ovlSortDesc {
+				chip += " " + T("sort_desc_suffix")
+			}
+		}
+		if a.ovlSortRev {
+			chip = T("hint_reverse")
+		}
+		addTitle += ansiStyled("  "+chip, subtext0, "", true)
+	}
 	titleRows := []string{addTitle, div}
 
 	total := a.ovlPlaylistViewLen()

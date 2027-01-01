@@ -772,11 +772,117 @@ func (a *App) handleAddToPlaylistAction(action ActionID, msg tea.KeyMsg, top Sco
 		}
 	case actionConfirm:
 		return a.confirmAddToPlaylist()
+	case actionPlaylistListSort:
+		a.ovlPlSelectedID = a.ovlPlaylistAt(a.ovlPlCursor).ID
+		next := a.ovlSortOrder + 1
+		if next >= playlistListSortOrderCount {
+			next = playlistListSortName
+		}
+		a.ovlSortOrder = next
+		a.ovlSortDesc = false
+		a.ovlSortRev = false
+		a.applyOvlPlaylistSort()
+		a.statusMsg = fmt.Sprintf(T("sort_status"), playlistListSortLabel(next))
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+	case actionPlaylistListSortDesc:
+		a.ovlPlSelectedID = a.ovlPlaylistAt(a.ovlPlCursor).ID
+		if a.ovlSortOrder == playlistListSortDefault {
+			a.ovlSortOrder = playlistListSortName
+		}
+		a.ovlSortDesc = !a.ovlSortDesc
+		a.ovlSortRev = false
+		a.applyOvlPlaylistSort()
+		a.statusMsg = fmt.Sprintf(T("sort_status"), playlistListSortLabel(a.ovlSortOrder)) + " " + T("sort_desc_suffix")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+	case actionPlaylistListReverse:
+		a.ovlPlSelectedID = a.ovlPlaylistAt(a.ovlPlCursor).ID
+		if len(a.ovlPlaylists) <= 1 {
+			return nil
+		}
+		a.ovlSortRev = !a.ovlSortRev
+		a.applyOvlPlaylistSort()
+		a.statusMsg = T("overlay_list_reversed")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 	}
 	return nil
 }
 
 // ── Add-to-playlist overlay filter ───────────────────────────────────────────
+
+// ovlPlaylistDisplayOrder returns the indices into ovlPlaylists in display
+// order: manual playlist order, or sorted by the overlay's own field and
+// direction (descending when ovlSortDesc, reversed when ovlSortRev).  The
+// real playlist list and database are never touched.
+func (a *App) ovlPlaylistDisplayOrder() []int {
+	n := len(a.ovlPlaylists)
+	order := make([]int, n)
+	if a.ovlSortOrder == playlistListSortDefault {
+		for i := range order {
+			order[i] = i
+		}
+		if a.ovlSortDesc {
+			slices.Reverse(order)
+		}
+	} else {
+		pls := append([]store.Playlist(nil), a.ovlPlaylists...)
+		idx := make(map[string]int, n)
+		for i, pl := range pls {
+			idx[pl.ID] = i
+		}
+		sortPlaylistSlice(pls, playlistListSortKey(a.ovlSortOrder))
+		if a.ovlSortDesc {
+			slices.Reverse(pls)
+		}
+		for i, pl := range pls {
+			order[i] = idx[pl.ID]
+		}
+	}
+	if a.ovlSortRev {
+		slices.Reverse(order)
+	}
+	return order
+}
+
+// ovlPlaylistDisplayRows returns display-order indices into ovlPlaylists
+// after applying the active search filter and overlay sort.
+func (a *App) ovlPlaylistDisplayRows() []int {
+	order := a.ovlPlaylistDisplayOrder()
+	if a.ovlPlQuery == "" {
+		return order
+	}
+	filtered := make([]int, 0, len(order))
+	for _, idx := range order {
+		if playlistNameMatches(a.playlistDisplayName(a.ovlPlaylists[idx]), a.ovlPlQuery) {
+			filtered = append(filtered, idx)
+		}
+	}
+	return filtered
+}
+
+// applyOvlPlaylistSort rebuilds the active overlay filter/sort view while
+// keeping the cursor on the previously selected playlist when possible.
+func (a *App) applyOvlPlaylistSort() {
+	prevID := a.ovlPlSelectedID
+	a.ovlPlSelectedID = ""
+	rows := a.ovlPlaylistDisplayRows()
+	if a.ovlPlQuery != "" {
+		a.ovlPlFiltered = rows
+	} else {
+		a.ovlPlFiltered = nil
+		// Remember the sorted order without a filter via ovlSortOrder.
+	}
+	a.ovlPlCursor = 0
+	if prevID != "" {
+		for pos := 0; pos < a.ovlPlaylistViewLen(); pos++ {
+			if pl := a.ovlPlaylistAt(pos); pl.ID == prevID {
+				a.ovlPlCursor = pos
+				break
+			}
+		}
+	}
+	a.clampOvlPlCursor()
+	a.keepOvlCursorVisible()
+}
 
 // ovlPlaylistViewLen returns the number of playlist rows shown by the
 // add-to-playlist overlay (filtered count while a filter is active).
@@ -796,10 +902,11 @@ func (a *App) ovlPlaylistIndexOf(pos int) int {
 		}
 		return a.ovlPlFiltered[pos]
 	}
-	if pos < 0 || pos >= len(a.ovlPlaylists) {
+	order := a.ovlPlaylistDisplayOrder()
+	if pos < 0 || pos >= len(order) {
 		return -1
 	}
-	return pos
+	return order[pos]
 }
 
 // ovlPlaylistAt returns the playlist at displayed position pos.
@@ -833,7 +940,7 @@ func (a *App) applyOvlPlaylistFilter() {
 		a.ovlPlFiltered = nil
 		a.ovlPlQuery = ""
 		if keepIdx >= 0 {
-			a.ovlPlCursor = keepIdx
+			a.ovlPlCursor = a.ovlDisplayPosOf(keepIdx)
 		}
 		a.clampOvlPlCursor()
 		return
@@ -843,7 +950,7 @@ func (a *App) applyOvlPlaylistFilter() {
 		prevReal = a.ovlPlFiltered[a.ovlPlCursor]
 	}
 	idxs := make([]int, 0, len(a.ovlPlaylists))
-	for i := range a.ovlPlaylists {
+	for _, i := range a.ovlPlaylistDisplayOrder() {
 		if playlistNameMatches(a.playlistDisplayName(a.ovlPlaylists[i]), raw) {
 			idxs = append(idxs, i)
 		}
@@ -871,7 +978,7 @@ func (a *App) refreshOvlPlaylistFilter() {
 		a.ovlPlFiltered = nil
 	} else {
 		idxs := make([]int, 0, len(a.ovlPlaylists))
-		for i := range a.ovlPlaylists {
+		for _, i := range a.ovlPlaylistDisplayOrder() {
 			if playlistNameMatches(a.playlistDisplayName(a.ovlPlaylists[i]), a.ovlPlQuery) {
 				idxs = append(idxs, i)
 			}
@@ -881,7 +988,7 @@ func (a *App) refreshOvlPlaylistFilter() {
 	a.ovlPlCursor = 0
 	if prevReal >= 0 {
 		if a.ovlPlFiltered == nil {
-			a.ovlPlCursor = prevReal
+			a.ovlPlCursor = a.ovlDisplayPosOf(prevReal)
 		} else {
 			for i, idx := range a.ovlPlFiltered {
 				if idx == prevReal {
@@ -907,10 +1014,29 @@ func (a *App) clearOvlPlaylistFilter() {
 	a.searchInput.SetValue("")
 	a.searchInput.Blur()
 	if keepIdx >= 0 {
-		a.ovlPlCursor = keepIdx
+		a.ovlPlCursor = a.ovlDisplayPosOf(keepIdx)
 	}
 	a.clampOvlPlCursor()
 	a.keepOvlCursorVisible()
+}
+
+// ovlDisplayPosOf maps a real index into ovlPlaylists to its displayed row
+// position under the current overlay filter/sort (0 when not found).
+func (a *App) ovlDisplayPosOf(realIdx int) int {
+	if a.ovlPlFiltered != nil {
+		for i, idx := range a.ovlPlFiltered {
+			if idx == realIdx {
+				return i
+			}
+		}
+		return 0
+	}
+	for i, idx := range a.ovlPlaylistDisplayOrder() {
+		if idx == realIdx {
+			return i
+		}
+	}
+	return 0
 }
 
 // clampOvlPlCursor keeps ovlPlCursor inside the displayed playlist rows.
@@ -1020,6 +1146,9 @@ func (a *App) openAddToPlaylistOverlay(ids []string) tea.Cmd {
 	a.ovlPlCursor = 0
 	a.ovlPlFiltered = nil
 	a.ovlPlQuery = ""
+	a.ovlSortOrder = playlistListSortDefault
+	a.ovlSortDesc = false
+	a.ovlSortRev = false
 	a.ovlTrackID = ids[0]
 	if len(ids) > 1 {
 		a.ovlTrackIDs = append([]string(nil), ids...)
