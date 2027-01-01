@@ -39,6 +39,9 @@ const (
 	// KeyTheme stores the UI colour theme (Catppuccin flavor).
 	// Absent or unknown values default to ValThemeMocha.
 	KeyTheme = "theme"
+	// KeyReplayGainMode stores the ReplayGain mode (off, track, album).
+	// Absent or unknown values default to ValReplayGainOff.
+	KeyReplayGainMode = "replay_gain_mode"
 	// KeyLastActiveTab stores the numeric tabID of the last used tab.
 	// It is written on every tab switch and restored on startup.
 	KeyLastActiveTab = "last_active_tab"
@@ -127,4 +130,10 @@ const (
 	ValThemeMacchiato = "macchiato"
 	ValThemeFrappe    = "frappe"
 	ValThemeLatte     = "latte"
+
+	// ValReplayGainOff / ValReplayGainTrack / ValReplayGainAlbum are the three
+	// states for KeyReplayGainMode.
+	ValReplayGainOff   = "off"
+	ValReplayGainTrack = "track"
+	ValReplayGainAlbum = "album"
 )

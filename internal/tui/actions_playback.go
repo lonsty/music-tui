@@ -46,6 +46,7 @@ func (a *App) cmdRestoreSession() tea.Cmd {
 	}
 	return func() tea.Msg {
 		src := audio.LocalSource{Path: track.Path}
+		a.player.SetReplayGain(replayGainForTrack(&track, ActiveReplayGainMode()))
 		if err := a.player.PlaySourceAt(src, offsetDur); err != nil {
 			return playResultMsg{err: err}
 		}
@@ -80,6 +81,7 @@ func (a *App) cmdPlayTrackValueAuto(track library.Track, auto bool) tea.Cmd {
 			return noopMsg{}
 		}
 		src := audio.LocalSource{Path: track.Path}
+		a.player.SetReplayGain(replayGainForTrack(&track, ActiveReplayGainMode()))
 		if err := a.player.PlaySource(src); err != nil {
 			return playResultMsg{err: err, trackID: track.ID, auto: auto}
 		}

@@ -751,6 +751,14 @@ func (a *App) renderSettingsOverlay() string {
 	}
 	onlineLine := buildFieldLine(onlineLabel, fieldValue(onlineValue, onlineActive), onlineActive)
 
+	rgActive := a.settingsActive == settingsFieldReplayGain
+	rgPad := labelColW - 2 - strWidth(T("settings_replay_gain_label"))
+	if rgPad < 0 {
+		rgPad = 0
+	}
+	rgLabel := fieldLabel(T("settings_replay_gain_label"), rgPad, rgActive)
+	rgLine := buildFieldLine(rgLabel, fieldValue(replayGainModeDisplayLabel(ActiveReplayGainMode()), rgActive), rgActive)
+
 	// ── Footer ────────────────────────────────────────────────────────────
 	footerScope := scopeOverlaySettingsBrowse
 	if a.settingsEditing {
@@ -800,6 +808,8 @@ func (a *App) renderSettingsOverlay() string {
 			return sortLine
 		case settingsRowOnlineLyrics:
 			return onlineLine
+		case settingsRowReplayGain:
+			return rgLine
 		default:
 			return ""
 		}

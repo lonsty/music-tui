@@ -1077,7 +1077,8 @@ func (s *Store) GetPlaylistTracks(playlistID string) ([]library.Track, error) {
 		SELECT t.id, t.path, t.title, t.artist, t.album_artist, t.album,
 		       t.year, t.track_number, t.genre, t.comment,
 		       t.duration_ms, t.cover_path, t.format, t.added_at,
-		       t.sample_rate, t.channels, t.bits_per_sample, t.file_size, t.rating
+		       t.sample_rate, t.channels, t.bits_per_sample, t.file_size, t.rating,
+		       t.replay_gain, t.replay_album_gain
 		FROM playlist_tracks pt
 		INNER JOIN tracks t ON t.id = pt.track_id
 		WHERE pt.playlist_id = ?
@@ -1097,6 +1098,7 @@ func (s *Store) GetPlaylistTracks(playlistID string) ([]library.Track, error) {
 			&t.Year, &t.TrackNumber, &t.Genre, &t.Comment,
 			&durationMs, &t.CoverPath, &t.FileFormat, &addedAt,
 			&t.SampleRate, &t.Channels, &t.BitsPerSample, &t.Size, &t.Rating,
+			&t.ReplayGainDB, &t.ReplayAlbumGainDB,
 		); err != nil {
 			return nil, fmt.Errorf("scan playlist track row: %w", err)
 		}

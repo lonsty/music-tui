@@ -45,6 +45,10 @@ type Track struct {
 	Size int64
 	// Rating is the user-assigned star rating (0..5; 0 = unrated).
 	Rating int
+	// ReplayGainDB is the REPLAYGAIN_TRACK_GAIN tag in dB (0 when absent).
+	ReplayGainDB float64
+	// ReplayAlbumGainDB is the REPLAYGAIN_ALBUM_GAIN tag in dB (0 when absent).
+	ReplayAlbumGainDB float64
 	// FileFormat is the upper-case audio format string (e.g. "MP3", "FLAC").
 	// It is stored in the database (migration v4) so queries can filter by
 	// format without parsing file extensions.  Use the Format() method to

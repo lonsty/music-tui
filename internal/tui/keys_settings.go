@@ -185,6 +185,14 @@ func (a *App) settingsActivateField() tea.Cmd {
 
 	case settingsFieldOnlineLyrics:
 		return a.toggleLyricsOnline()
+
+	case settingsFieldReplayGain:
+		next := a.cycleReplayGainMode(time.Now())
+		if a.st != nil {
+			a.saveSetting(store.KeyReplayGainMode, replayGainModeKey(next))
+		}
+		a.applyReplayGainForTrack(a.currentTrack)
+		return nil
 	}
 	return nil
 }

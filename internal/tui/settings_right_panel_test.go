@@ -94,12 +94,19 @@ func TestSettingsRightPanelNavigationReachesNewFields(t *testing.T) {
 		t.Fatalf("scroll row = %d, want %d", a.ovlScrollRow, rows[settingsFieldOnlineLyrics])
 	}
 	a.settingsMoveNext()
+	if a.settingsActive != settingsFieldReplayGain {
+		t.Fatalf("next after online lyrics = %v, want ReplayGain", a.settingsActive)
+	}
+	if a.ovlScrollRow != rows[settingsFieldReplayGain] {
+		t.Fatalf("scroll row = %d, want %d", a.ovlScrollRow, rows[settingsFieldReplayGain])
+	}
+	a.settingsMoveNext()
 	if a.settingsActive != settingsFieldMusicDir {
-		t.Fatalf("next after online lyrics = %v, want wrap to music dir", a.settingsActive)
+		t.Fatalf("next after ReplayGain = %v, want wrap to music dir", a.settingsActive)
 	}
 	a.settingsMovePrev()
-	if a.settingsActive != settingsFieldOnlineLyrics {
-		t.Fatalf("prev from music dir = %v, want online lyrics", a.settingsActive)
+	if a.settingsActive != settingsFieldReplayGain {
+		t.Fatalf("prev from music dir = %v, want ReplayGain", a.settingsActive)
 	}
 }
 

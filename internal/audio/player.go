@@ -139,16 +139,17 @@ func retroParams(outputRate, targetRate int) (holdLen int, alpha float64) {
 //   - p.mu protects pure-Go state: state, onDone, streamer pointer, format.
 //     Never hold p.mu while calling any speaker.* function.
 type Player struct {
-	mu       sync.Mutex
-	streamer beep.StreamSeekCloser
-	retro    *retroProcessor
-	ctrl     *beep.Ctrl
-	vol      *effects.Volume
-	format   beep.Format
-	state    State
-	retroIdx int     // retro effect preset index (0 = off)
-	volume   float64 // desired volume [0,2]; applied on each Play call
-	onDone   func()
+	mu           sync.Mutex
+	streamer     beep.StreamSeekCloser
+	retro        *retroProcessor
+	ctrl         *beep.Ctrl
+	vol          *effects.Volume
+	format       beep.Format
+	state        State
+	retroIdx     int     // retro effect preset index (0 = off)
+	volume       float64 // desired volume [0,2]; applied on each Play call
+	replayGainDB float64 // ReplayGain offset in dB, clamped to ±MaxReplayGainDB
+	onDone       func()
 }
 
 // NewPlayer initialises the global beep speaker and returns a ready Player.
@@ -223,8 +224,9 @@ func (p *Player) playAt(src StreamSource, offsetDur time.Duration) error {
 	p.mu.Lock()
 	onDone := p.onDone
 	retro.holdLen, retro.alpha = retroParams(int(defaultSampleRate), retroTargetRate(p.retroIdx))
-	// Apply the stored volume to the new stream so it takes effect immediately.
-	volDB := volumeDB(p.volume)
+	// Apply the stored volume (plus any ReplayGain offset) to the new stream
+	// so it takes effect immediately.
+	volDB := volumeDB(p.volume) + p.replayGainDB
 	isSilent := p.volume == 0
 	vol := &effects.Volume{Streamer: ctrl, Base: 2, Volume: volDB, Silent: isSilent}
 	p.streamer = streamer
@@ -407,9 +409,47 @@ func (p *Player) SetVolume(v float64) {
 		return // no active stream; value will be applied on next Play
 	}
 	speaker.Lock()
-	vol.Volume = volumeDB(v)
+	vol.Volume = volumeDB(v) + p.replayGainDB
 	vol.Silent = v == 0
 	speaker.Unlock()
+}
+
+// MaxReplayGainDB is the largest absolute ReplayGain offset (dB) applied to
+// playback output.
+const MaxReplayGainDB = 15.0
+
+// SetReplayGain sets the ReplayGain offset in dB applied on top of the volume
+// knob (clamped to ±MaxReplayGainDB).  The value is stored for subsequent
+// streams and applied to the active stream immediately, except that a muted
+// player (volume 0) stays silent.
+func (p *Player) SetReplayGain(dB float64) {
+	if math.IsNaN(dB) || math.IsInf(dB, 0) {
+		dB = 0
+	}
+	if dB > MaxReplayGainDB {
+		dB = MaxReplayGainDB
+	} else if dB < -MaxReplayGainDB {
+		dB = -MaxReplayGainDB
+	}
+	p.mu.Lock()
+	p.replayGainDB = dB
+	vol := p.vol
+	v := p.volume
+	p.mu.Unlock()
+	if vol == nil {
+		return
+	}
+	speaker.Lock()
+	vol.Volume = volumeDB(v) + dB
+	vol.Silent = v == 0
+	speaker.Unlock()
+}
+
+// ReplayGain returns the current ReplayGain offset in dB.
+func (p *Player) ReplayGain() float64 {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.replayGainDB
 }
 
 // volumeDB converts a linear volume in [0,2] to the dB gain value expected
@@ -584,7 +624,7 @@ func (p *Player) CrossfadeToSource(src StreamSource, positionOffset time.Duratio
 	p.vol = newVol
 	p.format = format
 	p.state = StatePlaying
-	targetVolDB := volumeDB(p.volume) // restore to the user's chosen volume
+	targetVolDB := volumeDB(p.volume) + p.replayGainDB // restore to the user's chosen volume plus ReplayGain
 	p.mu.Unlock()
 
 	speaker.Play(beep.Seq(newVol, beep.Callback(func() {

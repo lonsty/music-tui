@@ -245,6 +245,7 @@ func (a *App) saveSession() {
 		store.KeyRightPanelMode: rightPanelModeKey(a.rightMode),
 		store.KeyIconSet:        iconSetKey(ActiveIconSet()),
 		store.KeyTheme:          themeKey(ActiveTheme()),
+		store.KeyReplayGainMode: replayGainModeKey(ActiveReplayGainMode()),
 		store.KeyLastActiveTab:  strconv.Itoa(int(a.activeTab)),
 		store.KeyLocalCursor:    strconv.Itoa(a.cursorPos),
 		store.KeyLocalView:      localViewKey(a.view),

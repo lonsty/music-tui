@@ -2,6 +2,7 @@ package audio
 
 import (
 	"context"
+	"math"
 	"path/filepath"
 	"testing"
 )
@@ -165,5 +166,31 @@ func TestCrossfadeOpenFailureKeepsCurrentPlayback(t *testing.T) {
 	}
 	if _, ok := p.streamer.(streamSeekCloserStub); !ok {
 		t.Fatal("current stream was cleared after a failed crossfade open")
+	}
+}
+
+func TestPlayerReplayGainClampAndNoStream(t *testing.T) {
+	p := idlePlayer()
+	if got := p.ReplayGain(); got != 0 {
+		t.Fatalf("initial gain = %v, want 0", got)
+	}
+	p.SetReplayGain(-6.5)
+	if got := p.ReplayGain(); got != -6.5 {
+		t.Fatalf("gain = %v, want -6.5", got)
+	}
+	p.SetReplayGain(100)
+	if got := p.ReplayGain(); got != MaxReplayGainDB {
+		t.Fatalf("high gain = %v, want %v", got, MaxReplayGainDB)
+	}
+	p.SetReplayGain(-100)
+	if got := p.ReplayGain(); got != -MaxReplayGainDB {
+		t.Fatalf("low gain = %v, want %v", got, -MaxReplayGainDB)
+	}
+	p.SetReplayGain(math.NaN())
+	if got := p.ReplayGain(); got != 0 {
+		t.Fatalf("NaN gain = %v, want 0", got)
+	}
+	if p.vol != nil {
+		t.Fatal("vol should stay nil without an active stream")
 	}
 }

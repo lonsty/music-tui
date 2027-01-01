@@ -346,16 +346,21 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 		{"Duration", formatTotalDuration(t.Duration)},
 		{"Size", library.FormatFileSize(t.Size)},
 		{"Audio", library.FormatAudioInfo(&t)},
-		{"Rating", ratingSummary(t.Rating)},
-		{"ID", t.ID},
-		{"Path", t.Path},
-		{"Added", added},
-		{"Play count", strconv.Itoa(stats.PlayCount)},
-		{"Last played", lastPlayed},
-		{"First played", firstPlayed},
-		{"Recent plays", recentPlays},
-		{"Playlists", strings.Join(playlists, ", ")},
 	}
+	if rg := replayGainText(t.ReplayGainDB, t.ReplayAlbumGainDB); rg != "" {
+		rows = append(rows, [2]string{"Replay gain", rg})
+	}
+	rows = append(rows,
+		[2]string{"Rating", ratingSummary(t.Rating)},
+		[2]string{"ID", t.ID},
+		[2]string{"Path", t.Path},
+		[2]string{"Added", added},
+		[2]string{"Play count", strconv.Itoa(stats.PlayCount)},
+		[2]string{"Last played", lastPlayed},
+		[2]string{"First played", firstPlayed},
+		[2]string{"Recent plays", recentPlays},
+		[2]string{"Playlists", strings.Join(playlists, ", ")},
+	)
 	for _, r := range rows {
 		_, _ = fmt.Fprintf(stdout, "%s: %s\n", r[0], r[1])
 	}
@@ -364,28 +369,30 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 
 // trackInfoJSON is the object printed by --track-info-json.
 type trackInfoJSON struct {
-	ID            string   `json:"id"`
-	Artist        string   `json:"artist"`
-	AlbumArtist   string   `json:"album_artist"`
-	Title         string   `json:"title"`
-	Album         string   `json:"album"`
-	Year          string   `json:"year"`
-	TrackNumber   string   `json:"track_number"`
-	Genre         string   `json:"genre"`
-	Path          string   `json:"path"`
-	Format        string   `json:"format"`
-	DurationMs    int64    `json:"duration_ms"`
-	SizeBytes     int64    `json:"size_bytes"`
-	SampleRate    int      `json:"sample_rate"`
-	Channels      int      `json:"channels"`
-	BitsPerSample int      `json:"bits_per_sample"`
-	Rating        int      `json:"rating"`
-	AddedAt       *string  `json:"added_at"`
-	PlayCount     int      `json:"play_count"`
-	LastPlayedAt  *string  `json:"last_played_at"`
-	FirstPlayedAt *string  `json:"first_played_at"`
-	RecentPlays   []string `json:"recent_plays"`
-	Playlists     []string `json:"playlists"`
+	ID                string   `json:"id"`
+	Artist            string   `json:"artist"`
+	AlbumArtist       string   `json:"album_artist"`
+	Title             string   `json:"title"`
+	Album             string   `json:"album"`
+	Year              string   `json:"year"`
+	TrackNumber       string   `json:"track_number"`
+	Genre             string   `json:"genre"`
+	Path              string   `json:"path"`
+	Format            string   `json:"format"`
+	DurationMs        int64    `json:"duration_ms"`
+	SizeBytes         int64    `json:"size_bytes"`
+	SampleRate        int      `json:"sample_rate"`
+	Channels          int      `json:"channels"`
+	BitsPerSample     int      `json:"bits_per_sample"`
+	Rating            int      `json:"rating"`
+	ReplayGainDB      float64  `json:"replay_gain_db"`
+	ReplayAlbumGainDB float64  `json:"replay_album_gain_db"`
+	AddedAt           *string  `json:"added_at"`
+	PlayCount         int      `json:"play_count"`
+	LastPlayedAt      *string  `json:"last_played_at"`
+	FirstPlayedAt     *string  `json:"first_played_at"`
+	RecentPlays       []string `json:"recent_plays"`
+	Playlists         []string `json:"playlists"`
 }
 
 // runTrackInfoJSON prints a track's metadata as a single JSON object.
@@ -408,28 +415,30 @@ func runTrackInfoJSON(st *store.Store, path string, stdout, stderr io.Writer) in
 		}
 	}
 	res := trackInfoJSON{
-		ID:            t.ID,
-		Artist:        cliTrackArtist(&t),
-		AlbumArtist:   library.SanitizeDisplayText(t.AlbumArtist),
-		Title:         t.DisplayTitle(),
-		Album:         library.SanitizeDisplayText(t.Album),
-		Year:          t.Year,
-		TrackNumber:   t.TrackNumber,
-		Genre:         library.SanitizeDisplayText(t.Genre),
-		Path:          t.Path,
-		Format:        jsonTrackFormat(&t),
-		DurationMs:    t.Duration.Milliseconds(),
-		SizeBytes:     t.Size,
-		SampleRate:    t.SampleRate,
-		Channels:      t.Channels,
-		BitsPerSample: t.BitsPerSample,
-		Rating:        store.NormalizeRating(t.Rating),
-		AddedAt:       jsonTimePtr(t.AddedAt),
-		PlayCount:     stats.PlayCount,
-		LastPlayedAt:  lastPlayed,
-		FirstPlayedAt: jsonTimePtr(history.First),
-		RecentPlays:   recentPlays,
-		Playlists:     playlists,
+		ID:                t.ID,
+		Artist:            cliTrackArtist(&t),
+		AlbumArtist:       library.SanitizeDisplayText(t.AlbumArtist),
+		Title:             t.DisplayTitle(),
+		Album:             library.SanitizeDisplayText(t.Album),
+		Year:              t.Year,
+		TrackNumber:       t.TrackNumber,
+		Genre:             library.SanitizeDisplayText(t.Genre),
+		Path:              t.Path,
+		Format:            jsonTrackFormat(&t),
+		DurationMs:        t.Duration.Milliseconds(),
+		SizeBytes:         t.Size,
+		SampleRate:        t.SampleRate,
+		Channels:          t.Channels,
+		BitsPerSample:     t.BitsPerSample,
+		Rating:            store.NormalizeRating(t.Rating),
+		ReplayGainDB:      t.ReplayGainDB,
+		ReplayAlbumGainDB: t.ReplayAlbumGainDB,
+		AddedAt:           jsonTimePtr(t.AddedAt),
+		PlayCount:         stats.PlayCount,
+		LastPlayedAt:      lastPlayed,
+		FirstPlayedAt:     jsonTimePtr(history.First),
+		RecentPlays:       recentPlays,
+		Playlists:         playlists,
 	}
 	data, err := json.MarshalIndent(res, "", "  ")
 	if err != nil {

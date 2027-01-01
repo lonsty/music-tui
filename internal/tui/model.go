@@ -71,6 +71,7 @@ const (
 	settingsFieldCollapsed                         // collapse right panel toggle (on / off)
 	settingsFieldSort                              // local library sort order cycle
 	settingsFieldOnlineLyrics                      // online lyrics fallback on / off
+	settingsFieldReplayGain                        // ReplayGain mode cycle (off / track / album)
 	settingsFieldCount                             // sentinel — must be last
 )
 
@@ -132,6 +133,7 @@ const (
 	settingsRowCollapsed
 	settingsRowSort
 	settingsRowOnlineLyrics
+	settingsRowReplayGain
 )
 
 var settingsBodyPlan = []settingsRow{
@@ -167,6 +169,7 @@ var settingsBodyPlan = []settingsRow{
 	settingsRowCollapsed,
 	settingsRowSort,
 	settingsRowOnlineLyrics,
+	settingsRowReplayGain,
 }
 
 // settingsFieldRows returns the body row index of each settings field.
@@ -194,6 +197,8 @@ func settingsFieldRows() [settingsFieldCount]int {
 			rows[settingsFieldSort] = i
 		case settingsRowOnlineLyrics:
 			rows[settingsFieldOnlineLyrics] = i
+		case settingsRowReplayGain:
+			rows[settingsFieldReplayGain] = i
 		}
 	}
 	return rows

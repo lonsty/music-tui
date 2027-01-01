@@ -200,7 +200,8 @@ func (s *Store) RecentTrackEntries(limit int) ([]RecentEntry, error) {
 		SELECT t.id, t.path, t.title, t.artist, t.album_artist, t.album,
 		       t.year, t.track_number, t.genre, t.comment,
 		       t.duration_ms, t.cover_path, t.format, t.added_at,
-		       t.sample_rate, t.channels, t.bits_per_sample, t.file_size, t.rating, MAX(ph.played_at)
+		       t.sample_rate, t.channels, t.bits_per_sample, t.file_size, t.rating,
+		       t.replay_gain, t.replay_album_gain, MAX(ph.played_at)
 		FROM play_history ph
 		INNER JOIN tracks t ON t.id = ph.track_id
 		GROUP BY ph.track_id
@@ -220,7 +221,8 @@ func (s *Store) RecentTrackEntries(limit int) ([]RecentEntry, error) {
 			&t.ID, &t.Path, &t.Title, &t.Artist, &t.AlbumArtist, &t.Album,
 			&t.Year, &t.TrackNumber, &t.Genre, &t.Comment,
 			&durationMs, &t.CoverPath, &t.FileFormat, &addedAt,
-			&t.SampleRate, &t.Channels, &t.BitsPerSample, &t.Size, &t.Rating, &playedNs,
+			&t.SampleRate, &t.Channels, &t.BitsPerSample, &t.Size, &t.Rating,
+			&t.ReplayGainDB, &t.ReplayAlbumGainDB, &playedNs,
 		); err != nil {
 			return nil, fmt.Errorf("scan recent track: %w", err)
 		}
@@ -484,6 +486,7 @@ func (s *Store) TopPlayedTracks(limit int) ([]PlayStatEntry, error) {
 		       t.year, t.track_number, t.genre, t.comment,
 		       t.duration_ms, t.cover_path, t.format, t.added_at,
 		       t.sample_rate, t.channels, t.bits_per_sample, t.file_size, t.rating,
+		       t.replay_gain, t.replay_album_gain,
 		       ts.play_count, ts.last_played_at
 		FROM track_stats ts
 		INNER JOIN tracks t ON t.id = ts.track_id
@@ -506,6 +509,7 @@ func (s *Store) TopPlayedTracks(limit int) ([]PlayStatEntry, error) {
 			&e.Track.TrackNumber, &e.Track.Genre, &e.Track.Comment,
 			&durationMs, &e.Track.CoverPath, &e.Track.FileFormat, &addedAt,
 			&e.Track.SampleRate, &e.Track.Channels, &e.Track.BitsPerSample, &e.Track.Size, &e.Track.Rating,
+			&e.Track.ReplayGainDB, &e.Track.ReplayAlbumGainDB,
 			&count, &lastNs,
 		); err != nil {
 			return nil, fmt.Errorf("scan top played track: %w", err)

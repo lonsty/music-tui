@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/binary"
 	"encoding/json"
 	"io"
@@ -12,10 +13,11 @@ import (
 	"github.com/lonsty/music-tui/internal/store"
 )
 
-// corruptSQLitePage overwrites the body of the last page of a SQLite file
-// (data pages sit at the end of the file, after the schema pages) so PRAGMA
-// integrity_check reports errors while the schema still loads.  The 100-byte
-// header (including the page size at offset 16) is preserved.
+// corruptSQLitePage overwrites a leaf page of the play_log time index so
+// PRAGMA integrity_check reports errors while the schema still loads and the
+// database can be reopened.  The trailing page is avoided because b-tree
+// layout shifts as migrations add schema_migrations rows.  The 100-byte file
+// header (including the page size at offset 16) is kept.
 func corruptSQLitePage(path string) bool {
 	data, err := os.ReadFile(path)
 	if err != nil || len(data) < 100 {
@@ -29,8 +31,22 @@ func corruptSQLitePage(path string) bool {
 	if pageSize <= 0 || pages < 2 {
 		return false
 	}
-	start := (pages - 1) * pageSize
-	for i := start; i < len(data); i++ {
+	db, err := sql.Open("sqlite3", "file:"+path+"?mode=ro")
+	if err != nil {
+		return false
+	}
+	var rootPage int
+	err = db.QueryRow(`SELECT rootpage FROM sqlite_master WHERE type = 'index' AND name = 'idx_play_log_played_at'`).Scan(&rootPage)
+	_ = db.Close()
+	if err != nil || rootPage < 2 || rootPage > pages {
+		return false
+	}
+	start := (rootPage - 1) * pageSize
+	end := start + pageSize
+	if end > len(data) {
+		end = len(data)
+	}
+	for i := start; i < end; i++ {
 		data[i] = 0xFF
 	}
 	return os.WriteFile(path, data, 0o644) == nil

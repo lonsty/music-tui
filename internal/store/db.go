@@ -320,6 +320,12 @@ func migrate(db *sql.DB) error {
 			-- never clears a rating.
 			ALTER TABLE tracks ADD COLUMN rating INTEGER NOT NULL DEFAULT 0;
 		`},
+		{12, `
+			-- ReplayGain track / album gains in dB, read from the file tags
+			-- on every scan (0 when the file has no ReplayGain tags).
+			ALTER TABLE tracks ADD COLUMN replay_gain REAL NOT NULL DEFAULT 0;
+			ALTER TABLE tracks ADD COLUMN replay_album_gain REAL NOT NULL DEFAULT 0;
+		`},
 	}
 
 	for _, m := range migrations {
@@ -577,7 +583,8 @@ const allTracksQuery = `
 		SELECT id, path, title, artist, album_artist, album,
 		       year, track_number, genre, comment,
 		       duration_ms, cover_path, format, added_at,
-		       sample_rate, channels, bits_per_sample, file_size, rating
+		       sample_rate, channels, bits_per_sample, file_size, rating,
+		       replay_gain, replay_album_gain
 		FROM tracks
 		ORDER BY
 			LOWER(COALESCE(NULLIF(album_artist,''), artist, '')),
@@ -607,6 +614,7 @@ func (s *Store) AllTracks() ([]library.Track, error) {
 			&t.Year, &t.TrackNumber, &t.Genre, &t.Comment,
 			&durationMs, &t.CoverPath, &t.FileFormat, &addedAt,
 			&t.SampleRate, &t.Channels, &t.BitsPerSample, &t.Size, &t.Rating,
+			&t.ReplayGainDB, &t.ReplayAlbumGainDB,
 		); err != nil {
 			return nil, err
 		}
@@ -660,8 +668,9 @@ const upsertTrackSQL = `
 			(id, path, title, artist, album_artist, album,
 			 year, track_number, genre, comment,
 			 duration_ms, cover_path, format, mtime, added_at,
-			 sample_rate, channels, bits_per_sample, file_size)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+			 sample_rate, channels, bits_per_sample, file_size,
+			 replay_gain, replay_album_gain)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 		ON CONFLICT(path) DO UPDATE SET
 			id             = excluded.id,
 			title          = excluded.title,
@@ -679,7 +688,9 @@ const upsertTrackSQL = `
 			sample_rate    = excluded.sample_rate,
 			channels       = excluded.channels,
 			bits_per_sample = excluded.bits_per_sample,
-			file_size      = excluded.file_size
+			file_size      = excluded.file_size,
+			replay_gain    = excluded.replay_gain,
+			replay_album_gain = excluded.replay_album_gain
 	`
 
 func upsertTrackArgs(t library.Track, mtime int64) []any {
@@ -689,6 +700,7 @@ func upsertTrackArgs(t library.Track, mtime int64) []any {
 		t.Duration.Milliseconds(), t.CoverPath,
 		t.FileFormat, mtime, time.Now().Unix(),
 		t.SampleRate, t.Channels, t.BitsPerSample, t.Size,
+		t.ReplayGainDB, t.ReplayAlbumGainDB,
 	}
 }
 

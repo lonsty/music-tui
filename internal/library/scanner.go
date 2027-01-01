@@ -57,6 +57,7 @@ func ParseTrackWithCover(path, coverCacheDir string) (Track, error) {
 //   - WAV:  ID3v2 chunk (when present; WAV has no standard tag format)
 func parseTrack(path string) (Track, error) {
 	var title, artist, albumArtist, album, year, trackNum, genre, comment string
+	var replayGainDB, replayAlbumGainDB float64
 	var coverArt []byte
 
 	if m, err := readTags(path); err == nil {
@@ -84,6 +85,9 @@ func parseTrack(path string) (Track, error) {
 			coverArt = make([]byte, len(pic.Data))
 			copy(coverArt, pic.Data)
 		}
+
+		// ReplayGain (Vorbis Comment on FLAC/OGG, TXXX frames on MP3).
+		replayGainDB, replayAlbumGainDB = replayGainFromRaw(m)
 	}
 
 	// Fall back to a cover image in the same directory when the file has no
@@ -104,23 +108,25 @@ func parseTrack(path string) (Track, error) {
 	}
 
 	return Track{
-		ID:            path, // overwritten by ParseTrackWithCover
-		Title:         title,
-		Artist:        artist,
-		AlbumArtist:   albumArtist,
-		Album:         album,
-		Year:          year,
-		TrackNumber:   trackNum,
-		Genre:         genre,
-		Comment:       comment,
-		Duration:      duration,
-		SampleRate:    sampleRate,
-		Channels:      channels,
-		BitsPerSample: bitsPerSample,
-		Size:          fileSize,
-		FileFormat:    fileFormat,
-		Path:          path,
-		CoverArt:      coverArt,
+		ID:                path, // overwritten by ParseTrackWithCover
+		Title:             title,
+		Artist:            artist,
+		AlbumArtist:       albumArtist,
+		Album:             album,
+		Year:              year,
+		TrackNumber:       trackNum,
+		Genre:             genre,
+		Comment:           comment,
+		Duration:          duration,
+		SampleRate:        sampleRate,
+		Channels:          channels,
+		BitsPerSample:     bitsPerSample,
+		Size:              fileSize,
+		ReplayGainDB:      replayGainDB,
+		ReplayAlbumGainDB: replayAlbumGainDB,
+		FileFormat:        fileFormat,
+		Path:              path,
+		CoverArt:          coverArt,
 	}, nil
 }
 

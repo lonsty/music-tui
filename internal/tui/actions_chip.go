@@ -59,8 +59,10 @@ func (a *App) cmdToggleChip() tea.Cmd {
 	if a.chipMode {
 		// ── Turn off: crossfade back to original ──────────────────────────
 		originPath := a.currentTrack.Path
+		gainDB := replayGainForTrack(a.currentTrack, ActiveReplayGainMode())
 		return func() tea.Msg {
 			pos := a.player.Position()
+			a.player.SetReplayGain(gainDB)
 			if err := a.player.CrossfadeTo(originPath, pos); err != nil {
 				return chipCrossfadeDoneMsg{gen: gen, chipMode: true, err: err}
 			}
@@ -76,8 +78,10 @@ func (a *App) cmdToggleChip() tea.Cmd {
 	// Cache hit — crossfade immediately without re-converting.
 	if a.chipOrigin == track.Path && a.chipPath != "" {
 		cachedPath := a.chipPath
+		gainDB := replayGainForTrack(a.currentTrack, ActiveReplayGainMode())
 		return func() tea.Msg {
 			pos := a.player.Position()
+			a.player.SetReplayGain(gainDB)
 			if err := a.player.CrossfadeTo(cachedPath, pos); err != nil {
 				return chipCrossfadeDoneMsg{gen: gen, chipMode: false, err: err}
 			}
