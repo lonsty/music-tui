@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **CLI exclude-skipped queue modifier** — new `--exclude-skipped` flag omits entries flagged skipped in `queue_skipped` from `--export-queue`, `--save-queue-playlist`, `--queue-tracks` and `--queue-json`; other queue modes reject it with exit code 2.
 - **Queue text listing skip marker** — `--queue-tracks` now appends a trailing `\t⊘` column to rows whose entry is flagged skipped in `queue_skipped`; unskipped rows and the `<N> tracks` trailer are unchanged.
 - **CLI search queue-next** — new `--search-queue-next <query>` inserts the matching library tracks at the front of the persisted queue in result order (honouring `--sort-by`, `--sort-desc` and `--limit`), skips IDs already queued, prints `Queued N tracks next`, supports `--dry-run` (`Would queue N tracks next`) and conflicts with other modes.
 - **Search play-from-first** — `Ctrl+J` (`library.search_play_all`, terminals send `Ctrl+Enter` as `Ctrl+J`) in the library search input closes the search keeping the query filter, moves the cursor to the first visible match and plays it; other search inputs treat it like Enter.

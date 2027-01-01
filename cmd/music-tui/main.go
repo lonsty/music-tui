@@ -81,6 +81,7 @@ func main() {
 	defer func() { _ = st.Close() }()
 
 	primePlayCounts(st)
+	excludeSkippedQueue = cli.excludeSkipped
 
 	if cli.exportBackup != "" {
 		code := runExportBackup(st, cli.exportBackup, cli.dryRun, os.Stdout, os.Stderr)

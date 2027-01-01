@@ -1,0 +1,4 @@
+# Design
+
+- cli_args: `excludeSkipped := fs.Bool("exclude-skipped", false, "with --export-queue / --save-queue-playlist / --queue-tracks / --queue-json: omit entries flagged skipped")`; cliArgs `excludeSkipped bool`; validation: requires one of exportQueueSet, saveQueuePlaylistSet, queueTracksSet, queueJSONSet — else exit 2; dry-run allowed when combined (they already are write/read modes; dry-run check includes those flags when applicable: exportQueue supports dry-run; saveQueuePlaylist supports dry-run).
+- cli_queue.go: helper `skippedQueueIDSet(st *store.Store) map[string]bool` shared by runQueueJSON, runQueueTracksList, runExportQueue, runSaveQueuePlaylist: remove IDs flagged skipped from `ids` slice before processing when excludeSkipped is true. Pass via package-level `excludeSkippedQueue bool` set in main from cli.excludeSkipped? Functions called directly in tests; keep signature unchanged and use package-level var like sortDesc.

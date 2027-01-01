@@ -308,7 +308,7 @@ func runSaveQueuePlaylist(st *store.Store, name, query, sortBy string, limit int
 		_, _ = fmt.Fprintf(stderr, "music-tui: save queue playlist: %v\n", err)
 		return 1
 	}
-	ids := parseQueueIDs(raw)
+	ids := maybeDropSkippedQueueIDs(st, parseQueueIDs(raw))
 	tracks, err := st.AllTracks()
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "music-tui: save queue playlist: %v\n", err)
@@ -954,6 +954,7 @@ func runExportQueue(st *store.Store, path, query string, absolute, csv bool, sor
 		_, _ = fmt.Fprintf(stderr, "music-tui: export queue: %v\n", err)
 		return 1
 	}
+	ids = maybeDropSkippedQueueIDs(st, ids)
 	entries := queueListEntries(ids, byID, query, sortBy)
 	queue := make([]library.Track, 0, len(entries))
 	for i := range entries {
@@ -1003,6 +1004,7 @@ func runQueueTracksList(st *store.Store, query, sortBy string, limit int, stdout
 		_, _ = fmt.Fprintf(stderr, "music-tui: queue tracks: %v\n", err)
 		return 1
 	}
+	ids = maybeDropSkippedQueueIDs(st, ids)
 	entries := queueListEntries(ids, byID, query, sortBy)
 	rawSkipped, _ := st.GetSetting(store.KeyQueueSkipped)
 	skipped := make(map[string]bool, len(ids))
@@ -1117,6 +1119,7 @@ func runQueueJSON(st *store.Store, query, sortBy string, limit int, stdout, stde
 		_, _ = fmt.Fprintf(stderr, "music-tui: queue json: %v\n", err)
 		return 1
 	}
+	ids = maybeDropSkippedQueueIDs(st, ids)
 	entries := queueListEntries(ids, byID, query, sortBy)
 	if limit > 0 && limit < len(entries) {
 		entries = entries[:limit]
@@ -1279,4 +1282,32 @@ func runSearchQueueNext(st *store.Store, query string, dryRun bool, sortBy strin
 	}
 	_, _ = fmt.Fprintf(stdout, "Queued %d tracks next\n", len(fresh))
 	return 0
+}
+
+// excludeSkippedQueue is set from the --exclude-skipped flag once per CLI
+// invocation; the queue export/save/list helpers read it directly.
+var excludeSkippedQueue bool
+
+// maybeDropSkippedQueueIDs removes IDs flagged skipped in queue_skipped from
+// ids when excludeSkippedQueue is enabled.  The input slice is not modified.
+func maybeDropSkippedQueueIDs(st *store.Store, ids []string) []string {
+	if !excludeSkippedQueue || len(ids) == 0 {
+		return ids
+	}
+	raw, _ := st.GetSetting(store.KeyQueueSkipped)
+	skippedIDs := parseQueueIDs(raw)
+	if len(skippedIDs) == 0 {
+		return ids
+	}
+	skipped := make(map[string]bool, len(skippedIDs))
+	for _, id := range skippedIDs {
+		skipped[id] = true
+	}
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if !skipped[id] {
+			out = append(out, id)
+		}
+	}
+	return out
 }
