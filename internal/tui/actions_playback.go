@@ -258,7 +258,8 @@ func (a *App) nextUntriedCandidate(failedID string) (tea.Cmd, bool) {
 var weightedRandIntn = rand.Intn
 
 // trackWeight returns the weighted-shuffle weight of trackID:
-// 1 + cumulative play count + 3 when the track is a favourite.
+// 1 + cumulative play count + 3 when the track is a favourite
+// + 2 per star of its 0..5 rating.
 func (a *App) trackWeight(id string) int {
 	w := 1
 	if n := a.playCounts[id]; n > 0 {
@@ -268,6 +269,9 @@ func (a *App) trackWeight(id string) int {
 		if _, ok := a.favoriteSet[id]; ok {
 			w += 3
 		}
+	}
+	if t := a.trackByID(id); t != nil {
+		w += 2 * library.NormalizeRating(t.Rating)
 	}
 	return w
 }

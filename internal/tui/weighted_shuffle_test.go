@@ -178,3 +178,43 @@ func TestWeightedAdvanceAfterFailureSkipsTried(t *testing.T) {
 		t.Fatal("candidate returned with every track tried")
 	}
 }
+
+func TestWeightedPickRatingBoost(t *testing.T) {
+	a := testApp(
+		library.Track{ID: "a", Path: "/m/a.mp3", Title: "A", Rating: 5},
+		library.Track{ID: "b", Path: "/m/b.mp3", Title: "B"},
+	)
+	a.playMode = playModeWeighted
+	// a: 1 + 2*5 = 11, b: 1 → total 12. r < 11 picks a, r == 11 picks b.
+	if got := a.trackWeight("a"); got != 11 {
+		t.Fatalf("weight of 5-star track = %d, want 11", got)
+	}
+	if got := a.trackWeight("b"); got != 1 {
+		t.Fatalf("weight of unrated track = %d, want 1", got)
+	}
+	old := weightedRandIntn
+	t.Cleanup(func() { weightedRandIntn = old })
+	weightedRandIntn = func(n int) int {
+		if n != 12 {
+			t.Fatalf("total weight = %d, want 12", n)
+		}
+		return 11
+	}
+	if pos := a.weightedNextPos(""); a.filteredTrack(pos).ID != "b" {
+		t.Fatalf("r=11 picked %s, want b", a.filteredTrack(pos).ID)
+	}
+	weightedRandIntn = func(n int) int { return 10 }
+	if pos := a.weightedNextPos(""); a.filteredTrack(pos).ID != "a" {
+		t.Fatalf("r=10 picked %s, want a", a.filteredTrack(pos).ID)
+	}
+	// Rating changes take effect immediately for the next draw.
+	a.tracks[0].Rating = 0
+	if got := a.trackWeight("a"); got != 1 {
+		t.Fatalf("weight after clearing rating = %d, want 1", got)
+	}
+	// Out-of-range ratings are clamped to 0..5.
+	a.tracks[0].Rating = 9
+	if got := a.trackWeight("a"); got != 11 {
+		t.Fatalf("weight with rating 9 = %d, want 11 (clamped)", got)
+	}
+}

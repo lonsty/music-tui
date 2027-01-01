@@ -3,6 +3,7 @@ package library
 import (
 	"strconv"
 	"strings"
+	"time"
 )
 
 // SearchField identifies the field selected by a search prefix.
@@ -20,12 +21,13 @@ const (
 	SearchFieldTrackNumber
 	SearchFieldComment
 	SearchFieldRating
+	SearchFieldDuration
 )
 
 // ParseSearchQuery splits a single raw term into an optional field prefix and
 // the lower-cased search term.  Prefixes are: s: artist, a: album, t: title,
 // f: format, g: genre, y: year, p: path, n: track number, c: comment,
-// r: rating.  Unknown prefixes are treated as plain text.
+// r: rating, d: duration.  Unknown prefixes are treated as plain text.
 func ParseSearchQuery(raw string) (SearchField, string) {
 	raw = strings.ToLower(strings.TrimSpace(raw))
 	switch {
@@ -49,6 +51,8 @@ func ParseSearchQuery(raw string) (SearchField, string) {
 		return SearchFieldComment, strings.TrimSpace(strings.TrimPrefix(raw, "c:"))
 	case strings.HasPrefix(raw, "r:"):
 		return SearchFieldRating, strings.TrimSpace(strings.TrimPrefix(raw, "r:"))
+	case strings.HasPrefix(raw, "d:"):
+		return SearchFieldDuration, strings.TrimSpace(strings.TrimPrefix(raw, "d:"))
 	default:
 		return SearchFieldAny, raw
 	}
@@ -153,6 +157,8 @@ func TrackMatchesQueryPre(t Track, field SearchField, q string, qASCII bool) boo
 		return ContainsFoldPre(SanitizeDisplayText(t.Comment), q, qASCII)
 	case SearchFieldRating:
 		return ratingMatches(t.Rating, q)
+	case SearchFieldDuration:
+		return durationMatches(t.Duration, q)
 	default:
 		title := t.DisplayTitle()
 		return ContainsFoldPre(title, q, qASCII) ||
@@ -204,6 +210,71 @@ func ratingMatches(rating int, q string) bool {
 		return have < n
 	}
 	return have == n
+}
+
+// durationMatches reports whether track duration d satisfies the duration
+// search term q: an optional comparison operator (>=, >, <=, <; default =)
+// followed by N (seconds), m:ss or h:mm:ss.  Minutes and seconds must be in
+// range (< 60) in multi-part forms; an empty or malformed term matches
+// nothing.  Unknown durations (0) compare as 0.
+func durationMatches(d time.Duration, q string) bool {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return false
+	}
+	op := "="
+	for _, prefix := range []string{">=", "<=", ">", "<"} {
+		if strings.HasPrefix(q, prefix) {
+			op = prefix
+			q = strings.TrimSpace(strings.TrimPrefix(q, prefix))
+			break
+		}
+	}
+	if q == "" {
+		return false
+	}
+	parts := strings.Split(q, ":")
+	if len(parts) > 3 {
+		return false
+	}
+	var total int64
+	for _, part := range parts {
+		if part == "" {
+			return false
+		}
+		for i := 0; i < len(part); i++ {
+			if part[i] < '0' || part[i] > '9' {
+				return false
+			}
+		}
+		n, err := strconv.ParseInt(part, 10, 64)
+		if err != nil {
+			return false
+		}
+		if len(parts) > 1 && n >= 60 {
+			return false
+		}
+		total = total*60 + n
+		if total > int64(1<<52) {
+			return false
+		}
+	}
+	want := time.Duration(total) * time.Second
+	have := d
+	if have < 0 {
+		have = 0
+	}
+	switch op {
+	case ">=":
+		return have >= want
+	case "<=":
+		return have <= want
+	case ">":
+		return have > want
+	case "<":
+		return have < want
+	}
+	return have == want
 }
 
 // trackNumberMatches reports whether the raw TRCK value trackNum matches the
