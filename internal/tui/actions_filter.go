@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"time"
 
 	"slices"
@@ -39,6 +40,9 @@ func (a *App) applyFilter() {
 	} else {
 		idxs = selectTrackIndicesWithStats(a.tracks, raw, a.formatPref, a.playCounts)
 	}
+	if a.addedWindowDays > 0 {
+		idxs = a.addedWindowIndices(idxs)
+	}
 	if a.favoritesOnly {
 		idxs = a.favoritesOnlyIndices(idxs)
 	}
@@ -49,11 +53,12 @@ func (a *App) applyFilter() {
 	// Groups depend only on tracks, the format preference and the
 	// favorites-only filter, not on the search query.  Mark them dirty
 	// instead of rebuilding on every keystroke.
-	if !a.groupsBuilt || a.groupsPref != a.formatPref || a.groupsFavOnly != a.favoritesOnly {
+	if !a.groupsBuilt || a.groupsPref != a.formatPref || a.groupsFavOnly != a.favoritesOnly || a.groupsAdded != a.addedWindowDays {
 		a.groupsDirty = true
 	}
 	a.groupsPref = a.formatPref
 	a.groupsFavOnly = a.favoritesOnly
+	a.groupsAdded = a.addedWindowDays
 
 	// Invalidate shuffle so it is rebuilt from the new filtered list on next use.
 	a.shuffleIDs = nil
@@ -90,6 +95,111 @@ func (a *App) favoritesOnlyIndices(idxs []int) []int {
 		}
 	}
 	return out
+}
+
+// trackAddedWithinWindow reports whether t was added inside the last days
+// UTC days (today counts as day 1, matching store.FilterPlayLogDays).  A zero
+// AddedAt never falls inside an active window.
+func trackAddedWithinWindow(t library.Track, now time.Time, days int) bool {
+	if days <= 0 {
+		return true
+	}
+	if t.AddedAt.IsZero() {
+		return false
+	}
+	u := now.UTC()
+	since := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -(days - 1))
+	return !t.AddedAt.UTC().Before(since)
+}
+
+// addedWindowReturns returns the current time for the added-window filter;
+// tests override it.
+var addedWindowNow = time.Now
+
+// addedWindowIndices keeps only positions in idxs whose track falls inside
+// the active added window.
+func (a *App) addedWindowIndices(idxs []int) []int {
+	if a.addedWindowDays <= 0 {
+		return idxs
+	}
+	now := addedWindowNow()
+	out := make([]int, 0, len(idxs))
+	for _, i := range idxs {
+		if i < 0 || i >= len(a.tracks) {
+			continue
+		}
+		if trackAddedWithinWindow(a.tracks[i], now, a.addedWindowDays) {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// cycleAddedWindow advances the Local library recently-added window through
+// windowPresets (all time → 1 → 7 → 30 → 90 → 365 days → all time), rebuilds
+// groups and the filtered list, and reports the window in the status bar.
+func (a *App) cycleAddedWindow() {
+	a.addedWindowDays = cycleWindowPreset(a.addedWindowDays)
+	prevID := ""
+	if t := a.cursorTrack(); t != nil {
+		prevID = t.ID
+	}
+	a.groupsDirty = true
+	a.applyFilter()
+	if prevID != "" {
+		if pos := a.filteredPos(prevID); pos >= 0 {
+			a.cursorPos = pos
+		}
+	}
+	if a.cursorPos >= a.filteredLen() {
+		a.cursorPos = a.filteredLen() - 1
+	}
+	if a.cursorPos < 0 {
+		a.cursorPos = 0
+	}
+	a.syncRowMarquee()
+	if a.view != libraryViewTracks {
+		a.clampGroupCursor()
+	}
+	if a.addedWindowDays <= 0 {
+		a.statusMsg = T("added_window_off")
+	} else {
+		a.statusMsg = fmt.Sprintf(T("added_window_status"), addedWindowLabel(a.addedWindowDays))
+	}
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+}
+
+// addedWindowLabel returns the localized label for a window day count.
+func addedWindowLabel(days int) string {
+	if days <= 0 {
+		return T("added_window_all")
+	}
+	if days == 1 {
+		return T("added_window_one")
+	}
+	return fmt.Sprintf(T("added_window_days"), days)
+}
+
+// addedWindowChip renders the header chip shown while the added window is
+// active, e.g. "  Added: last 7 days".
+func (a *App) addedWindowChip() string {
+	if a.addedWindowDays <= 0 {
+		return ""
+	}
+	return ansiStyled("  "+fmt.Sprintf(T("added_window_chip"), addedWindowLabel(a.addedWindowDays)), subtext0, "", true)
+}
+
+// clearAddedWindow resets the Local library added window to all time.
+func (a *App) clearAddedWindow() {
+	if a.addedWindowDays <= 0 {
+		return
+	}
+	a.addedWindowDays = 0
+	a.groupsDirty = true
+	a.applyFilter()
+	a.syncRowMarquee()
+	a.statusMsg = T("added_window_off")
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 }
 
 // filterFavoriteTracks returns a copy of tracks keeping only Favorites members.

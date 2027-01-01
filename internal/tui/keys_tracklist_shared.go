@@ -118,7 +118,7 @@ func (a *App) handleSharedTrackListAction(ctx TrackListContext, action ActionID,
 			return nil
 		}
 		if action != actionPlaylistBack && ctx.ShowSearchBar &&
-			(strings.TrimSpace(a.searchInput.Value()) != "" || (a.activeTab == tabLocal && a.favoritesOnly) ||
+			(strings.TrimSpace(a.searchInput.Value()) != "" || (a.activeTab == tabLocal && (a.favoritesOnly || a.addedWindowDays > 0)) ||
 				(a.activeTab == tabPlaylist && a.depth == playlistDepthTracks && a.plFavoritesOnly)) {
 			a.clearSearchFilter(ctx)
 			return nil
@@ -147,12 +147,21 @@ func (a *App) clearSearchFilter(ctx TrackListContext) {
 		syncMarquee(a, ctx)
 		return
 	}
+	hadQuery := strings.TrimSpace(a.searchInput.Value()) != ""
+	hadFav := a.favoritesOnly
 	a.searchInput.SetValue("")
 	a.searchInput.Blur()
 	a.lastQuery = ""
-	if a.favoritesOnly {
+	if hadFav {
 		a.favoritesOnly = true
 		a.setFavoritesOnly(false, true)
+	}
+	// The added window is the last step of the cascade: a single Esc clears
+	// the search query and the favorites filter; only when neither was active
+	// does it drop the window.
+	if !hadQuery && !hadFav && a.addedWindowDays > 0 {
+		a.addedWindowDays = 0
+		a.groupsDirty = true
 	}
 	a.applyFilter()
 	a.syncSearchLibraryView(false)

@@ -144,10 +144,18 @@ func (a *App) searchFilterVisible() bool {
 		return a.plSearchQuery != "" || a.plFavoritesOnly
 	}
 	if a.activeTab == tabLocal && a.drilldown != nil {
-		return a.favoritesOnly || strings.TrimSpace(a.searchInput.Value()) != ""
+		return a.favoritesOnly || a.addedWindowDays > 0 || strings.TrimSpace(a.searchInput.Value()) != ""
+	}
+	if a.activeTab == tabLocal && a.currentView == viewNormal {
+		// Group list scopes: the conditional Esc clear binding lets Esc clear
+		// the favorites filter and added window without leaving the group view.
+		return a.favoritesOnly || a.addedWindowDays > 0
 	}
 	if a.activeTab == tabPlaylist && a.depth == playlistDepthList {
 		return a.playlistListFilterVisible()
+	}
+	if a.activeTab == tabLocal {
+		return a.addedWindowDays > 0 || strings.TrimSpace(a.searchInput.Value()) != ""
 	}
 	return strings.TrimSpace(a.searchInput.Value()) != ""
 }

@@ -16,6 +16,16 @@ import (
 // preference change; the render path never rebuilds groups.
 func (a *App) rebuildGroups() {
 	preferred := applyFormatPreference(a.tracks, a.formatPref)
+	if a.addedWindowDays > 0 {
+		now := addedWindowNow()
+		kept := preferred[:0]
+		for _, t := range preferred {
+			if trackAddedWithinWindow(t, now, a.addedWindowDays) {
+				kept = append(kept, t)
+			}
+		}
+		preferred = kept
+	}
 	if a.favoritesOnly {
 		preferred = a.filterFavoriteTracks(preferred)
 	}
@@ -29,6 +39,7 @@ func (a *App) rebuildGroups() {
 	a.groupsDirty = false
 	a.groupsPref = a.formatPref
 	a.groupsFavOnly = a.favoritesOnly
+	a.groupsAdded = a.addedWindowDays
 	if a.groupCursor >= a.activeGroupCount() {
 		a.groupCursor = a.activeGroupCount() - 1
 	}
@@ -465,9 +476,16 @@ func (a *App) handleGroupAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	case actionJumpPlaying:
 		a.jumpToPlayingGroup()
 		return nil
+	case actionClearFilter:
+		a.clearLocalGroupFilters()
+		return nil
 	case actionGroupBack, actionCancel:
 		if a.favoritesOnly && strings.TrimSpace(a.searchInput.Value()) == "" {
 			a.setFavoritesOnly(false, true)
+			return nil
+		}
+		if a.addedWindowDays > 0 && strings.TrimSpace(a.searchInput.Value()) == "" {
+			a.clearAddedWindow()
 			return nil
 		}
 		if a.drilldown != nil {
@@ -483,6 +501,26 @@ func (a *App) handleGroupAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		return nil
 	}
 	return a.handleSharedTrackListAction(a.localTrackListCtx(), action, msg)
+}
+
+// clearLocalGroupFilters implements the Esc filter cascade in the Local group
+// lists: the search query (if any) is cleared first, then the favorites-only
+// filter, then the added window; the group view itself stays open.
+func (a *App) clearLocalGroupFilters() {
+	if strings.TrimSpace(a.searchInput.Value()) != "" {
+		a.searchInput.SetValue("")
+		a.searchInput.Blur()
+		a.lastQuery = ""
+		a.applyFilter()
+		return
+	}
+	if a.favoritesOnly {
+		a.setFavoritesOnly(false, true)
+		return
+	}
+	if a.addedWindowDays > 0 {
+		a.clearAddedWindow()
+	}
 }
 
 // shufflePlayGroup enters the selected group's track list and plays its

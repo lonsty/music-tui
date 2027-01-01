@@ -137,6 +137,9 @@ func (a *App) renderSharedTrackList(ctx TrackListContext, innerW, innerH int) st
 			if ctx.ShowFavoritesChip && a.favoritesFilterActive() {
 				filterChip += a.favoritesOnlyChip()
 			}
+			if ctx.ShowAddedWindowChip {
+				filterChip += a.addedWindowChip()
+			}
 		}
 
 		// Right annotation (e.g. "← Playlists" for the playlist track level).

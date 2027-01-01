@@ -19,6 +19,7 @@
            │    ❮2❯             Show albums view                                        │           
            │    ❮3❯             Show artists view                                       │           
            │    ❮0❯             Show genres view                                        │           
+           │    ❮N❯             Cycle recently-added window                             │           
            │    ❮o❯             Cycle library sort order                                │           
            │    ❮O❯             Reverse library sort order                              │           
            │    ❮,❯             Settings  (music dir · p2chip options)                  │           
@@ -111,7 +112,6 @@
            │    ❮X❯             Remove selected track and everything after  (undo wit…  │           
            │    ❮x❯             Remove track                                            │           
            │    ❮u❯             Undo remove or reorder  (5 seconds)                     │           
-           │    ❮J❯             Move track down                                         │           
            │                                                                            │           
            │    ❮↑/↓❯ Scroll  ❮?❯ Close  ❮Esc❯ Cancel                                   │           
            │    Close this panel  ↓                                                     │           

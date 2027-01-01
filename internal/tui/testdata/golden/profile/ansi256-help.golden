@@ -19,6 +19,7 @@
            [38;5;183m│[0m    [1;38;5;147m❮2❯[0m             [38;5;189mShow albums view[0m                                        [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮3❯[0m             [38;5;189mShow artists view[0m                                       [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮0❯[0m             [38;5;189mShow genres view[0m                                        [38;5;183m│[0m           
+           [38;5;183m│[0m    [1;38;5;147m❮N❯[0m             [38;5;189mCycle recently-added window[0m                             [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮o❯[0m             [38;5;189mCycle library sort order[0m                                [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮O❯[0m             [38;5;189mReverse library sort order[0m                              [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮,❯[0m             [38;5;189mSettings  (music dir · p2chip options)[0m                  [38;5;183m│[0m           
@@ -111,7 +112,6 @@
            [38;5;183m│[0m    [1;38;5;147m❮X❯[0m             [38;5;189mRemove selected track and everything after  (undo wit…[0m  [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮x❯[0m             [38;5;189mRemove track[0m                                            [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮u❯[0m             [38;5;189mUndo remove or reorder  (5 seconds)[0m                     [38;5;183m│[0m           
-           [38;5;183m│[0m    [1;38;5;147m❮J❯[0m             [38;5;189mMove track down[0m                                         [38;5;183m│[0m           
            [38;5;183m│[0m                                                                            [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮↑/↓❯[0m[38;5;60m Scroll  [0m[1;38;5;147m❮?❯[0m[38;5;60m Close  [0m[1;38;5;147m❮Esc❯[0m[38;5;60m Cancel  [0m                                 [38;5;183m│[0m           
            [38;5;183m│[0m  [38;5;60m  Close this panel[0m[38;5;60m  ↓[0m                                                     [38;5;183m│[0m           

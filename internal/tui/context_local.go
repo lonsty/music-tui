@@ -45,11 +45,12 @@ func (a *App) localTrackListCtx() TrackListContext {
 			}
 			return ansiStyled(iconWithSpace(iconLibrary())+label, lavender, "", true)
 		},
-		HeaderRight:       func() string { return "" },
-		TotalDuration:     a.localTotalDuration,
-		UseMarquee:        true,
-		ShowSearchBar:     true,
-		ShowFavoritesChip: true,
+		HeaderRight:         func() string { return "" },
+		TotalDuration:       a.localTotalDuration,
+		UseMarquee:          true,
+		ShowSearchBar:       true,
+		ShowFavoritesChip:   true,
+		ShowAddedWindowChip: true,
 
 		// ── Key callbacks ─────────────────────────────────────────────────
 		OnEnter: func(a *App, pos int) tea.Cmd {

@@ -259,6 +259,7 @@ const (
 	actionViewAlbums    ActionID = "library.view_albums"
 	actionViewArtists   ActionID = "library.view_artists"
 	actionViewGenres    ActionID = "library.view_genres"
+	actionCycleAddedWin ActionID = "library.cycle_added_window"
 	actionDrillDown     ActionID = "library.drill_down"
 	actionGroupBack     ActionID = "library.back"
 	actionQueueOpen     ActionID = "queue.open"
@@ -329,6 +330,8 @@ var keyBindings = []Binding{
 		allScopes(scopePlaylistList), func(a *App) bool { return a.searchFilterVisible() }),
 	b(actionPlaylistBack, []string{"esc"}, "Esc", "Esc", "hint_back", "action_playlist_back", groupExit, 98,
 		allScopes(scopePlaylistTracks)),
+	b(actionClearFilter, []string{"esc"}, "Esc", "Esc", "hint_clear", "action_clear_filter", groupExit, 99,
+		allScopes(scopeLocalGroups, scopeGroup), func(a *App) bool { return a.searchFilterVisible() }),
 	b(actionGroupBack, []string{"esc"}, "Esc", "Esc", "hint_back", "action_back", groupExit, 98,
 		allScopes(scopeGroup)),
 	b(actionClearFilter, []string{"esc"}, "Esc", "Esc", "hint_clear", "action_clear_filter", groupExit, 99,
@@ -744,6 +747,8 @@ var keyBindings = []Binding{
 	b(actionViewArtists, []string{"3"}, "3", "1/2/3", "hint_view", "action_view_artists", groupView, 36,
 		allScopes(scopeLocalTracks, scopeLocalGroups, scopeGroup)),
 	b(actionViewGenres, []string{"0"}, "0", "0", "hint_view", "action_view_genres", groupView, 35,
+		allScopes(scopeLocalTracks, scopeLocalGroups, scopeGroup)),
+	b(actionCycleAddedWin, []string{"N"}, "N", "N", "hint_added_window", "action_cycle_added_window", groupView, 34,
 		allScopes(scopeLocalTracks, scopeLocalGroups, scopeGroup)),
 	b(actionQueueOpen, []string{"4"}, "4", "4", "hint_queue", "action_queue_open", groupView, 35,
 		allScopes(scopeGlobal)),

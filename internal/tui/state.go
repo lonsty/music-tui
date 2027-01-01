@@ -98,7 +98,10 @@ type LibraryState struct {
 	sortDesc   bool              // reverse the local library sort order
 	// favoritesOnly hides non-Favorites tracks in the Local library views.
 	favoritesOnly bool
-	lastQuery     string // last applied search query; used to detect query changes
+	// addedWindowDays restricts the Local library views to tracks added
+	// within the last N UTC days (0 = all time).  Session-only.
+	addedWindowDays int
+	lastQuery       string // last applied search query; used to detect query changes
 
 	// Grouped browsing.  The group caches are rebuilt lazily whenever tracks or
 	// the format preference change; render and key handling only read them.
@@ -112,6 +115,7 @@ type LibraryState struct {
 	groupsDirty   bool
 	groupsPref    formatPreference // format preference the group caches were built with
 	groupsFavOnly bool             // favoritesOnly flag the group caches were built with
+	groupsAdded   int              // addedWindowDays the group caches were built with
 	// albumGroupMaxN / artistGroupMaxN hold the largest track count of any
 	// group in the corresponding cache, so renderGroupList can size the count
 	// column without walking every group each frame.

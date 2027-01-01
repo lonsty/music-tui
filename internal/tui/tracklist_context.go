@@ -63,6 +63,9 @@ type TrackListContext struct {
 	// ShowFavoritesChip makes the header show the favorites-only chip when
 	// the Local library favorites-only filter is active.
 	ShowFavoritesChip bool
+	// ShowAddedWindowChip makes the header show the recently-added window
+	// chip when a Local library window is active.
+	ShowAddedWindowChip bool
 
 	// ── Action callbacks ──────────────────────────────────────────────────────
 

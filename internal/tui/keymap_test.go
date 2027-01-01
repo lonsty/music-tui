@@ -100,7 +100,7 @@ func TestKeymapFinalKeyTable(t *testing.T) {
 		{runeMsg("4"), actionQueueOpen},
 		{runeMsg("e"), actionQueueAppend},
 		{runeMsg("E"), actionQueueInsert},
-		{runeMsg("N"), actionPlaylistNew},
+		{runeMsg("N"), actionCycleAddedWin}, // local scopes come first in scopes
 		{tea.KeyMsg{Type: tea.KeyF2}, actionPlaylistRename},
 		{runeMsg("n"), actionNext},
 	}
@@ -109,6 +109,14 @@ func TestKeymapFinalKeyTable(t *testing.T) {
 		if !ok || got != tc.want {
 			t.Errorf("key %q resolved to %q, want %s", tc.msg.String(), got, tc.want)
 		}
+	}
+	// N cycles the added window in the Local scopes and creates a playlist in
+	// the playlist-list scope.
+	if got, ok := registry.Resolve([]Scope{scopeLocalTracks, scopeTracklist, scopeGlobal}, runeMsg("N"), a); !ok || got != actionCycleAddedWin {
+		t.Errorf("local N resolved to %q, want %s", got, actionCycleAddedWin)
+	}
+	if got, ok := registry.Resolve([]Scope{scopePlaylistList, scopeGlobal}, runeMsg("N"), a); !ok || got != actionPlaylistNew {
+		t.Errorf("playlist-list N resolved to %q, want %s", got, actionPlaylistNew)
 	}
 
 	// Comma is settings in the main view and lyric offset in fullscreen.

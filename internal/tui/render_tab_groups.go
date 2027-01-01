@@ -29,7 +29,7 @@ func (a *App) renderGroupList(innerW, innerH int) string {
 
 	var sb strings.Builder
 	sb.Grow(innerW*4 + 256)
-	favChip := a.favoritesOnlyChip()
+	favChip := a.favoritesOnlyChip() + a.addedWindowChip()
 	favChipW := strWidth(favChip)
 	headerWritten := false
 	if fastHeader {
