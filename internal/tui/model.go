@@ -34,6 +34,7 @@ const (
 	libraryViewTracks  libraryView = iota // flat track list
 	libraryViewAlbums                     // album groups
 	libraryViewArtists                    // artist groups
+	libraryViewGenres                     // genre groups
 	libraryViewCount                      // sentinel — must be last
 )
 

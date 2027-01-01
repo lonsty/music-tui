@@ -617,6 +617,8 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 		return a.setLibraryView(libraryViewAlbums), true
 	case actionViewArtists:
 		return a.setLibraryView(libraryViewArtists), true
+	case actionViewGenres:
+		return a.setLibraryView(libraryViewGenres), true
 	}
 	return nil, false
 }

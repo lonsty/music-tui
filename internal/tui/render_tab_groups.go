@@ -12,9 +12,13 @@ func (a *App) renderGroupList(innerW, innerH int) string {
 	groups := a.activeGroups()
 	viewLabel := T("library_view_albums")
 	icon := iconAlbum()
-	if a.view == libraryViewArtists {
+	switch a.view {
+	case libraryViewArtists:
 		viewLabel = T("library_view_artists")
 		icon = iconArtist()
+	case libraryViewGenres:
+		viewLabel = T("library_view_genres")
+		icon = iconGenre()
 	}
 
 	countTmpl := T("library_count")
@@ -117,13 +121,8 @@ func (a *App) renderGroupList(innerW, innerH int) string {
 	// icon set's album/artist glyph (+ one separating space); an empty glyph
 	// keeps the 2-column blank placeholder.
 	leftIconW := 0
-	if ic := iconAlbum(); ic != "" {
+	if ic := groupViewIcon(a.view); ic != "" {
 		leftIconW = strWidth(ic) + 1
-	}
-	if a.view == libraryViewArtists {
-		if ic := iconArtist(); ic != "" {
-			leftIconW = strWidth(ic) + 1
-		}
 	}
 	leftFixW := leftIconW
 	if leftFixW < 2 {
@@ -134,9 +133,11 @@ func (a *App) renderGroupList(innerW, innerH int) string {
 	// middle title column keeps at least 4 cols.
 	rightColW := 10
 	maxN := a.albumGroupMaxN
-	groupsView := a.view == libraryViewAlbums
-	if !groupsView {
+	switch a.view {
+	case libraryViewArtists:
 		maxN = a.artistGroupMaxN
+	case libraryViewGenres:
+		maxN = a.genreGroupMaxN
 	}
 	if w, ok := countTextWidth(T("library_count"), maxN); ok {
 		if w > rightColW {
@@ -170,10 +171,7 @@ func (a *App) renderGroupList(innerW, innerH int) string {
 		}
 	}
 
-	ic := iconAlbum()
-	if a.view == libraryViewArtists {
-		ic = iconArtist()
-	}
+	ic := groupViewIcon(a.view)
 	iconCol := strings.Repeat(" ", leftFixW)
 	if ic != "" {
 		iconCol = ic + " "
@@ -302,6 +300,18 @@ func (a *App) renderGroupList(innerW, innerH int) string {
 	}
 
 	return a.renderLeftPanel(strings.TrimRight(sb.String(), "\n"), innerW, innerH)
+}
+
+// groupViewIcon returns the group-row glyph for the active grouped view.
+func groupViewIcon(view libraryView) string {
+	switch view {
+	case libraryViewArtists:
+		return iconArtist()
+	case libraryViewGenres:
+		return iconGenre()
+	default:
+		return iconAlbum()
+	}
 }
 
 // splitCountTemplate splits a single-%d count template into its prefix,

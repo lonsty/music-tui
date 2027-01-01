@@ -332,6 +332,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 	"sort_artist":                     "Artist",
 	"action_view_albums":              "Show albums view",
 	"action_view_artists":             "Show artists view",
+	"action_view_genres":              "Show genres view",
 	"action_open_group":               "Open group",
 
 	"hint_chip":             "Chip",
@@ -410,6 +411,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 	"library_title":        "Library",
 	"library_view_albums":  "Albums",
 	"library_view_artists": "Artists",
+	"library_view_genres":  "Genres",
 	"unknown_album":        "Unknown Album",
 	"unknown_genre":        "Unknown Genre",
 	"clear_search_first":   "Clear the search first",
@@ -896,6 +898,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 		"sort_artist":                     "艺术家",
 		"action_view_albums":              "显示专辑视图",
 		"action_view_artists":             "显示艺术家视图",
+		"action_view_genres":              "显示曲风视图",
 		"action_open_group":               "打开分组",
 
 		"hint_chip":             "芯片",
@@ -974,6 +977,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 		"library_title":             "音乐库",
 		"library_view_albums":       "专辑",
 		"library_view_artists":      "艺术家",
+		"library_view_genres":       "曲风",
 		"unknown_album":             "未知专辑",
 		"unknown_genre":             "未知曲风",
 		"clear_search_first":        "请先清除搜索",

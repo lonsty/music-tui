@@ -16,6 +16,7 @@
            [95m│[0m    [1;94m❮1❯[0m             [95mShow tracks view[0m                                        [95m│[0m           
            [95m│[0m    [1;94m❮2❯[0m             [95mShow albums view[0m                                        [95m│[0m           
            [95m│[0m    [1;94m❮3❯[0m             [95mShow artists view[0m                                       [95m│[0m           
+           [95m│[0m    [1;94m❮0❯[0m             [95mShow genres view[0m                                        [95m│[0m           
            [95m│[0m    [1;94m❮o❯[0m             [95mCycle library sort order[0m                                [95m│[0m           
            [95m│[0m    [1;94m❮O❯[0m             [95mReverse library sort order[0m                              [95m│[0m           
            [95m│[0m    [1;94m❮,❯[0m             [95mSettings  (music dir · p2chip options)[0m                  [95m│[0m           
@@ -111,7 +112,6 @@
            [95m│[0m    [1;94m❮o❯[0m             [95mSort playlist tracks[0m                                    [95m│[0m           
            [95m│[0m    [1;94m❮D❯[0m             [95mRemove duplicate playlist tracks[0m                        [95m│[0m           
            [95m│[0m    [1;94m❮V❯[0m             [95mReverse playlist[0m                                        [95m│[0m           
-           [95m│[0m    [1;94m❮O❯[0m             [95mReverse playlist sort order[0m                             [95m│[0m           
            [95m│[0m                                                                            [95m│[0m           
            [95m│[0m    [1;94m❮↑/↓❯[0m[94m Scroll  [0m[1;94m❮?❯[0m[94m Close  [0m[1;94m❮Esc❯[0m[94m Cancel  [0m                                 [95m│[0m           
            [95m│[0m  [94m  Close this panel[0m[94m  ↓[0m                                                     [95m│[0m           

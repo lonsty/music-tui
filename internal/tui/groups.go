@@ -20,8 +20,10 @@ func (a *App) rebuildGroups() {
 	}
 	a.albumGroups = buildTrackGroups(preferred, libraryViewAlbums)
 	a.artistGroups = buildTrackGroups(preferred, libraryViewArtists)
+	a.genreGroups = buildTrackGroups(preferred, libraryViewGenres)
 	a.albumGroupMaxN = maxGroupTrackCount(a.albumGroups)
 	a.artistGroupMaxN = maxGroupTrackCount(a.artistGroups)
+	a.genreGroupMaxN = maxGroupTrackCount(a.genreGroups)
 	a.groupsBuilt = true
 	a.groupsDirty = false
 	a.groupsPref = a.formatPref
@@ -80,12 +82,17 @@ func buildTrackGroups(tracks []library.Track, kind libraryView) []trackGroup {
 	index := make(map[string]int, len(tracks))
 	for _, t := range tracks {
 		var key, title, subtitle string
-		if kind == libraryViewAlbums {
+		switch kind {
+		case libraryViewAlbums:
 			artist := t.DisplayAlbumArtist()
 			key = strings.ToLower(artist) + "\x00" + strings.ToLower(t.Album)
 			title = library.SanitizeDisplayText(t.Album)
 			subtitle = artist
-		} else {
+		case libraryViewGenres:
+			genre := strings.TrimSpace(library.SanitizeDisplayText(t.Genre))
+			key = strings.ToLower(genre)
+			title = genre
+		default:
 			artist := t.DisplayAlbumArtist()
 			key = strings.ToLower(artist)
 			title = artist
@@ -111,21 +118,31 @@ func (a *App) activeGroups() []trackGroup {
 	if !a.groupsBuilt || a.groupsDirty {
 		a.rebuildGroups()
 	}
-	if a.view == libraryViewArtists {
+	switch a.view {
+	case libraryViewArtists:
 		return a.artistGroups
+	case libraryViewGenres:
+		return a.genreGroups
+	default:
+		return a.albumGroups
 	}
-	return a.albumGroups
 }
 
 func (a *App) activeGroupCount() int { return len(a.activeGroups()) }
 
-// groupTitle localises empty album/artist names and the untagged-artist
+// groupTitle localises empty album/artist/genre names and the untagged-artist
 // sentinel so group titles follow the active UI language.
 func (a *App) groupTitle(g trackGroup) string {
 	title := strings.TrimSpace(g.Title)
-	if a.view == libraryViewAlbums {
+	switch a.view {
+	case libraryViewAlbums:
 		if title == "" {
 			return T("unknown_album")
+		}
+		return g.Title
+	case libraryViewGenres:
+		if title == "" {
+			return T("unknown_genre")
 		}
 		return g.Title
 	}
@@ -188,6 +205,35 @@ func (a *App) exitDrilldown() {
 	a.drilldown = nil
 	a.view = kind
 	a.applyFilter()
+}
+
+// groupRefTitle returns the display name of the drilled-into group: the
+// album name, the artist name or the genre name depending on its source view.
+func (a *App) groupRefTitle(ref *groupRef) string {
+	if ref == nil {
+		return ""
+	}
+	for i := range a.tracks {
+		t := &a.tracks[i]
+		if !ref.ids[t.ID] {
+			continue
+		}
+		switch ref.kind {
+		case libraryViewAlbums:
+			if title := strings.TrimSpace(library.SanitizeDisplayText(t.Album)); title != "" {
+				return title
+			}
+			return T("unknown_album")
+		case libraryViewGenres:
+			if title := strings.TrimSpace(library.SanitizeDisplayText(t.Genre)); title != "" {
+				return title
+			}
+			return T("unknown_genre")
+		default:
+			return t.DisplayAlbumArtist()
+		}
+	}
+	return ""
 }
 
 // jumpToPlayingGroup selects the group containing the current track.

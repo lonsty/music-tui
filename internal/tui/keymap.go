@@ -239,6 +239,7 @@ const (
 	actionViewTracks    ActionID = "library.view_tracks"
 	actionViewAlbums    ActionID = "library.view_albums"
 	actionViewArtists   ActionID = "library.view_artists"
+	actionViewGenres    ActionID = "library.view_genres"
 	actionDrillDown     ActionID = "library.drill_down"
 	actionGroupBack     ActionID = "library.back"
 	actionQueueOpen     ActionID = "queue.open"
@@ -684,6 +685,8 @@ var keyBindings = []Binding{
 	b(actionViewAlbums, []string{"2"}, "2", "1/2/3", "hint_view", "action_view_albums", groupView, 37,
 		allScopes(scopeLocalTracks, scopeLocalGroups, scopeGroup)),
 	b(actionViewArtists, []string{"3"}, "3", "1/2/3", "hint_view", "action_view_artists", groupView, 36,
+		allScopes(scopeLocalTracks, scopeLocalGroups, scopeGroup)),
+	b(actionViewGenres, []string{"0"}, "0", "0", "hint_view", "action_view_genres", groupView, 35,
 		allScopes(scopeLocalTracks, scopeLocalGroups, scopeGroup)),
 	b(actionQueueOpen, []string{"4"}, "4", "4", "hint_queue", "action_queue_open", groupView, 35,
 		allScopes(scopeGlobal)),

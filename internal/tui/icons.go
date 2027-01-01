@@ -120,6 +120,9 @@ func iconAlbum() string { return icon("󰀥", "💿", "") }
 // iconArtist returns the artist group glyph.
 func iconArtist() string { return icon("󰠃", "🎤", "") }
 
+// iconGenre returns the genre group glyph (tag).
+func iconGenre() string { return icon("󰓹", "🏷", "#") }
+
 // iconQueue returns the play-queue glyph.
 func iconQueue() string { return icon("󰐕", "🎶", "") }
 

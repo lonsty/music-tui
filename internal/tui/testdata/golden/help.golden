@@ -16,6 +16,7 @@
            │    ❮1❯             Show tracks view                                        │           
            │    ❮2❯             Show albums view                                        │           
            │    ❮3❯             Show artists view                                       │           
+           │    ❮0❯             Show genres view                                        │           
            │    ❮o❯             Cycle library sort order                                │           
            │    ❮O❯             Reverse library sort order                              │           
            │    ❮,❯             Settings  (music dir · p2chip options)                  │           
@@ -111,7 +112,6 @@
            │    ❮o❯             Sort playlist tracks                                    │           
            │    ❮D❯             Remove duplicate playlist tracks                        │           
            │    ❮V❯             Reverse playlist                                        │           
-           │    ❮O❯             Reverse playlist sort order                             │           
            │                                                                            │           
            │    ❮↑/↓❯ Scroll  ❮?❯ Close  ❮Esc❯ Cancel                                   │           
            │    Close this panel  ↓                                                     │           

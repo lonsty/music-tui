@@ -92,6 +92,7 @@ type LibraryState struct {
 	groupCursor   int
 	albumGroups   []trackGroup
 	artistGroups  []trackGroup
+	genreGroups   []trackGroup
 	groupsBuilt   bool
 	groupsDirty   bool
 	groupsPref    formatPreference // format preference the group caches were built with
@@ -101,6 +102,7 @@ type LibraryState struct {
 	// column without walking every group each frame.
 	albumGroupMaxN  int
 	artistGroupMaxN int
+	genreGroupMaxN  int
 	drilldown       *groupRef // non-nil while showing one album/artist's tracks
 	// searchDrilldown remembers the drilldown that was active when a search
 	// started so cancelling or clearing the search can return to it.

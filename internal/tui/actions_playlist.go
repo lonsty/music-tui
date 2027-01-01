@@ -378,6 +378,14 @@ type groupBatchExportedMsg struct {
 // groups use "<artist> - <album>" (localised unknown labels) and artist groups
 // use the artist name.
 func (a *App) groupExportName(kind libraryView, g trackGroup) string {
+	if kind == libraryViewGenres {
+		switch strings.TrimSpace(g.Title) {
+		case "":
+			return T("unknown_genre")
+		default:
+			return g.Title
+		}
+	}
 	if kind == libraryViewAlbums {
 		art := a.groupSubtitle(g)
 		alb := ""

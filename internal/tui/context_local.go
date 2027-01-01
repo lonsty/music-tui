@@ -37,16 +37,8 @@ func (a *App) localTrackListCtx() TrackListContext {
 			}
 			label := T("library_title")
 			if a.drilldown != nil {
-				for i := range a.tracks {
-					if !a.drilldown.ids[a.tracks[i].ID] {
-						continue
-					}
-					if a.drilldown.kind == libraryViewAlbums {
-						label += " · " + library.SanitizeDisplayText(a.tracks[i].Album)
-					} else {
-						label += " · " + a.tracks[i].DisplayAlbumArtist()
-					}
-					break
+				if name := a.groupRefTitle(a.drilldown); name != "" {
+					label += " · " + name
 				}
 				label += " · ← " + T("hint_back")
 			}

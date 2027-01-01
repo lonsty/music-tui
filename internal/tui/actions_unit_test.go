@@ -65,6 +65,10 @@ func TestCycleLibraryViewAndSearchGuard(t *testing.T) {
 		t.Fatalf("view = %v, want artists", a.view)
 	}
 	a.cycleLibraryView()
+	if a.view != libraryViewGenres {
+		t.Fatalf("view = %v, want genres", a.view)
+	}
+	a.cycleLibraryView()
 	if a.view != libraryViewTracks {
 		t.Fatalf("view = %v, want tracks", a.view)
 	}
