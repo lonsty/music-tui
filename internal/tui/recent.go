@@ -335,7 +335,7 @@ func (a *App) recentMatches(idx int, raw string) bool {
 	if idx < 0 || idx >= len(a.recentTracks) {
 		return false
 	}
-	return matchTrackQuery(a.recentTracks[idx], raw)
+	return a.matchTrackQueryInStats(a.recentTracks[idx], raw)
 }
 
 // applyRecentFilter rebuilds rFiltered from the shared search input.  When the
@@ -343,6 +343,7 @@ func (a *App) recentMatches(idx int, raw string) bool {
 // position in the full history.
 func (a *App) applyRecentFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
+	a.ensurePlayCountsForQuery(raw)
 	if raw == "" {
 		if a.rFiltered == nil && a.rQuery == "" {
 			return

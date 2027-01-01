@@ -81,6 +81,7 @@ func main() {
 	defer func() { _ = st.Close() }()
 
 	primePlayCounts(st)
+	primeSearchPlayCounts(st)
 	excludeSkippedQueue = cli.excludeSkipped
 
 	if cli.exportBackup != "" {

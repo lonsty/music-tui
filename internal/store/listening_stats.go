@@ -144,7 +144,13 @@ func (s *Store) ListeningStats(query string, limit int) (ListeningStats, error) 
 	if err != nil {
 		return emptyListeningStats(), err
 	}
-	return AggregateListeningStats(rows, tracks, query, limit), nil
+	var plays map[string]int
+	if library.QueryHasPlayCount(query) {
+		if counts, cerr := s.TrackPlayCounts(); cerr == nil {
+			plays = counts
+		}
+	}
+	return AggregateListeningStatsWithPlays(rows, tracks, query, limit, plays), nil
 }
 
 // AggregateListeningStats aggregates already-loaded play-log rows and library
@@ -154,6 +160,12 @@ func (s *Store) ListeningStats(query string, limit int) (ListeningStats, error) 
 // order does not matter.  The TUI uses it to re-filter a loaded play log in
 // memory without re-reading the database.
 func AggregateListeningStats(rows []PlayHistoryEntry, tracks []library.Track, query string, limit int) ListeningStats {
+	return AggregateListeningStatsWithPlays(rows, tracks, query, limit, nil)
+}
+
+// AggregateListeningStatsWithPlays is AggregateListeningStats with the
+// cumulative play-count lookup consulted by k: play-count search tokens.
+func AggregateListeningStatsWithPlays(rows []PlayHistoryEntry, tracks []library.Track, query string, limit int, plays map[string]int) ListeningStats {
 	res := emptyListeningStats()
 	byID := make(map[string]*library.Track, len(tracks))
 	for i := range tracks {
@@ -166,7 +178,7 @@ func AggregateListeningStats(rows []PlayHistoryEntry, tracks []library.Track, qu
 		if !ok {
 			return nil, false
 		}
-		if len(tokens) > 0 && !library.TrackMatchesTokens(*tr, tokens, flags) {
+		if len(tokens) > 0 && !library.TrackMatchesTokensPlays(*tr, tokens, flags, plays[tr.ID]) {
 			return nil, false
 		}
 		return tr, true
@@ -492,6 +504,11 @@ func FormatListeningStatsDuration(ms int64) string {
 // order as ListeningStats.TopTracks but without the top-N cap.  Track IDs
 // missing from tracks are skipped.
 func ListeningStatsTracks(rows []PlayHistoryEntry, tracks []library.Track, query string) []library.Track {
+	return ListeningStatsTracksWithPlays(rows, tracks, query, nil)
+}
+
+// ListeningStatsTracksWithPlays is ListeningStatsTracks with the play-count lookup consulted by k: tokens.
+func ListeningStatsTracksWithPlays(rows []PlayHistoryEntry, tracks []library.Track, query string, plays map[string]int) []library.Track {
 	byID := make(map[string]*library.Track, len(tracks))
 	for i := range tracks {
 		byID[tracks[i].ID] = &tracks[i]
@@ -502,7 +519,7 @@ func ListeningStatsTracks(rows []PlayHistoryEntry, tracks []library.Track, query
 		if len(tokens) == 0 {
 			return true
 		}
-		return library.TrackMatchesTokens(*tr, tokens, flags)
+		return library.TrackMatchesTokensPlays(*tr, tokens, flags, plays[tr.ID])
 	}
 	counts := make(map[string]int)
 	for _, r := range rows {
@@ -543,7 +560,12 @@ func ListeningStatsTracks(rows []PlayHistoryEntry, tracks []library.Track, query
 // matching query when non-empty.  Genres appear in ranking order; within one
 // genre its played tracks are ordered by plays desc, title asc, ID asc.
 func ListeningStatsGenreTracks(rows []PlayHistoryEntry, tracks []library.Track, query string) []library.Track {
-	stats := AggregateListeningStats(rows, tracks, query, 0)
+	return ListeningStatsGenreTracksWithPlays(rows, tracks, query, nil)
+}
+
+// ListeningStatsGenreTracksWithPlays is ListeningStatsGenreTracks with the play-count lookup consulted by k: tokens.
+func ListeningStatsGenreTracksWithPlays(rows []PlayHistoryEntry, tracks []library.Track, query string, plays map[string]int) []library.Track {
+	stats := AggregateListeningStatsWithPlays(rows, tracks, query, 0, plays)
 	if len(stats.TopGenres) == 0 {
 		return nil
 	}
@@ -557,7 +579,7 @@ func ListeningStatsGenreTracks(rows []PlayHistoryEntry, tracks []library.Track, 
 		if len(tokens) == 0 {
 			return true
 		}
-		return library.TrackMatchesTokens(*tr, tokens, flags)
+		return library.TrackMatchesTokensPlays(*tr, tokens, flags, plays[tr.ID])
 	}
 	type genreBucket struct {
 		tracks map[string]int
@@ -613,7 +635,12 @@ func ListeningStatsGenreTracks(rows []PlayHistoryEntry, tracks []library.Track, 
 // matching query when non-empty.  Albums appear in ranking order; within one
 // album its played tracks are ordered by plays desc, title asc, ID asc.
 func ListeningStatsAlbumTracks(rows []PlayHistoryEntry, tracks []library.Track, query string) []library.Track {
-	stats := AggregateListeningStats(rows, tracks, query, 0)
+	return ListeningStatsAlbumTracksWithPlays(rows, tracks, query, nil)
+}
+
+// ListeningStatsAlbumTracksWithPlays is ListeningStatsAlbumTracks with the play-count lookup consulted by k: tokens.
+func ListeningStatsAlbumTracksWithPlays(rows []PlayHistoryEntry, tracks []library.Track, query string, plays map[string]int) []library.Track {
+	stats := AggregateListeningStatsWithPlays(rows, tracks, query, 0, plays)
 	if len(stats.TopAlbums) == 0 {
 		return nil
 	}
@@ -627,7 +654,7 @@ func ListeningStatsAlbumTracks(rows []PlayHistoryEntry, tracks []library.Track, 
 		if len(tokens) == 0 {
 			return true
 		}
-		return library.TrackMatchesTokens(*tr, tokens, flags)
+		return library.TrackMatchesTokensPlays(*tr, tokens, flags, plays[tr.ID])
 	}
 	type albumBucket struct {
 		tracks map[string]int
@@ -684,9 +711,14 @@ func ListeningStatsAlbumTracks(rows []PlayHistoryEntry, tracks []library.Track, 
 // rows matching query when non-empty.  Artists appear in ranking order; within
 // one artist its played tracks are ordered by plays desc, title asc, ID asc.
 func ListeningStatsArtistTracks(rows []PlayHistoryEntry, tracks []library.Track, query string) []library.Track {
+	return ListeningStatsArtistTracksWithPlays(rows, tracks, query, nil)
+}
+
+// ListeningStatsArtistTracksWithPlays is ListeningStatsArtistTracks with the play-count lookup consulted by k: tokens.
+func ListeningStatsArtistTracksWithPlays(rows []PlayHistoryEntry, tracks []library.Track, query string, plays map[string]int) []library.Track {
 	// Re-use the aggregate so the artist ranking and track order stay in
 	// lockstep with TopArtists.
-	stats := AggregateListeningStats(rows, tracks, query, 0)
+	stats := AggregateListeningStatsWithPlays(rows, tracks, query, 0, plays)
 	if len(stats.TopArtists) == 0 {
 		return nil
 	}
@@ -700,7 +732,7 @@ func ListeningStatsArtistTracks(rows []PlayHistoryEntry, tracks []library.Track,
 		if len(tokens) == 0 {
 			return true
 		}
-		return library.TrackMatchesTokens(*tr, tokens, flags)
+		return library.TrackMatchesTokensPlays(*tr, tokens, flags, plays[tr.ID])
 	}
 	// Count plays per track and bucket by lower-cased artist label.
 	type artistBucket struct {

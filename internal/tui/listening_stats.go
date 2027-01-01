@@ -83,7 +83,8 @@ func (a *App) listeningStatsVisibleRows() []store.PlayHistoryEntry {
 // the active day window, then clamps the cursor to the top-track list.
 func (a *App) recomputeListeningStats() {
 	rows := a.listeningStatsVisibleRows()
-	a.lsStats = store.AggregateListeningStats(rows, a.lsTracks, a.lsQuery, 0)
+	lookup := a.playCountLookupForQuery(a.lsQuery)
+	a.lsStats = store.AggregateListeningStatsWithPlays(rows, a.lsTracks, a.lsQuery, 0, lookup)
 	a.clampListeningStatsCursor()
 }
 
@@ -101,6 +102,7 @@ func (a *App) cycleListeningStatsWindow() {
 // input.
 func (a *App) applyListeningStatsFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
+	a.ensurePlayCountsForQuery(raw)
 	if raw == a.lsQuery {
 		return
 	}
@@ -353,16 +355,16 @@ func (a *App) handleListeningStatsAction(action ActionID, msg tea.KeyMsg) tea.Cm
 		if grp, ok := a.listeningStatsCursorGroup(); ok {
 			return a.cmdExportTracks(listeningStatsGroupExportName(grp), a.listeningStatsGroupTracks(grp))
 		}
-		tracks := store.ListeningStatsTracks(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery)
+		tracks := store.ListeningStatsTracksWithPlays(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery, a.playCountLookupForQuery(a.lsQuery))
 		return a.cmdExportTracks(T("listening_title"), tracks)
 	case actionListeningStatsExportArtists:
-		tracks := store.ListeningStatsArtistTracks(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery)
+		tracks := store.ListeningStatsArtistTracksWithPlays(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery, a.playCountLookupForQuery(a.lsQuery))
 		return a.cmdExportTracks(T("listening_artists_export_name"), tracks)
 	case actionListeningStatsSavePlaylist:
 		if grp, ok := a.listeningStatsCursorGroup(); ok {
 			return a.saveVisiblePlaylist(listeningStatsGroupExportName(grp), a.listeningStatsGroupTracks(grp), "listening_empty")
 		}
-		tracks := store.ListeningStatsTracks(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery)
+		tracks := store.ListeningStatsTracksWithPlays(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery, a.playCountLookupForQuery(a.lsQuery))
 		return a.saveVisiblePlaylist(T("listening_title"), tracks, "listening_empty")
 	case actionListeningStatsCycleWindow:
 		a.cycleListeningStatsWindow()

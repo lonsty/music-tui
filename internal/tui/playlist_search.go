@@ -175,6 +175,7 @@ func (a *App) applyPlaylistFilter() {
 		a.clampPlaylistTrackCursor()
 		return
 	}
+	a.ensurePlayCountsForQuery(raw)
 	queryChanged := raw != a.plSearchQuery
 	prevReal := -1
 	if !queryChanged && a.plFiltered != nil && a.trackCursor >= 0 && a.trackCursor < len(a.plFiltered) {
@@ -188,7 +189,7 @@ func (a *App) applyPlaylistFilter() {
 			idxs[i] = i
 		}
 	} else {
-		idxs = selectTrackIndices(a.plTracks, raw, a.formatPref)
+		idxs = selectTrackIndicesWithStats(a.plTracks, raw, a.formatPref, a.playCounts)
 	}
 	if a.plFavoritesOnly {
 		kept := idxs[:0]

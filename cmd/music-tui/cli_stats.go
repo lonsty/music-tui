@@ -702,7 +702,11 @@ func computeListeningStats(st *store.Store, query string, limit, days int) (list
 	if err != nil {
 		return listeningStatsResult{}, err
 	}
-	return store.AggregateListeningStats(rows, tracks, query, limit), nil
+	plays, err := cliSearchPlayCounts(st, query)
+	if err != nil {
+		return listeningStatsResult{}, err
+	}
+	return store.AggregateListeningStatsWithPlays(rows, tracks, query, limit, plays), nil
 }
 
 // loadListeningStatsRows reads the play log, restricted to the last days UTC
@@ -734,7 +738,12 @@ func runListeningStatsExport(st *store.Store, outPath, query string, days int, a
 		_, _ = fmt.Fprintf(stderr, "music-tui: listening stats: %v\n", err)
 		return 1
 	}
-	listened := store.ListeningStatsTracks(rows, tracks, query)
+	plays, err := cliSearchPlayCounts(st, query)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: listening stats: %v\n", err)
+		return 1
+	}
+	listened := store.ListeningStatsTracksWithPlays(rows, tracks, query, plays)
 	if dryRun {
 		_, _ = fmt.Fprintf(stdout, "Would export %d tracks to %s\n", len(listened), outPath)
 		return 0
@@ -762,7 +771,12 @@ func runListeningStatsExportArtists(st *store.Store, outPath, query string, days
 		_, _ = fmt.Fprintf(stderr, "music-tui: listening stats: %v\n", err)
 		return 1
 	}
-	artists := store.ListeningStatsArtistTracks(rows, tracks, query)
+	plays, err := cliSearchPlayCounts(st, query)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: listening stats artists: %v\n", err)
+		return 1
+	}
+	artists := store.ListeningStatsArtistTracksWithPlays(rows, tracks, query, plays)
 	if dryRun {
 		_, _ = fmt.Fprintf(stdout, "Would export %d tracks to %s\n", len(artists), outPath)
 		return 0
@@ -790,7 +804,12 @@ func runListeningStatsExportAlbums(st *store.Store, outPath, query string, days 
 		_, _ = fmt.Fprintf(stderr, "music-tui: listening stats: %v\n", err)
 		return 1
 	}
-	albums := store.ListeningStatsAlbumTracks(rows, tracks, query)
+	plays, err := cliSearchPlayCounts(st, query)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: listening stats albums: %v\n", err)
+		return 1
+	}
+	albums := store.ListeningStatsAlbumTracksWithPlays(rows, tracks, query, plays)
 	if dryRun {
 		_, _ = fmt.Fprintf(stdout, "Would export %d tracks to %s\n", len(albums), outPath)
 		return 0
@@ -818,7 +837,12 @@ func runListeningStatsExportGenres(st *store.Store, outPath, query string, days 
 		_, _ = fmt.Fprintf(stderr, "music-tui: listening stats: %v\n", err)
 		return 1
 	}
-	genres := store.ListeningStatsGenreTracks(rows, tracks, query)
+	plays, err := cliSearchPlayCounts(st, query)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: listening stats genres: %v\n", err)
+		return 1
+	}
+	genres := store.ListeningStatsGenreTracksWithPlays(rows, tracks, query, plays)
 	if dryRun {
 		_, _ = fmt.Fprintf(stdout, "Would export %d tracks to %s\n", len(genres), outPath)
 		return 0
@@ -1038,7 +1062,11 @@ func listenedTrackCount(st *store.Store, query string, days int) int {
 	if err != nil {
 		return 0
 	}
-	return len(store.ListeningStatsTracks(rows, tracks, query))
+	plays, err := cliSearchPlayCounts(st, query)
+	if err != nil {
+		return 0
+	}
+	return len(store.ListeningStatsTracksWithPlays(rows, tracks, query, plays))
 }
 
 // dbOrphansResult is the JSON shape printed by --db-orphans-json.

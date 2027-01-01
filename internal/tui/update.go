@@ -631,7 +631,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 
 	case playCountsDirtyMsg:
-		if a.needsPlayCounts() || a.playMode == playModeWeighted {
+		if a.needsPlayCounts() || a.playMode == playModeWeighted || a.anyActiveFilterUsesPlayCount() {
 			a.playCounts = nil
 			return a, a.cmdLoadPlayCounts()
 		}
@@ -652,6 +652,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if a.needsPlayCounts() {
 			a.resyncPlayCountsOrder()
 		}
+		a.refilterPlayCountQueries()
 		return a, nil
 
 	case retroChangedMsg:

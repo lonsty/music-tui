@@ -344,7 +344,7 @@ func (a *App) queueMatches(id, raw string) bool {
 	if pos < 0 || pos >= len(a.tracks) {
 		return false
 	}
-	return matchTrackQuery(a.tracks[pos], raw)
+	return a.matchTrackQueryInStats(a.tracks[pos], raw)
 }
 
 // applyQueueFilter rebuilds qFiltered from the shared search input.  When the
@@ -352,6 +352,7 @@ func (a *App) queueMatches(id, raw string) bool {
 // keeps its position in the full queue.
 func (a *App) applyQueueFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
+	a.ensurePlayCountsForQuery(raw)
 	if raw == "" && !a.qHideSkipped {
 		if a.qFiltered == nil && a.qQuery == "" {
 			return

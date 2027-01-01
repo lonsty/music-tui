@@ -280,12 +280,13 @@ func (a *App) topPlayedMatches(idx int, raw string) bool {
 	if idx < 0 || idx >= len(a.tpEntries) {
 		return false
 	}
-	return matchTrackQuery(a.tpEntries[idx].Track, raw)
+	return a.matchTrackQueryInStats(a.tpEntries[idx].Track, raw)
 }
 
 // applyTopPlayedFilter rebuilds tpFiltered from the shared search input.
 func (a *App) applyTopPlayedFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
+	a.ensurePlayCountsForQuery(raw)
 	if raw == "" {
 		if a.tpFiltered == nil && a.tpQuery == "" {
 			return

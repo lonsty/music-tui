@@ -50,10 +50,23 @@ func resumePositionEntries(st *store.Store, query, sortBy string, limit int) ([]
 	q := strings.TrimSpace(query)
 	if q != "" {
 		tokens := library.TokenizeSearch(q)
+		flags := library.TokenASCIIFlags(tokens)
+		plays, err := cliSearchPlayCounts(st, q)
+		if err != nil {
+			return nil, err
+		}
+		byPath := make(map[string]string)
+		if library.QueryHasPlayCount(q) {
+			if tracks, lerr := st.AllTracks(); lerr == nil {
+				for i := range tracks {
+					byPath[tracks[i].Path] = tracks[i].ID
+				}
+			}
+		}
 		filtered := entries[:0]
 		for _, e := range entries {
 			tr := library.Track{Path: e.Path, Title: e.Title, Artist: e.Artist}
-			if library.TrackMatchesTokens(tr, tokens, library.TokenASCIIFlags(tokens)) {
+			if library.TrackMatchesTokensPlays(tr, tokens, flags, plays[byPath[e.Path]]) {
 				filtered = append(filtered, e)
 			}
 		}

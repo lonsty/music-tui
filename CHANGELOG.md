@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- 搜索支持 `k:` 播放次数前缀（`k:N` 精确、`k:>=N`/`>`/`<=`/`<` 比较、`k:A..B` 闭区间，未播放按 0，`-k:...` 排除），TUI 本地/歌单/队列/最近/最常播放/重复/添加面板/收听统计浮层与 CLI 所有 `--query` 模式一致生效；播放统计刷新后自动重算含 `k:` 的过滤。
 - **Help overlay search** — pressing `/` in the help overlay (`overlay.help_search`) filters the keybinding rows by key or label using the shared search tokens (AND terms, quoted phrases, `-` negation); the input row replaces the title while editing, `Enter` keeps the filter with a query chip, `Esc` cancels and clears it, re-pressing `/` resumes editing, empty sections are hidden with a shared no-results state, and closing help clears the query.
 - **Playlist list missing-only filter** — pressing `M` (`playlist.list_filter_missing`) on the playlist list toggles a session-only filter that keeps only playlists with missing tracks (`MissingCount > 0`), combining with the `/` name filter, showing a header chip and a status/count message (localized empty state when nothing matches); `Esc` clears the name query first and then the missing filter, opening a playlist and list reloads keep the filter and clamp the cursor.
 - **TUI playlist-list missing-count sort** — the playlist list level and the add-to-playlist overlay `o` cycle now include a `missing` field after `added` (descending by missing-track count, `O` reverses); the field persists as `playlist_list_sort=missing` like the other fields, and the CLI help/README/completions for the playlist-list `--sort-by` now list `missing`.

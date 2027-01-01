@@ -494,9 +494,10 @@ func filterRecentEntries(entries []store.RecentEntry, query string) []store.Rece
 		return entries
 	}
 	flags := library.TokenASCIIFlags(tokens)
+	plays := cliSearchPlayCountsFromCache(query)
 	out := make([]store.RecentEntry, 0, len(entries))
 	for i := range entries {
-		if library.TrackMatchesTokens(entries[i].Track, tokens, flags) {
+		if library.TrackMatchesTokensPlays(entries[i].Track, tokens, flags, plays[entries[i].Track.ID]) {
 			out = append(out, entries[i])
 		}
 	}
@@ -511,9 +512,10 @@ func filterPlayStatEntries(entries []store.PlayStatEntry, query string) []store.
 		return entries
 	}
 	flags := library.TokenASCIIFlags(tokens)
+	plays := cliSearchPlayCountsFromCache(query)
 	out := make([]store.PlayStatEntry, 0, len(entries))
 	for i := range entries {
-		if library.TrackMatchesTokens(entries[i].Track, tokens, flags) {
+		if library.TrackMatchesTokensPlays(entries[i].Track, tokens, flags, plays[entries[i].Track.ID]) {
 			out = append(out, entries[i])
 		}
 	}

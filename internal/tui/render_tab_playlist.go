@@ -471,7 +471,8 @@ func (a *App) currentPlaylist() store.Playlist {
 // applyAddFilter rebuilds a.addResults from a.tracks using the addInput query.
 // It uses the same matcher as the Local tab search.
 func (a *App) applyAddFilter() {
-	a.addResults = selectTrackIndices(a.tracks, a.addInput.Value(), a.formatPref)
+	a.ensurePlayCountsForQuery(a.addInput.Value())
+	a.addResults = selectTrackIndicesWithStats(a.tracks, a.addInput.Value(), a.formatPref, a.playCounts)
 	if a.addCursor >= len(a.addResults) {
 		a.addCursor = len(a.addResults) - 1
 	}

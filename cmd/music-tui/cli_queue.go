@@ -1100,10 +1100,11 @@ func queueListEntries(ids []string, byID map[string]library.Track, query, sortBy
 	field := strings.TrimSpace(sortBy)
 	if len(tokens) > 0 {
 		flags := library.TokenASCIIFlags(tokens)
+		plays := cliSearchPlayCountsFromCache(query)
 		out := make([]queueListEntry, 0, len(ids))
 		for _, id := range ids {
 			tr, ok := byID[id]
-			if !ok || !library.TrackMatchesTokens(tr, tokens, flags) {
+			if !ok || !library.TrackMatchesTokensPlays(tr, tokens, flags, plays[id]) {
 				continue
 			}
 			out = append(out, queueListEntry{id: id, track: tr, present: true})

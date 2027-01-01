@@ -29,14 +29,15 @@ func (a *App) applyFilter() {
 	raw := strings.TrimSpace(a.localSearchQuery())
 
 	var idxs []int
+	a.ensurePlayCountsForQuery(raw)
 	if raw == "" && a.formatPref == formatPrefAll && a.drilldown == nil {
 		// Unfiltered view: reuse the cached identity table instead of copying
 		// every track or remapping through a temporary ID map.
 		idxs = a.identityIndices()
 	} else if a.drilldown != nil {
-		idxs = selectDrilldownIndices(a.tracks, a.drilldown.ids, raw, a.formatPref)
+		idxs = selectDrilldownIndicesWithStats(a.tracks, a.drilldown.ids, raw, a.formatPref, a.playCounts)
 	} else {
-		idxs = selectTrackIndices(a.tracks, raw, a.formatPref)
+		idxs = selectTrackIndicesWithStats(a.tracks, raw, a.formatPref, a.playCounts)
 	}
 	if a.favoritesOnly {
 		idxs = a.favoritesOnlyIndices(idxs)

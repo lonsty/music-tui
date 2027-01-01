@@ -120,7 +120,7 @@ func (a *App) duplicatesGroupMatches(gidx int, raw string) bool {
 		return false
 	}
 	for i := range a.dupGroups[gidx].Tracks {
-		if matchTrackQuery(a.dupGroups[gidx].Tracks[i], raw) {
+		if a.matchTrackQueryInStats(a.dupGroups[gidx].Tracks[i], raw) {
 			return true
 		}
 	}
@@ -151,6 +151,7 @@ func (a *App) duplicatesSearchScope() bool {
 // preserving the active sort order.
 func (a *App) applyDuplicatesFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
+	a.ensurePlayCountsForQuery(raw)
 	a.dupQuery = raw
 	if raw != "" {
 		a.dupCursor = 0

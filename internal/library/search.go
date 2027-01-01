@@ -22,12 +22,13 @@ const (
 	SearchFieldComment
 	SearchFieldRating
 	SearchFieldDuration
+	SearchFieldPlayCount
 )
 
 // ParseSearchQuery splits a single raw term into an optional field prefix and
 // the lower-cased search term.  Prefixes are: s: artist, a: album, t: title,
 // f: format, g: genre, y: year, p: path, n: track number, c: comment,
-// r: rating, d: duration.  Unknown prefixes are treated as plain text.
+// r: rating, d: duration, k: play count.  Unknown prefixes are treated as plain text.
 func ParseSearchQuery(raw string) (SearchField, string) {
 	raw = strings.ToLower(strings.TrimSpace(raw))
 	switch {
@@ -53,6 +54,8 @@ func ParseSearchQuery(raw string) (SearchField, string) {
 		return SearchFieldRating, strings.TrimSpace(strings.TrimPrefix(raw, "r:"))
 	case strings.HasPrefix(raw, "d:"):
 		return SearchFieldDuration, strings.TrimSpace(strings.TrimPrefix(raw, "d:"))
+	case strings.HasPrefix(raw, "k:"):
+		return SearchFieldPlayCount, strings.TrimSpace(strings.TrimPrefix(raw, "k:"))
 	default:
 		return SearchFieldAny, raw
 	}
@@ -131,8 +134,17 @@ func ContainsFoldPre(s, q string, qASCII bool) bool {
 }
 
 // TrackMatchesQueryPre reports whether t matches the parsed search query.
-// q is expected to be lower-cased by ParseSearchQuery.
+// q is expected to be lower-cased by ParseSearchQuery.  Without play
+// statistics a k: play-count term sees zero plays; use
+// TrackMatchesQueryPreWithPlays to supply the real count.
 func TrackMatchesQueryPre(t Track, field SearchField, q string, qASCII bool) bool {
+	return TrackMatchesQueryPreWithPlays(t, field, q, qASCII, 0)
+}
+
+// TrackMatchesQueryPreWithPlays is TrackMatchesQueryPre with the track's
+// cumulative play count supplied for the k: field.  plays is ignored by all
+// other fields.
+func TrackMatchesQueryPreWithPlays(t Track, field SearchField, q string, qASCII bool, plays int) bool {
 	if q == "" {
 		return true
 	}
@@ -159,6 +171,8 @@ func TrackMatchesQueryPre(t Track, field SearchField, q string, qASCII bool) boo
 		return ratingMatches(t.Rating, q)
 	case SearchFieldDuration:
 		return durationMatches(t.Duration, q)
+	case SearchFieldPlayCount:
+		return playCountMatches(plays, q)
 	default:
 		title := t.DisplayTitle()
 		return ContainsFoldPre(title, q, qASCII) ||
@@ -166,6 +180,78 @@ func TrackMatchesQueryPre(t Track, field SearchField, q string, qASCII bool) boo
 			ContainsFoldPre(t.AlbumArtist, q, qASCII) ||
 			ContainsFoldPre(t.Album, q, qASCII)
 	}
+}
+
+// playCountMatches reports whether cumulative play count plays satisfies the
+// play-count search term q: an exact non-negative integer, an optional
+// comparison operator (>=, >, <=, <; default =) followed by a non-negative
+// integer, or a closed range A..B (either side may be omitted).  Negative,
+// non-numeric, out-of-range or reversed terms match nothing.
+func playCountMatches(plays int, q string) bool {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return false
+	}
+	if plays < 0 {
+		plays = 0
+	}
+	if strings.Contains(q, "..") {
+		lo, hi, found := strings.Cut(q, "..")
+		if !found || strings.Contains(hi, "..") {
+			return false
+		}
+		lo, hi = strings.TrimSpace(lo), strings.TrimSpace(hi)
+		if lo == "" && hi == "" {
+			return false
+		}
+		if lo != "" {
+			n, ok := parsePlayCountSpec(lo)
+			if !ok || plays < n {
+				return false
+			}
+		}
+		if hi != "" {
+			n, ok := parsePlayCountSpec(hi)
+			if !ok || plays > n {
+				return false
+			}
+		}
+		return true
+	}
+	op, rest := cutCompareOp(q)
+	n, ok := parsePlayCountSpec(rest)
+	if !ok {
+		return false
+	}
+	switch op {
+	case ">=":
+		return plays >= n
+	case "<=":
+		return plays <= n
+	case ">":
+		return plays > n
+	case "<":
+		return plays < n
+	}
+	return plays == n
+}
+
+// parsePlayCountSpec parses a plain non-negative decimal play count.
+func parsePlayCountSpec(q string) (int, bool) {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return 0, false
+	}
+	for i := 0; i < len(q); i++ {
+		if q[i] < '0' || q[i] > '9' {
+			return 0, false
+		}
+	}
+	n, err := strconv.Atoi(q)
+	if err != nil || n < 0 {
+		return 0, false
+	}
+	return n, true
 }
 
 // ratingMatches reports whether star rating r satisfies the rating search
@@ -602,8 +688,8 @@ func TokenizeSearch(raw string) []SearchToken {
 
 // matches reports whether tok is satisfied by t.  A negated token is
 // satisfied when the underlying term does not match.
-func (tok SearchToken) matches(t Track, ascii bool) bool {
-	hit := TrackMatchesQueryPre(t, tok.Field, tok.Term, ascii)
+func (tok SearchToken) matches(t Track, ascii bool, plays int) bool {
+	hit := TrackMatchesQueryPreWithPlays(t, tok.Field, tok.Term, ascii, plays)
 	if tok.Negated {
 		return !hit
 	}
@@ -612,18 +698,25 @@ func (tok SearchToken) matches(t Track, ascii bool) bool {
 
 // TrackMatchesTokens reports whether t matches every token of a parsed
 // multi-token query.  The ascii slice, when non-nil, must hold the
-// precomputed IsASCII flag for each token term.
+// precomputed IsASCII flag for each token term.  Without play statistics a
+// k: play-count token sees zero plays; use TrackMatchesTokensPlays instead.
 func TrackMatchesTokens(t Track, tokens []SearchToken, ascii []bool) bool {
+	return TrackMatchesTokensPlays(t, tokens, ascii, 0)
+}
+
+// TrackMatchesTokensPlays is TrackMatchesTokens with the track's cumulative
+// play count supplied for k: tokens.  plays is ignored by all other tokens.
+func TrackMatchesTokensPlays(t Track, tokens []SearchToken, ascii []bool, plays int) bool {
 	if len(ascii) == len(tokens) {
 		for i := range tokens {
-			if !tokens[i].matches(t, ascii[i]) {
+			if !tokens[i].matches(t, ascii[i], plays) {
 				return false
 			}
 		}
 		return true
 	}
 	for _, tok := range tokens {
-		if !tok.matches(t, IsASCII(tok.Term)) {
+		if !tok.matches(t, IsASCII(tok.Term), plays) {
 			return false
 		}
 	}
@@ -679,13 +772,31 @@ func SearchTermsMatch(fields []string, tokens []SearchToken) bool {
 	return true
 }
 
+// QueryHasPlayCount reports whether raw contains a k: play-count token.
+func QueryHasPlayCount(raw string) bool {
+	for _, tok := range TokenizeSearch(raw) {
+		if tok.Field == SearchFieldPlayCount {
+			return true
+		}
+	}
+	return false
+}
+
 // MatchTrackQuery reports whether t matches the raw search query using the
 // shared search semantics (field prefixes plus the default title / artist /
 // album-artist / album match, AND-ed across whitespace-separated tokens).
+// Without play statistics k: play-count tokens see zero plays; use
+// MatchTrackQueryPlays instead.
 func MatchTrackQuery(t Track, raw string) bool {
+	return MatchTrackQueryPlays(t, raw, 0)
+}
+
+// MatchTrackQueryPlays is MatchTrackQuery with t's cumulative play count
+// supplied for k: tokens.
+func MatchTrackQueryPlays(t Track, raw string, plays int) bool {
 	tokens := TokenizeSearch(raw)
 	if len(tokens) == 0 {
 		return true
 	}
-	return TrackMatchesTokens(t, tokens, TokenASCIIFlags(tokens))
+	return TrackMatchesTokensPlays(t, tokens, TokenASCIIFlags(tokens), plays)
 }
