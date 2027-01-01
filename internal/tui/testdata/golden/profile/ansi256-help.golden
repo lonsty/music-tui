@@ -92,6 +92,7 @@
            [38;5;183m│[0m    [1;38;5;147m❮o❯[0m             [38;5;189mSort playlist list[0m                                      [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮w❯[0m             [38;5;189mExport playlist to M3U[0m                                  [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮B❯[0m             [38;5;189mMove playlist to bottom[0m                                 [38;5;183m│[0m           
+           [38;5;183m│[0m    [1;38;5;147m❮O❯[0m             [38;5;189mReverse playlist list sort[0m                              [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮W❯[0m             [38;5;189mExport filtered playlists to M3U[0m                        [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮b❯[0m             [38;5;189mImport playlist from M3U[0m                                [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮Esc❯[0m           [38;5;189mBack to playlist list[0m                                   [38;5;183m│[0m           
@@ -111,7 +112,6 @@
            [38;5;183m│[0m    [1;38;5;147m❮O❯[0m             [38;5;189mReverse playlist sort order[0m                             [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮Enter❯[0m         [38;5;189mConfirm[0m                                                 [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮Enter❯[0m         [38;5;189mCreate playlist and add the track[0m                       [38;5;183m│[0m           
-           [38;5;183m│[0m                                                                            [38;5;183m│[0m           
            [38;5;183m│[0m                                                                            [38;5;183m│[0m           
            [38;5;183m│[0m    [1;38;5;147m❮↑/↓❯[0m[38;5;60m Scroll  [0m[1;38;5;147m❮?❯[0m[38;5;60m Close  [0m[1;38;5;147m❮Esc❯[0m[38;5;60m Cancel  [0m                                 [38;5;183m│[0m           
            [38;5;183m│[0m  [38;5;60m  Close this panel[0m[38;5;60m  ↓[0m                                                     [38;5;183m│[0m           

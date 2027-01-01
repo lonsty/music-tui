@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -269,6 +270,8 @@ func (a *App) handlePlaylistListAction(action ActionID, msg tea.KeyMsg) tea.Cmd 
 		return a.reversePlaylistList()
 	case actionPlaylistListSort:
 		return a.sortPlaylistList()
+	case actionPlaylistListSortDesc:
+		return a.togglePlaylistListSortDesc()
 	case actionPause:
 		return a.cmdTogglePause()
 	}
@@ -374,18 +377,79 @@ func (a *App) reversePlaylistList() tea.Cmd {
 // duration, added), reorders the non-Favorites playlists, keeps the cursor on
 // the previously selected playlist and records a 5-second undo snapshot.
 func (a *App) sortPlaylistList() tea.Cmd {
+	next := a.plListSort + 1
+	if next >= playlistListSortOrderCount {
+		next = playlistListSortName
+	}
+	a.plListSort = next
+	a.plListSortDesc = false
+	return a.applyPlaylistListSort()
+}
+
+// togglePlaylistListSortDesc reverses the current playlist-list sort field
+// (defaulting to name when no field was chosen yet) and re-applies the sort.
+func (a *App) togglePlaylistListSortDesc() tea.Cmd {
+	if a.plListSort == playlistListSortDefault {
+		a.plListSort = playlistListSortName
+		a.plListSortDesc = false
+	}
+	a.plListSortDesc = !a.plListSortDesc
+	return a.applyPlaylistListSort()
+}
+
+// playlistListSortKey maps the TUI playlist-list sort field to the shared
+// comparator key used by the CLI --sort-playlists mode.
+func playlistListSortKey(o playlistListSortOrder) string {
+	switch o {
+	case playlistListSortTracks:
+		return "tracks"
+	case playlistListSortDuration:
+		return "duration"
+	case playlistListSortAdded:
+		return "added"
+	default:
+		return "name"
+	}
+}
+
+// sortPlaylistSlice stably sorts playlists in place by field (name, tracks,
+// duration or added, mapping unknown fields to name).  Favorites ordering is
+// the caller's responsibility.
+func sortPlaylistSlice(pls []store.Playlist, field string) {
+	switch field {
+	case "tracks":
+		sort.SliceStable(pls, func(i, j int) bool {
+			return pls[i].TrackCount > pls[j].TrackCount
+		})
+	case "duration":
+		sort.SliceStable(pls, func(i, j int) bool {
+			return pls[i].TotalDuration > pls[j].TotalDuration
+		})
+	case "added":
+		sort.SliceStable(pls, func(i, j int) bool {
+			ca, cb := pls[i].CreatedAt, pls[j].CreatedAt
+			if ca.IsZero() != cb.IsZero() {
+				return cb.IsZero()
+			}
+			return ca.Before(cb)
+		})
+	default:
+		sort.SliceStable(pls, func(i, j int) bool {
+			return strings.ToLower(pls[i].Name) < strings.ToLower(pls[j].Name)
+		})
+	}
+}
+
+// applyPlaylistListSort reorders the cached non-Favorites playlists using the
+// current playlist-list field and direction, keeps the cursor on the selected
+// playlist, records an undo snapshot and persists the new order.
+func (a *App) applyPlaylistListSort() tea.Cmd {
 	order := a.playlistListOrderIDs()
 	if len(order) < 2 {
 		return nil
 	}
 	selectedID := a.currentPlaylist().ID
 	selectedCursor := a.listCursor
-	next := a.plListSort + 1
-	if next >= playlistListSortOrderCount {
-		next = playlistListSortName
-	}
-	a.plListSort = next
-	byID := make(map[string]store.Playlist, len(a.playlists))
 	var fav *store.Playlist
 	nonFav := make([]store.Playlist, 0, len(order))
 	for i := range a.playlists {
@@ -395,30 +459,11 @@ func (a *App) sortPlaylistList() tea.Cmd {
 			fav = &cp
 			continue
 		}
-		byID[pl.ID] = pl
 		nonFav = append(nonFav, pl)
 	}
-	switch next {
-	case playlistListSortName:
-		sort.SliceStable(nonFav, func(i, j int) bool {
-			return strings.ToLower(nonFav[i].Name) < strings.ToLower(nonFav[j].Name)
-		})
-	case playlistListSortTracks:
-		sort.SliceStable(nonFav, func(i, j int) bool {
-			return nonFav[i].TrackCount > nonFav[j].TrackCount
-		})
-	case playlistListSortDuration:
-		sort.SliceStable(nonFav, func(i, j int) bool {
-			return nonFav[i].TotalDuration > nonFav[j].TotalDuration
-		})
-	case playlistListSortAdded:
-		sort.SliceStable(nonFav, func(i, j int) bool {
-			ca, cb := nonFav[i].CreatedAt, nonFav[j].CreatedAt
-			if ca.IsZero() != cb.IsZero() {
-				return cb.IsZero()
-			}
-			return ca.Before(cb)
-		})
+	sortPlaylistSlice(nonFav, playlistListSortKey(a.plListSort))
+	if a.plListSortDesc {
+		slices.Reverse(nonFav)
 	}
 	reordered := make([]store.Playlist, 0, len(a.playlists))
 	if fav != nil {
@@ -446,7 +491,10 @@ func (a *App) sortPlaylistList() tea.Cmd {
 		restoreCursor: selectedCursor,
 		expiresAt:     time.Now().Add(playlistUndoWindow),
 	}
-	a.statusMsg = fmt.Sprintf(T("sort_status"), playlistListSortLabel(next))
+	a.statusMsg = fmt.Sprintf(T("sort_status"), playlistListSortLabel(a.plListSort))
+	if a.plListSortDesc {
+		a.statusMsg += " " + T("sort_desc_suffix")
+	}
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 	a.syncPlaylistRowMarquee()
 	return a.cmdReorderPlaylistsWithStatus(newOrder, selectedID, "playlist_list_sorted")

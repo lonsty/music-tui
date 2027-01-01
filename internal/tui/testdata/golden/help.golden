@@ -92,6 +92,7 @@
            │    ❮o❯             Sort playlist list                                      │           
            │    ❮w❯             Export playlist to M3U                                  │           
            │    ❮B❯             Move playlist to bottom                                 │           
+           │    ❮O❯             Reverse playlist list sort                              │           
            │    ❮W❯             Export filtered playlists to M3U                        │           
            │    ❮b❯             Import playlist from M3U                                │           
            │    ❮Esc❯           Back to playlist list                                   │           
@@ -111,7 +112,6 @@
            │    ❮O❯             Reverse playlist sort order                             │           
            │    ❮Enter❯         Confirm                                                 │           
            │    ❮Enter❯         Create playlist and add the track                       │           
-           │                                                                            │           
            │                                                                            │           
            │    ❮↑/↓❯ Scroll  ❮?❯ Close  ❮Esc❯ Cancel                                   │           
            │    Close this panel  ↓                                                     │           

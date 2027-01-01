@@ -970,3 +970,18 @@
 
 - **WHEN** 用户在浮层搜索一个不匹配任何歌单的名称
 - **THEN** 浮层显示包含查询词的空态与清除提示
+
+### Requirement: 歌单列表倒序排序
+
+歌单列表层的 `playlist.list_sort_desc`（`O`）SHALL 反转当前排序字段的比较方向并重排收藏之外的歌单：未选过排序字段时按 `name` 倒序排序，此后在正序与倒序间切换。倒序时顺用于名称（不区分大小写）、曲目数、总时长与创建时间；零时间仍排最后，排序稳定且内置收藏固定首位。倒序排序 SHALL 立即持久化，光标 SHALL 跟随排序前的歌单，过滤结果 SHALL 重算，状态栏 SHALL 显示带 `↓` 标记的本地化提示，并 SHALL 纳入 5 秒撤销窗口；非收藏歌单不超过 1 个时 SHALL 为静默 no-op。
+
+#### Scenario: 歌单列表倒序排序
+
+- **WHEN** 歌单列表为 Favorites、Charlie、Alpha、Bravo，用户在歌单列表层按 `O`
+- **THEN** 非收藏歌单按名称倒序排列为 Charlie、Bravo、Alpha（Favorites 仍在首位）并持久化，状态提示 `Sort: Name ↓`
+- **AND** 再按 `O` 恢复为 Alpha、Bravo、Charlie
+
+#### Scenario: 倒序当前字段
+
+- **WHEN** 用户先按 `o` 按 `tracks` 排序后按 `O`
+- **THEN** 非收藏歌单按曲目数从少到多排列，光标停在同一歌单，5 秒内按 `u` 可撤销

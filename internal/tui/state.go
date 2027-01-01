@@ -296,6 +296,9 @@ type PlaylistState struct {
 	// plListSort is the last playlist-list sort field chosen with
 	// playlist.list_sort; the default (0) means no cycle position yet.
 	plListSort playlistListSortOrder
+	// plListSortDesc reverses the playlist-list sort direction while
+	// playlist.list_sort_desc is active.
+	plListSortDesc bool
 }
 
 // playlistListSortOrder selects the playlist-list sort field cycled by
