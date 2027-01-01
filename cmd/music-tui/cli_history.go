@@ -754,11 +754,14 @@ type sessionJSONTrack struct {
 // sessionSummary is the resolved playback session printed by --session and
 // --session-json.
 type sessionSummary struct {
-	State      *tui.SessionState
-	Track      *library.Track
-	WasPlaying bool
-	QueueCount int
-	LocalView  string
+	State        *tui.SessionState
+	Track        *library.Track
+	WasPlaying   bool
+	QueueCount   int
+	QueueSkipped int
+	LocalView    string
+	Theme        string
+	IconSet      string
 }
 
 // resolveSession loads the saved session state and resolves the last track
@@ -785,6 +788,25 @@ func resolveSession(st *store.Store) (sessionSummary, error) {
 	}
 	raw, _ := st.GetSetting(store.KeyWasPlaying)
 	out.WasPlaying = raw == store.ValWasPlayingYes
+	queued := make(map[string]bool, len(out.State.QueueIDs))
+	for _, id := range out.State.QueueIDs {
+		queued[id] = true
+	}
+	if rawSkipped, err := st.GetSetting(store.KeyQueueSkipped); err == nil {
+		for _, id := range parseQueueIDs(rawSkipped) {
+			if queued[id] {
+				out.QueueSkipped++
+			}
+		}
+	}
+	out.Theme = store.ValThemeMocha
+	if rawTheme, err := st.GetSetting(store.KeyTheme); err == nil && strings.TrimSpace(rawTheme) != "" {
+		out.Theme = strings.TrimSpace(rawTheme)
+	}
+	out.IconSet = store.ValIconSetNerdFont
+	if rawIcon, err := st.GetSetting(store.KeyIconSet); err == nil && strings.TrimSpace(rawIcon) != "" {
+		out.IconSet = strings.TrimSpace(rawIcon)
+	}
 	return out, nil
 }
 
@@ -819,7 +841,10 @@ func runSessionInfo(st *store.Store, stdout, stderr io.Writer) int {
 	_, _ = fmt.Fprintf(stdout, "Lo-fi: %d\n", sum.State.RetroIdx)
 	_, _ = fmt.Fprintf(stdout, "Chip options: %s\n", chip)
 	_, _ = fmt.Fprintf(stdout, "Queue: %d tracks\n", sum.QueueCount)
+	_, _ = fmt.Fprintf(stdout, "Queue skipped: %d\n", sum.QueueSkipped)
 	_, _ = fmt.Fprintf(stdout, "Local view: %s\n", sum.LocalView)
+	_, _ = fmt.Fprintf(stdout, "Theme: %s\n", sum.Theme)
+	_, _ = fmt.Fprintf(stdout, "Icon set: %s\n", sum.IconSet)
 	resumeEntries, _ := st.ListResumePositions()
 	_, _ = fmt.Fprintf(stdout, "Resume positions: %d\n", len(resumeEntries))
 	return 0
@@ -836,7 +861,10 @@ type sessionJSON struct {
 	RetroIdx        int               `json:"retro_idx"`
 	Chip8Options    string            `json:"chip8_options"`
 	QueueCount      int               `json:"queue_count"`
+	QueueSkipped    int               `json:"queue_skipped"`
 	LocalView       string            `json:"local_view"`
+	Theme           string            `json:"theme"`
+	IconSet         string            `json:"icon_set"`
 	ResumePositions int               `json:"resume_positions"`
 }
 
@@ -855,7 +883,10 @@ func runSessionInfoJSON(st *store.Store, stdout, stderr io.Writer) int {
 		RetroIdx:     sum.State.RetroIdx,
 		Chip8Options: sum.State.Chip8Options,
 		QueueCount:   sum.QueueCount,
+		QueueSkipped: sum.QueueSkipped,
 		LocalView:    sum.LocalView,
+		Theme:        sum.Theme,
+		IconSet:      sum.IconSet,
 	}
 	if resumeEntries, err := st.ListResumePositions(); err == nil {
 		res.ResumePositions = len(resumeEntries)

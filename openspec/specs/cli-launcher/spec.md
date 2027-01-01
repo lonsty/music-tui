@@ -4063,3 +4063,15 @@ CLI SHALL 提供 `--lyrics-offset-add <毫秒>` 修饰旗标，与 `--lyrics-off
 #### Scenario: 越界截断
 - **WHEN** 当前偏移为 30000 ms 时运行 `--lyrics-offset <路径> --lyrics-offset-add 1000`
 - **THEN** 偏移保持 30000 ms
+
+### Requirement: 会话摘要包含队列跳过与外观设置
+
+`--session` SHALL 在 `Queue: N tracks` 之后输出 `Queue skipped: N`（统计
+`queue_skipped` 中仍在 `queue_ids` 内的条目数），并在 `Local view:` 之后输出
+`Theme: <主题>` 与 `Icon set: <图标集>`；`--session-json` SHALL 增加
+`queue_skipped`、`theme` 与 `icon_set` 字段。缺失设置时主题默认 `mocha`、
+图标集使用默认图标集值。
+
+#### Scenario: 显示跳过数与主题
+- **WHEN** 队列中 1 条被标记跳过且主题设置为 `latte`
+- **THEN** `--session` 输出 `Queue skipped: 1` 与 `Theme: latte`，JSON 中 `queue_skipped` 为 1 且 `theme` 为 `latte`

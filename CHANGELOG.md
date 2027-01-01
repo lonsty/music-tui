@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **Session summary details** — `--session` now prints `Queue skipped: N` after `Queue: N tracks` and `Theme:` / `Icon set:` after `Local view:` (defaults `mocha` / `nerd`); `--session-json` adds `queue_skipped`, `theme` and `icon_set` fields.
 - **Copy playlist name** — pressing `Ctrl+Y` (`playlist.copy_name`) in the playlist list copies the selected playlist's display name (Favorites for the built-in playlist) to the clipboard via OSC 52 and shows `Copied playlist: <name>`; the existing `y` duplicate-playlist binding is unchanged.
 - **README queue notes** — documented the queue overlay's `l` play-without-removing and `r` drop-played-up-to-current behaviour after the generated key tables.
 - **Configurable seek step** — new settings field `Seek step` cycles the `<` / `>` seek distance through 1, 5, 10, 15, 30 and 60 seconds, persists it as `seek_step` (default 5), restores it at startup and shows a `Seek step: 15s` notice.
