@@ -37,18 +37,26 @@ func TestSleepTimerCyclesPresets(t *testing.T) {
 	SetLang(LangEN)
 	a := sleepTestApp()
 
-	wantDur := []time.Duration{15 * time.Minute, 30 * time.Minute, 60 * time.Minute, 0}
+	wantDur := []time.Duration{15 * time.Minute, 30 * time.Minute, 60 * time.Minute, 90 * time.Minute, 0}
 	for i, want := range wantDur {
 		cmd := a.handleKey(runeMsg("t"))
 		if cmd != nil {
 			t.Fatalf("press %d: unexpected cmd", i)
 		}
 		if want == 0 {
-			if !a.sleepEnd.IsZero() || a.sleepTimerActive() {
-				t.Fatalf("press %d: timer should be off", i)
+			// One more press cycles off → end of track → off.
+			if !a.sleepEnd.IsZero() || a.sleepPresetIdx != sleepPresetEndOfTrack || !a.sleepTimerActive() {
+				t.Fatalf("press %d: want end-of-track preset, idx=%d active=%v", i, a.sleepPresetIdx, a.sleepTimerActive())
+			}
+			if a.statusMsg != T("sleep_timer_end_of_track_set") {
+				t.Errorf("press %d: status = %q, want end-of-track notice", i, a.statusMsg)
+			}
+			a.handleKey(runeMsg("t"))
+			if !a.sleepEnd.IsZero() || a.sleepTimerActive() || a.sleepPresetIdx != 0 {
+				t.Fatalf("press %d+1: timer should be off", i)
 			}
 			if a.statusMsg != T("sleep_timer_off") {
-				t.Errorf("press %d: status = %q, want off notice", i, a.statusMsg)
+				t.Errorf("press %d+1: status = %q, want off notice", i, a.statusMsg)
 			}
 			continue
 		}
@@ -278,5 +286,69 @@ func TestSleepTimerKeysPassThroughInput(t *testing.T) {
 	}
 	if b.sleepTimerActive() {
 		t.Fatal("typing in playlist name input armed the sleep timer")
+	}
+}
+
+func TestSleepTimerEndOfTrackStopsWithoutAdvancing(t *testing.T) {
+	old := ActiveLang()
+	defer SetLang(old)
+	SetLang(LangEN)
+	a := sleepTestApp()
+	a.player = &audio.Player{}
+	// Arm end of track directly.
+	a.sleepPresetIdx = sleepPresetEndOfTrack
+	if !a.sleepTimerActive() || !a.sleepEndOfTrackArmed() {
+		t.Fatal("end-of-track preset not active")
+	}
+	if got := a.sleepTimerChip(time.Now()); got != " Sleep: End of track " {
+		t.Fatalf("chip = %q", got)
+	}
+	_, cmd := a.Update(trackDoneMsg{})
+	if cmd != nil {
+		t.Fatal("trackDoneMsg advanced despite end-of-track sleep timer")
+	}
+	if a.sleepTimerActive() || a.sleepPresetIdx != 0 {
+		t.Fatalf("timer not cleared: active=%v idx=%d", a.sleepTimerActive(), a.sleepPresetIdx)
+	}
+	if a.statusMsg != T("sleep_timer_done") {
+		t.Fatalf("status = %q, want done", a.statusMsg)
+	}
+	// After the timer is cleared, track completion advances normally.
+	a.currentTrack = &a.tracks[0]
+	_, cmd = a.Update(trackDoneMsg{})
+	if a.sleepEndOfTrackArmed() {
+		t.Fatal("timer re-armed after completion")
+	}
+	_ = cmd
+}
+
+func TestSleepTimerCancelEndOfTrack(t *testing.T) {
+	a := sleepTestApp()
+	for i := 0; i < sleepPresetEndOfTrack; i++ {
+		a.handleKey(runeMsg("t"))
+	}
+	if !a.sleepEndOfTrackArmed() {
+		t.Fatal("setup: end-of-track not armed")
+	}
+	a.handleKey(runeMsg("T"))
+	if a.sleepTimerActive() || a.sleepPresetIdx != 0 {
+		t.Fatal("cancel did not clear end-of-track preset")
+	}
+	if a.statusMsg != T("sleep_timer_cancelled") {
+		t.Fatalf("status = %q", a.statusMsg)
+	}
+}
+
+func TestSleepTimerEndOfTrackChineseChip(t *testing.T) {
+	old := ActiveLang()
+	defer SetLang(old)
+	SetLang(LangZH)
+	a := sleepTestApp()
+	for i := 0; i < sleepPresetEndOfTrack; i++ {
+		a.handleKey(runeMsg("t"))
+	}
+	plain := auditANSI.ReplaceAllString(a.renderStatusBar(), "")
+	if !strings.Contains(plain, "播完当前曲目") {
+		t.Fatalf("Chinese status bar missing end-of-track chip: %q", plain)
 	}
 }

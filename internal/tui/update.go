@@ -785,6 +785,9 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, tea.Batch(tick(), a.windowTitleCmd())
 
 	case trackDoneMsg:
+		if a.stopAtEndOfTrack() {
+			return a, nil
+		}
 		return a, a.cmdAdvance()
 
 	case tea.KeyMsg:
