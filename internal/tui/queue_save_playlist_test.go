@@ -70,7 +70,7 @@ func TestQueueSavePlaylistCreatesFocusedPlaylist(t *testing.T) {
 	}
 }
 
-func TestQueueSavePlaylistUnderFilterSavesFullQueue(t *testing.T) {
+func TestQueueSavePlaylistUnderFilterSavesVisibleTracks(t *testing.T) {
 	a, st := saveQueueTestApp(t)
 	a.searchInput.SetValue("three")
 	a.applyQueueFilter()
@@ -78,17 +78,52 @@ func TestQueueSavePlaylistUnderFilterSavesFullQueue(t *testing.T) {
 		t.Fatalf("filtered view = %d, want 1", a.queueViewLen())
 	}
 	msg := a.handleQueueKey(runeMsg("s"))().(queueSavedMsg)
-	if msg.err != nil || msg.count != 3 {
-		t.Fatalf("filtered save = %+v, want all 3", msg)
+	if msg.err != nil || msg.count != 1 {
+		t.Fatalf("filtered save = %+v, want 1", msg)
 	}
 	pl, _ := st.GetPlaylistByName("Queue")
 	tracks, _ := st.GetPlaylistTracks(pl.ID)
-	if len(tracks) != 3 {
-		t.Fatalf("saved tracks = %d, want 3", len(tracks))
+	if len(tracks) != 1 || tracks[0].ID != "t3" {
+		t.Fatalf("saved tracks = %+v, want [t3]", tracks)
 	}
-	// Filter stays active.
-	if a.qQuery != "three" || a.queueViewLen() != 1 {
-		t.Fatalf("filter lost after save: q=%q view=%d", a.qQuery, a.queueViewLen())
+	// Filter stays active and the queue itself is untouched.
+	if a.qQuery != "three" || a.queueViewLen() != 1 || strings.Join(a.ids, ",") != "t2,t3,t1" {
+		t.Fatalf("filter or queue changed: q=%q view=%d ids=%v", a.qQuery, a.queueViewLen(), a.ids)
+	}
+	// A broader filter keeps visible entries in display order.
+	b, st2 := saveQueueTestApp(t)
+	b.searchInput.SetValue("-one")
+	b.applyQueueFilter()
+	if b.queueViewLen() != 2 {
+		t.Fatalf("filtered view = %d, want 2", b.queueViewLen())
+	}
+	msg = b.handleQueueKey(runeMsg("s"))().(queueSavedMsg)
+	if msg.err != nil || msg.count != 2 {
+		t.Fatalf("filtered save 2 = %+v", msg)
+	}
+	pl2, _ := st2.GetPlaylistByName("Queue")
+	got, _ := st2.GetPlaylistTracks(pl2.ID)
+	if len(got) != 2 || got[0].ID != "t2" || got[1].ID != "t3" {
+		t.Fatalf("saved visible order = %+v, want t2,t3", got)
+	}
+}
+
+func TestQueueSavePlaylistUnderFilterNoMatchIsEmpty(t *testing.T) {
+	a, st := saveQueueTestApp(t)
+	a.searchInput.SetValue("nomatchhere")
+	a.applyQueueFilter()
+	if a.queueViewLen() != 0 {
+		t.Fatalf("filtered view = %d, want 0", a.queueViewLen())
+	}
+	if cmd := a.handleQueueKey(runeMsg("s")); cmd != nil {
+		t.Fatal("s with empty filtered view returned a command")
+	}
+	if a.statusMsg != T("queue_empty") {
+		t.Fatalf("status = %q, want queue empty", a.statusMsg)
+	}
+	pls, _ := st.GetPlaylists()
+	if len(pls) != 1 || pls[0].ID != store.FavoritesPlaylistID {
+		t.Fatalf("empty filtered save created playlists: %+v", pls)
 	}
 }
 

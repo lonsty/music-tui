@@ -685,7 +685,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	case actionJumpPlaying:
 		a.jumpQueueToPlaying()
 	case actionQueueSavePlaylist:
-		if len(a.ids) == 0 {
+		if a.queueViewLen() == 0 {
 			a.statusMsg = T("queue_empty")
 			a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 			return nil
@@ -702,10 +702,17 @@ type queueSavedMsg struct {
 	err   error
 }
 
-// cmdSaveQueuePlaylist saves the complete current queue (not the filtered
-// subset) as a new playlist named with the localised default queue name.
+// cmdSaveQueuePlaylist saves the queue as a new playlist named with the
+// localised default queue name: the full queue in order, or only the visible
+// (filtered) entries in display order while a queue-overlay filter is active.
 func (a *App) cmdSaveQueuePlaylist() tea.Cmd {
-	ids := append([]string(nil), a.ids...)
+	n := a.queueViewLen()
+	ids := make([]string, 0, n)
+	for pos := 0; pos < n; pos++ {
+		if id := a.queueIDAt(pos); id != "" {
+			ids = append(ids, id)
+		}
+	}
 	return func() tea.Msg {
 		if a.st == nil {
 			return queueSavedMsg{err: fmt.Errorf("no store")}
