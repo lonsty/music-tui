@@ -355,7 +355,7 @@ func TestTopPlayedCycleWindow(t *testing.T) {
 	if table := ReadmeKeyTables(); !strings.Contains(table, "Cycle most-played window") {
 		t.Fatal("README key table missing top-played cycle window action")
 	}
-	// Closing resets the window to all time.
+	// Closing keeps the persisted window; reopening restores it.
 	a.activeOvl = overlayTopPlayed
 	a.clearTopPlayedFilter()
 	a.handleTopPlayedKey(runeMsg("d"))
@@ -363,14 +363,12 @@ func TestTopPlayedCycleWindow(t *testing.T) {
 		t.Fatalf("days before close = %d, want 90", a.tpDays)
 	}
 	a.closeOverlay()
-	if a.tpDays != 0 || a.tpWindow != nil {
-		t.Fatalf("after close: days=%d window=%v", a.tpDays, a.tpWindow)
+	if a.tpDays != 90 {
+		t.Fatalf("after close: days=%d, want 90", a.tpDays)
 	}
-	// Re-opening resets a lingering window too.
-	a.tpDays = 30
 	a.handleKey(runeMsg("6"))
-	if a.tpDays != 0 || a.tpWindow != nil {
-		t.Fatalf("after reopen: days=%d window=%v", a.tpDays, a.tpWindow)
+	if a.tpDays != 90 || a.tpWindow == nil {
+		t.Fatalf("after reopen: days=%d window=%v, want 90/active", a.tpDays, a.tpWindow)
 	}
 }
 

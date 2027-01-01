@@ -92,6 +92,7 @@ func (a *App) recomputeListeningStats() {
 // recomputes the statistics; cursor and scroll reset to the top.
 func (a *App) cycleListeningStatsWindow() {
 	a.lsDays = cycleWindowPreset(a.lsDays)
+	a.saveSetting(store.KeyListeningStatsDays, windowDaysValue(a.lsDays))
 	a.recomputeListeningStats()
 	a.lsCursor = 0
 	a.ovlScrollRow = 0
@@ -130,7 +131,8 @@ func (a *App) openListeningStatsOverlay() {
 	a.activeOvl = overlayListeningStats
 	a.ovlScrollRow = 0
 	a.lsCursor = 0
-	a.lsDays = 0
+	// lsDays keeps its persisted preset; the statistics are recomputed for
+	// the window each time the overlay data loads or is filtered.
 	a.undoPlayLog = nil
 }
 

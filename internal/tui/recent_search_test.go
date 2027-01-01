@@ -372,7 +372,8 @@ func TestRecentCycleWindow(t *testing.T) {
 	if table := ReadmeKeyTables(); !strings.Contains(table, "Cycle history window") {
 		t.Fatal("README key table missing recent cycle window action")
 	}
-	// Closing resets the window to all time.
+	// Closing keeps the persisted window (7 days after one d from all time,
+	// then 1 day below); reopening restores it.
 	a.activeOvl = overlayRecent
 	a.clearRecentFilter()
 	a.handleRecentKey(runeMsg("d"))
@@ -380,14 +381,12 @@ func TestRecentCycleWindow(t *testing.T) {
 		t.Fatalf("days before close = %d, want 1", a.recentDays)
 	}
 	a.closeOverlay()
-	if a.recentDays != 0 || a.recentWindow != nil {
-		t.Fatalf("after close: days=%d window=%v", a.recentDays, a.recentWindow)
+	if a.recentDays != 1 {
+		t.Fatalf("after close: days=%d, want 1", a.recentDays)
 	}
-	// Re-opening resets a lingering window too.
-	a.recentDays = 30
 	a.handleKey(runeMsg("5"))
-	if a.recentDays != 0 || a.recentWindow != nil {
-		t.Fatalf("after reopen: days=%d window=%v", a.recentDays, a.recentWindow)
+	if a.recentDays != 1 || a.recentWindow == nil {
+		t.Fatalf("after reopen: days=%d window=%v, want 1/active", a.recentDays, a.recentWindow)
 	}
 }
 

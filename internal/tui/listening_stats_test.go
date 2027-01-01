@@ -944,10 +944,10 @@ func TestListeningStatsCycleWindow(t *testing.T) {
 	if table := ReadmeKeyTables(); !strings.Contains(table, "Cycle statistics window") {
 		t.Fatal("README key table missing listening stats cycle window action")
 	}
-	// Closing resets the window to all time.
+	// Closing keeps the persisted window (7 days).
 	a.closeOverlay()
-	if a.lsDays != 0 {
-		t.Fatalf("lsDays after close = %d, want 0", a.lsDays)
+	if a.lsDays != 7 {
+		t.Fatalf("lsDays after close = %d, want 7", a.lsDays)
 	}
 }
 
@@ -964,12 +964,12 @@ func TestListeningStatsCycleWindowResetsCursorAndScroll(t *testing.T) {
 	if a.lsCursor != 0 || a.ovlScrollRow != 0 {
 		t.Fatalf("cursor=%d scroll=%d, want 0/0", a.lsCursor, a.ovlScrollRow)
 	}
-	// Re-opening the overlay resets the window even if state lingered.
+	// Re-opening the overlay keeps the persisted window.
 	a.lsDays = 30
 	a.activeOvl = overlayNone
 	a.openListeningStatsOverlay()
-	if a.lsDays != 0 {
-		t.Fatalf("open did not reset lsDays: %d", a.lsDays)
+	if a.lsDays != 30 {
+		t.Fatalf("open reset lsDays: %d, want 30", a.lsDays)
 	}
 }
 

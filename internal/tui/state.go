@@ -2,6 +2,8 @@ package tui
 
 import (
 	"context"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/charmbracelet/bubbles/textinput"
@@ -744,6 +746,31 @@ const (
 	topPlayedSortRating
 	topPlayedSortOrderCount
 )
+
+// parseWindowDays maps a persisted overlay window setting back to a day
+// count.  Only the shared window presets are valid; missing, malformed or
+// unlisted values fall back to 0 (all time).
+func parseWindowDays(raw string) int {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n <= 0 {
+		return 0
+	}
+	for _, p := range windowPresets {
+		if p == n {
+			return n
+		}
+	}
+	return 0
+}
+
+// windowDaysValue maps a window day count to its persisted setting value.
+func windowDaysValue(days int) string {
+	return strconv.Itoa(days)
+}
 
 // parseRecentSort maps a persisted recent_sort value back to an order.
 func parseRecentSort(s string) recentSortOrder {

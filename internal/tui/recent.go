@@ -287,6 +287,7 @@ func (a *App) recomputeRecentWindow() {
 // rebuilds the windowed view; cursor and scroll reset to the top.
 func (a *App) cycleRecentWindow() {
 	a.recentDays = cycleWindowPreset(a.recentDays)
+	a.saveSetting(store.KeyRecentDays, windowDaysValue(a.recentDays))
 	a.recentCursor = 0
 	a.ovlScrollRow = 0
 	a.recomputeRecentWindow()

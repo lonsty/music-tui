@@ -114,15 +114,11 @@ func (a *App) closeOverlay() {
 	}
 	switch a.activeOvl {
 	case overlayRecent:
-		// The day window and undo snapshot are transient; the sort field and
-		// direction are persisted view preferences and stay as set.
+		// The undo snapshot is transient; the sort field, direction and day
+		// window are persisted view preferences and stay as set.
 		a.recentSortUndo = nil
-		a.recentDays = 0
-		a.recentWindow = nil
 	case overlayTopPlayed:
 		a.tpSortUndo = nil
-		a.tpDays = 0
-		a.tpWindow = nil
 	case overlayDuplicates, overlayDuplicatesSearch:
 		// Filter and query are transient; the sort preference persists.
 		a.dupOrder = nil
@@ -137,7 +133,6 @@ func (a *App) closeOverlay() {
 		a.lsRows = nil
 		a.lsTracks = nil
 		a.lsQuery = ""
-		a.lsDays = 0
 		a.lsStats = store.ListeningStats{}
 		a.lsLoaded = false
 		a.lsCursor = 0
@@ -425,8 +420,9 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 	case actionReplayOpen:
 		a.activeOvl = overlayRecent
 		a.ovlScrollRow = 0
-		a.recentDays = 0
-		a.recentWindow = nil
+		// Keep the persisted day window; recompute the windowed view for the
+		// current history snapshot.
+		a.recomputeRecentWindow()
 		if a.rQuery != "" {
 			a.searchInput.SetValue(a.rQuery)
 		}
@@ -437,8 +433,9 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 	case actionTopPlayed:
 		a.activeOvl = overlayTopPlayed
 		a.ovlScrollRow = 0
-		a.tpDays = 0
-		a.tpWindow = nil
+		// Keep the persisted day window; recompute the windowed view for the
+		// current statistics snapshot.
+		a.recomputeTopPlayedWindow()
 		if a.tpQuery != "" {
 			a.searchInput.SetValue(a.tpQuery)
 		}

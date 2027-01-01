@@ -111,6 +111,12 @@ const (
 	// sort field and direction.
 	KeyTopPlayedSort     = "top_played_sort"
 	KeyTopPlayedSortDesc = "top_played_sort_desc"
+	// KeyRecentDays / KeyTopPlayedDays / KeyListeningStatsDays persist the
+	// time-window preset (days) of the recent, most-played and listening-stats
+	// overlays; 0 means all time.
+	KeyRecentDays         = "recent_days"
+	KeyTopPlayedDays      = "top_played_days"
+	KeyListeningStatsDays = "listening_stats_days"
 	// KeyDuplicatesSort / KeyDuplicatesSortDesc persist the duplicate-report
 	// overlay sort field and direction.
 	KeyDuplicatesSort     = "duplicates_sort"

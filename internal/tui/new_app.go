@@ -136,10 +136,15 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 		RecentState: RecentState{
 			recentSort:     prefs.recentSort,
 			recentSortDesc: prefs.recentSortDesc,
+			recentDays:     prefs.recentDays,
 		},
 		TopPlayedState: TopPlayedState{
 			tpSort:     prefs.tpSort,
 			tpSortDesc: prefs.tpSortDesc,
+			tpDays:     prefs.tpDays,
+		},
+		ListeningStatsState: ListeningStatsState{
+			lsDays: prefs.lsDays,
 		},
 		DuplicatesState: DuplicatesState{
 			dupSort:     prefs.dupSort,
@@ -253,6 +258,10 @@ type restoredPrefs struct {
 	tpSortDesc     bool
 	dupSort        duplicatesSortOrder
 	dupSortDesc    bool
+	// Overlay time-window presets restored at startup (days; 0 = all time).
+	recentDays int
+	tpDays     int
+	lsDays     int
 }
 
 // applyGlobalPrefs restores process-global preferences (UI language and icon
@@ -300,7 +309,8 @@ func restorePreferences(st *store.Store) restoredPrefs {
 		store.KeyPlaylistSortOrder, store.KeyPlaylistSortDesc, store.KeyQueueSortOrder, store.KeyQueueSortDesc,
 		store.KeyPlaylistListSort, store.KeyPlaylistListSortDesc,
 		store.KeyRecentSort, store.KeyRecentSortDesc, store.KeyTopPlayedSort, store.KeyTopPlayedSortDesc,
-		store.KeyDuplicatesSort, store.KeyDuplicatesSortDesc))
+		store.KeyDuplicatesSort, store.KeyDuplicatesSortDesc,
+		store.KeyRecentDays, store.KeyTopPlayedDays, store.KeyListeningStatsDays))
 }
 
 // loadSettingMap reads the given keys in one batched query (nil store yields
@@ -366,6 +376,9 @@ func restorePreferencesMap(settings map[string]string) restoredPrefs {
 		prefs.dupSort = parseDuplicatesSort(raw)
 	}
 	prefs.dupSortDesc = settings[store.KeyDuplicatesSortDesc] == store.ValSortDescYes
+	prefs.recentDays = parseWindowDays(settings[store.KeyRecentDays])
+	prefs.tpDays = parseWindowDays(settings[store.KeyTopPlayedDays])
+	prefs.lsDays = parseWindowDays(settings[store.KeyListeningStatsDays])
 
 	// Restore last active tab. Default to tabLocal on first run.
 	if v := settings[store.KeyLastActiveTab]; v != "" {

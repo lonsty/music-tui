@@ -167,6 +167,7 @@ func (a *App) recomputeTopPlayedWindow() {
 // rebuilds the windowed view; cursor and scroll reset to the top.
 func (a *App) cycleTopPlayedWindow() {
 	a.tpDays = cycleWindowPreset(a.tpDays)
+	a.saveSetting(store.KeyTopPlayedDays, windowDaysValue(a.tpDays))
 	a.tpCursor = 0
 	a.ovlScrollRow = 0
 	a.recomputeTopPlayedWindow()
