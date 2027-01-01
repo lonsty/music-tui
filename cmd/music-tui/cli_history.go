@@ -907,6 +907,7 @@ type sessionSummary struct {
 	SeekStep         time.Duration
 	VolumeStep       float64
 	RecentPlaysLimit int
+	LyricsOffsetStep time.Duration
 }
 
 // resolveSession loads the saved session state and resolves the last track
@@ -960,6 +961,8 @@ func resolveSession(st *store.Store) (sessionSummary, error) {
 	out.VolumeStep = tui.EffectiveVolumeStep(rawVolumeStep)
 	rawRecent, _ := st.GetSetting(store.KeyRecentPlaysLimit)
 	out.RecentPlaysLimit = tui.EffectiveRecentPlaysLimit(rawRecent)
+	rawOffsetStep, _ := st.GetSetting(store.KeyLyricsOffsetStep)
+	out.LyricsOffsetStep = tui.EffectiveLyricsOffsetStep(rawOffsetStep)
 	return out, nil
 }
 
@@ -994,6 +997,7 @@ func runSessionInfo(st *store.Store, stdout, stderr io.Writer) int {
 	_, _ = fmt.Fprintf(stdout, "Seek step: %ds\n", int(sum.SeekStep/time.Second))
 	_, _ = fmt.Fprintf(stdout, "Volume step: %.2f\n", sum.VolumeStep)
 	_, _ = fmt.Fprintf(stdout, "Recent plays limit: %d\n", sum.RecentPlaysLimit)
+	_, _ = fmt.Fprintf(stdout, "Lyrics offset step: %dms\n", sum.LyricsOffsetStep.Milliseconds())
 	_, _ = fmt.Fprintf(stdout, "Play mode: %d\n", sum.State.PlayMode)
 	_, _ = fmt.Fprintf(stdout, "Lo-fi: %d\n", sum.State.RetroIdx)
 	_, _ = fmt.Fprintf(stdout, "Chip options: %s\n", chip)
@@ -1009,24 +1013,25 @@ func runSessionInfo(st *store.Store, stdout, stderr io.Writer) int {
 
 // sessionJSON is the JSON shape printed by --session-json.
 type sessionJSON struct {
-	LastTrackID      string            `json:"last_track_id"`
-	LastTrack        *sessionJSONTrack `json:"last_track"`
-	PositionMs       int64             `json:"position_ms"`
-	WasPlaying       bool              `json:"was_playing"`
-	Volume           *float64          `json:"volume"`
-	PlayMode         int               `json:"play_mode"`
-	RetroIdx         int               `json:"retro_idx"`
-	Chip8Options     string            `json:"chip8_options"`
-	QueueCount       int               `json:"queue_count"`
-	QueueSkipped     int               `json:"queue_skipped"`
-	LocalView        string            `json:"local_view"`
-	Theme            string            `json:"theme"`
-	IconSet          string            `json:"icon_set"`
-	ResumePositions  int               `json:"resume_positions"`
-	Speed            float64           `json:"speed"`
-	SeekStepMs       int64             `json:"seek_step_ms"`
-	VolumeStep       float64           `json:"volume_step"`
-	RecentPlaysLimit int               `json:"recent_plays_limit"`
+	LastTrackID        string            `json:"last_track_id"`
+	LastTrack          *sessionJSONTrack `json:"last_track"`
+	PositionMs         int64             `json:"position_ms"`
+	WasPlaying         bool              `json:"was_playing"`
+	Volume             *float64          `json:"volume"`
+	PlayMode           int               `json:"play_mode"`
+	RetroIdx           int               `json:"retro_idx"`
+	Chip8Options       string            `json:"chip8_options"`
+	QueueCount         int               `json:"queue_count"`
+	QueueSkipped       int               `json:"queue_skipped"`
+	LocalView          string            `json:"local_view"`
+	Theme              string            `json:"theme"`
+	IconSet            string            `json:"icon_set"`
+	ResumePositions    int               `json:"resume_positions"`
+	Speed              float64           `json:"speed"`
+	SeekStepMs         int64             `json:"seek_step_ms"`
+	VolumeStep         float64           `json:"volume_step"`
+	RecentPlaysLimit   int               `json:"recent_plays_limit"`
+	LyricsOffsetStepMs int64             `json:"lyrics_offset_step_ms"`
 }
 
 // runSessionInfoJSON prints the saved playback session as one JSON object.
@@ -1037,21 +1042,22 @@ func runSessionInfoJSON(st *store.Store, stdout, stderr io.Writer) int {
 		return 1
 	}
 	res := sessionJSON{
-		LastTrackID:      sum.State.LastTrackID,
-		PositionMs:       sum.State.LastPositionMs,
-		WasPlaying:       sum.WasPlaying,
-		PlayMode:         sum.State.PlayMode,
-		RetroIdx:         sum.State.RetroIdx,
-		Chip8Options:     sum.State.Chip8Options,
-		QueueCount:       sum.QueueCount,
-		QueueSkipped:     sum.QueueSkipped,
-		LocalView:        sum.LocalView,
-		Theme:            sum.Theme,
-		IconSet:          sum.IconSet,
-		Speed:            sum.Speed,
-		SeekStepMs:       sum.SeekStep.Milliseconds(),
-		VolumeStep:       sum.VolumeStep,
-		RecentPlaysLimit: sum.RecentPlaysLimit,
+		LastTrackID:        sum.State.LastTrackID,
+		PositionMs:         sum.State.LastPositionMs,
+		WasPlaying:         sum.WasPlaying,
+		PlayMode:           sum.State.PlayMode,
+		RetroIdx:           sum.State.RetroIdx,
+		Chip8Options:       sum.State.Chip8Options,
+		QueueCount:         sum.QueueCount,
+		QueueSkipped:       sum.QueueSkipped,
+		LocalView:          sum.LocalView,
+		Theme:              sum.Theme,
+		IconSet:            sum.IconSet,
+		Speed:              sum.Speed,
+		SeekStepMs:         sum.SeekStep.Milliseconds(),
+		VolumeStep:         sum.VolumeStep,
+		RecentPlaysLimit:   sum.RecentPlaysLimit,
+		LyricsOffsetStepMs: sum.LyricsOffsetStep.Milliseconds(),
 	}
 	if resumeEntries, err := st.ListResumePositions(); err == nil {
 		res.ResumePositions = len(resumeEntries)

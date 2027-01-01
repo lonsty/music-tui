@@ -3,6 +3,8 @@ package tui
 import (
 	"fmt"
 	"strconv"
+	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/lonsty/music-tui/internal/lyrics"
@@ -13,6 +15,97 @@ const (
 	lyricsOffsetStep = 500 * time.Millisecond
 	maxLyricsOffset  = 30 * time.Second
 )
+
+// lyricsOffsetStepPresets lists the selectable lyrics offset steps in order.
+var lyricsOffsetStepPresets = [...]time.Duration{
+	100 * time.Millisecond,
+	250 * time.Millisecond,
+	500 * time.Millisecond,
+	1 * time.Second,
+	2 * time.Second,
+}
+
+const (
+	minLyricsOffsetStep = 50 * time.Millisecond
+	maxLyricsOffsetStep = 5000 * time.Millisecond
+)
+
+// activeLyricsOffsetStepMs stores the configured lyrics offset step in
+// milliseconds atomically (0 = default 500ms).
+var activeLyricsOffsetStepMs atomic.Int64
+
+// ActiveLyricsOffsetStep returns the step applied by lyrics.offset_earlier
+// and lyrics.offset_later (default 500ms).
+func ActiveLyricsOffsetStep() time.Duration {
+	ms := activeLyricsOffsetStepMs.Load()
+	if ms <= 0 {
+		return lyricsOffsetStep
+	}
+	return time.Duration(ms) * time.Millisecond
+}
+
+// setLyricsOffsetStep stores d clamped to [50ms, 5000ms] as the active step.
+func setLyricsOffsetStep(d time.Duration) {
+	ms := d.Milliseconds()
+	if ms < minLyricsOffsetStep.Milliseconds() {
+		ms = lyricsOffsetStep.Milliseconds()
+	}
+	if ms < minLyricsOffsetStep.Milliseconds() {
+		ms = minLyricsOffsetStep.Milliseconds()
+	}
+	if ms > maxLyricsOffsetStep.Milliseconds() {
+		ms = maxLyricsOffsetStep.Milliseconds()
+	}
+	activeLyricsOffsetStepMs.Store(ms)
+}
+
+// parseLyricsOffsetStep converts a persisted milliseconds string back to a
+// duration; empty or invalid values fall back to 500ms and out-of-range
+// values clamp to [50ms, 5000ms].
+func parseLyricsOffsetStep(s string) time.Duration {
+	ms, err := strconv.ParseInt(strings.TrimSpace(s), 10, 64)
+	if err != nil || ms <= 0 {
+		return lyricsOffsetStep
+	}
+	if ms < minLyricsOffsetStep.Milliseconds() {
+		ms = minLyricsOffsetStep.Milliseconds()
+	}
+	if ms > maxLyricsOffsetStep.Milliseconds() {
+		ms = maxLyricsOffsetStep.Milliseconds()
+	}
+	return time.Duration(ms) * time.Millisecond
+}
+
+// lyricsOffsetStepKey renders d as the persisted milliseconds string ("500").
+func lyricsOffsetStepKey(d time.Duration) string {
+	return strconv.FormatInt(d.Milliseconds(), 10)
+}
+
+// lyricsOffsetStepLabel returns the short display label ("0.25s", "1.0s").
+func lyricsOffsetStepLabel(d time.Duration) string {
+	sec := d.Seconds()
+	if sec == float64(int64(sec)) {
+		return fmt.Sprintf("%.1fs", sec)
+	}
+	return strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.2f", sec), "0"), ".") + "s"
+}
+
+// cycleLyricsOffsetStep advances to the next preset (wrapping back to 0.1s),
+// shows a status message and returns the new step.
+func (a *App) cycleLyricsOffsetStep(now time.Time) time.Duration {
+	cur := ActiveLyricsOffsetStep()
+	next := lyricsOffsetStepPresets[0]
+	for i, p := range lyricsOffsetStepPresets {
+		if p == cur {
+			next = lyricsOffsetStepPresets[(i+1)%len(lyricsOffsetStepPresets)]
+			break
+		}
+	}
+	setLyricsOffsetStep(next)
+	a.statusMsg = fmt.Sprintf(T("lyrics_offset_step_status"), lyricsOffsetStepLabel(next))
+	a.statusMsgExpiry = now.Add(statusMsgDuration)
+	return next
+}
 
 func lyricsOffsetKey(trackID string) string {
 	return store.KeyLyricsOffsetPrefix + trackID

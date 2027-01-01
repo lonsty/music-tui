@@ -98,6 +98,8 @@ func settingsFieldLabel(f settingsField) string {
 		return T("settings_speed_label")
 	case settingsFieldLSTopLimit:
 		return T("settings_ls_top_limit_label")
+	case settingsFieldLyricsOffsetStep:
+		return T("settings_lyrics_offset_step_label")
 	}
 	return ""
 }
@@ -154,6 +156,8 @@ func (a *App) settingsFieldValueLabel(f settingsField) string {
 		return fmt.Sprintf("%.2fx", ActiveSpeed())
 	case settingsFieldLSTopLimit:
 		return strconv.Itoa(a.listeningStatsTopLimit())
+	case settingsFieldLyricsOffsetStep:
+		return lyricsOffsetStepLabel(ActiveLyricsOffsetStep())
 	}
 	return ""
 }
@@ -397,6 +401,13 @@ func (a *App) settingsActivateField() tea.Cmd {
 
 	case settingsFieldLSTopLimit:
 		return a.cycleListeningStatsTopLimit(time.Now())
+
+	case settingsFieldLyricsOffsetStep:
+		next := a.cycleLyricsOffsetStep(time.Now())
+		if a.st != nil {
+			a.saveSetting(store.KeyLyricsOffsetStep, lyricsOffsetStepKey(next))
+		}
+		return nil
 	}
 	return nil
 }

@@ -18,3 +18,6 @@ func EffectiveVolumeStep(raw string) float64 { return parseVolumeStep(raw) }
 
 // EffectiveRecentPlaysLimit parses a persisted recent_plays_limit value.
 func EffectiveRecentPlaysLimit(raw string) int { return parseRecentPlaysLimit(raw) }
+
+// EffectiveLyricsOffsetStep parses a persisted lyrics_offset_step value.
+func EffectiveLyricsOffsetStep(raw string) time.Duration { return parseLyricsOffsetStep(raw) }

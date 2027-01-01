@@ -3,6 +3,8 @@ package tui
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/lonsty/music-tui/internal/store"
 )
 
 // isQueueSkipped reports whether id is flagged skipped in the play queue.
@@ -79,14 +81,16 @@ func (a *App) queueSkippedVisibleCount() int {
 	return n
 }
 
-// persistQueueSkipped writes the current skipped flags to the settings store
-// when one is attached, so the skip state survives a restart alongside
-// queue_ids.
-func (a *App) persistQueueSkipped() {
+// persistQueue writes the current play queue and its skipped flags to the
+// settings store immediately after any queue mutation, so the persisted
+// queue_ids / queue_skipped always match the in-memory queue (an empty queue
+// clears queue_ids).  When no store is attached it is a no-op.
+func (a *App) persistQueue() {
 	if a.st == nil {
 		return
 	}
-	a.saveSetting("queue_skipped", encodeQueueSkipped(a.ids, a.skipped))
+	a.saveSetting(store.KeyQueueIDs, encodeQueueIDs(a.ids))
+	a.saveSetting(store.KeyQueueSkipped, encodeQueueSkipped(a.ids, a.skipped))
 }
 
 // encodeQueueSkipped serialises skipped IDs in queue order (stable output for

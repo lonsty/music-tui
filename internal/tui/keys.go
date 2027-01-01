@@ -347,10 +347,10 @@ func (a *App) globalAction(action ActionID, msg tea.KeyMsg) (tea.Cmd, bool) {
 	case actionSpeedReset:
 		return a.resetSpeed(time.Now()), true
 	case actionOffsetEarlier:
-		a.adjustLyricsOffset(-lyricsOffsetStep)
+		a.adjustLyricsOffset(-ActiveLyricsOffsetStep())
 		return nil, true
 	case actionOffsetLater:
-		a.adjustLyricsOffset(+lyricsOffsetStep)
+		a.adjustLyricsOffset(+ActiveLyricsOffsetStep())
 		return nil, true
 	case actionResetLyricsOffset:
 		a.resetLyricsOffset()

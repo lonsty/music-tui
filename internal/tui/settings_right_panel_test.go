@@ -146,13 +146,27 @@ func TestSettingsRightPanelNavigationReachesNewFields(t *testing.T) {
 	if a.settingsActive != settingsFieldLSTopLimit {
 		t.Fatalf("next after playback speed = %v, want listening top list", a.settingsActive)
 	}
+	if a.ovlScrollRow != rows[settingsFieldLSTopLimit] {
+		t.Fatalf("scroll row = %d, want %d", a.ovlScrollRow, rows[settingsFieldLSTopLimit])
+	}
+	a.settingsMoveNext()
+	if a.settingsActive != settingsFieldLyricsOffsetStep {
+		t.Fatalf("next after listening top list = %v, want lyrics offset step", a.settingsActive)
+	}
+	if a.ovlScrollRow != rows[settingsFieldLyricsOffsetStep] {
+		t.Fatalf("scroll row = %d, want %d", a.ovlScrollRow, rows[settingsFieldLyricsOffsetStep])
+	}
 	a.settingsMoveNext()
 	if a.settingsActive != settingsFieldMusicDir {
-		t.Fatalf("next after listening top list = %v, want wrap to music dir", a.settingsActive)
+		t.Fatalf("next after lyrics offset step = %v, want wrap to music dir", a.settingsActive)
+	}
+	a.settingsMovePrev()
+	if a.settingsActive != settingsFieldLyricsOffsetStep {
+		t.Fatalf("prev from music dir = %v, want lyrics offset step", a.settingsActive)
 	}
 	a.settingsMovePrev()
 	if a.settingsActive != settingsFieldLSTopLimit {
-		t.Fatalf("prev from music dir = %v, want listening top list", a.settingsActive)
+		t.Fatalf("prev from lyrics offset step = %v, want listening top list", a.settingsActive)
 	}
 	a.settingsMovePrev()
 	if a.settingsActive != settingsFieldPlaybackSpeed {

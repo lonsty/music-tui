@@ -114,7 +114,7 @@ func TestSettingsSearchEmptyStateAndNavigation(t *testing.T) {
 		t.Fatalf("empty filter moved active field: %v -> %v", before, a.settingsActive)
 	}
 
-	// Filter to two fields and navigate within them.
+	// Filter to the three step fields and navigate within them.
 	b := settingsSearchApp(t)
 	b.settingsQuery = "step"
 	b.settingsActive = settingsFieldSeekStep
@@ -123,12 +123,16 @@ func TestSettingsSearchEmptyStateAndNavigation(t *testing.T) {
 		t.Fatalf("j on filtered = %v, want volume step", b.settingsActive)
 	}
 	b.handleKey(runeMsg("j"))
+	if b.settingsActive != settingsFieldLyricsOffsetStep {
+		t.Fatalf("j on filtered = %v, want lyrics offset step", b.settingsActive)
+	}
+	b.handleKey(runeMsg("j"))
 	if b.settingsActive != settingsFieldSeekStep {
 		t.Fatalf("j wrap = %v, want seek step", b.settingsActive)
 	}
 	b.handleKey(runeMsg("k"))
-	if b.settingsActive != settingsFieldVolumeStep {
-		t.Fatalf("k = %v, want volume step", b.settingsActive)
+	if b.settingsActive != settingsFieldLyricsOffsetStep {
+		t.Fatalf("k = %v, want lyrics offset step", b.settingsActive)
 	}
 }
 

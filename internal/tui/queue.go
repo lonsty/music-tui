@@ -73,6 +73,7 @@ func (a *App) captureQueueUndo(kind undoQueueKind) *undoQueueClear {
 func (a *App) commitQueueUndo(snap *undoQueueClear) {
 	snap.expected = append([]string(nil), a.ids...)
 	a.undoClear = snap
+	a.persistQueue()
 }
 
 // enqueueCursor adds the track under the list cursor to the queue.
@@ -198,6 +199,7 @@ func (a *App) popPlayableQueueID() string {
 	if idx < 0 {
 		a.ids = nil
 		a.skipped = nil
+		a.persistQueue()
 		a.refreshQueueFilter()
 		a.clampQueueCursor()
 		return ""
@@ -206,6 +208,7 @@ func (a *App) popPlayableQueueID() string {
 	a.ids = append(a.ids[:idx], a.ids[idx+1:]...)
 	a.setQueueSkipped(id, false)
 	a.pruneSkipped()
+	a.persistQueue()
 	a.refreshQueueFilter()
 	a.clampQueueCursor()
 	return id
@@ -496,7 +499,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			a.ids = append(a.ids[:idx], a.ids[idx+1:]...)
 			a.setQueueSkipped(removedID, false)
 			a.pruneSkipped()
-			a.persistQueueSkipped()
+			a.persistQueue()
 			snap.expected = append([]string(nil), a.ids...)
 			a.undoClear = snap
 			a.refreshQueueFilter()
@@ -534,7 +537,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 		a.undoClear = a.queueSkipSnapshot()
 		a.setQueueSkipped(id, want)
-		a.persistQueueSkipped()
+		a.persistQueue()
 		if want {
 			a.statusMsg = T("queue_skipped_status")
 		} else {
@@ -582,6 +585,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 		snap.expected = append([]string(nil), a.ids...)
 		a.undoClear = snap
+		a.persistQueue()
 		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
@@ -625,6 +629,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.undoClear = snap
 		a.ids = deduped
 		a.pruneSkipped()
+		a.persistQueue()
 		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
@@ -662,7 +667,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		// markers no longer describe the intended order; clear them.
 		// The undo snapshot above restores the previous markers.
 		a.skipped = nil
-		a.persistQueueSkipped()
+		a.persistQueue()
 		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
@@ -703,6 +708,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.undoClear = snap
 		a.ids = kept
 		a.pruneSkipped()
+		a.persistQueue()
 		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
@@ -743,7 +749,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.searchInput.Blur()
 		a.ids = nil
 		a.skipped = nil
-		a.persistQueueSkipped()
+		a.persistQueue()
 		a.cursor = 0
 		a.ovlScrollRow = 0
 	case actionQueueUndoClear:
@@ -795,6 +801,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.ids = sorted
 		a.pruneSkipped()
 		a.undoClear = snap
+		a.persistQueue()
 		if a.qQuery != "" || a.qHideSkipped {
 			a.qFiltered = nil
 			a.qQuery = ""
@@ -936,7 +943,6 @@ func (a *App) moveQueueMissingLast() tea.Cmd {
 	snap := a.captureQueueUndo(undoQueueMissingLastOp)
 	a.ids = moved
 	a.commitQueueUndo(snap)
-	a.saveSetting(store.KeyQueueIDs, encodeQueueIDs(a.ids))
 	a.refreshQueueFilter()
 	a.cursor = 0
 	if cursorID != "" {
@@ -988,7 +994,7 @@ func (a *App) undoQueueClear() tea.Cmd {
 	}
 	a.ids = append([]string(nil), u.ids...)
 	a.skipped = cloneSkipped(u.skipped)
-	a.persistQueueSkipped()
+	a.persistQueue()
 	a.refreshQueueFilter()
 	// Put the cursor back on the restored entry in the displayed (possibly
 	// filtered) list; fall back to clamping when it is hidden by the filter.
@@ -1096,6 +1102,7 @@ func (a *App) moveQueueCursorEdge(top bool) {
 	next = append(next, movedID)
 	next = append(next, rest[target:]...)
 	a.ids = next
+	a.persistQueue()
 	a.refreshQueueFilter()
 	a.cursor = 0
 	for i := 0; i < a.queueViewLen(); i++ {
@@ -1121,6 +1128,7 @@ func (a *App) moveQueueCursor(delta int) {
 	}
 	movedID := a.ids[cur]
 	a.ids[cur], a.ids[next] = a.ids[next], a.ids[cur]
+	a.persistQueue()
 	a.refreshQueueFilter()
 	// Follow the moved entry in the (possibly filtered) displayed list.
 	a.cursor = 0
@@ -1152,7 +1160,7 @@ func (a *App) playSelectedQueueItem() tea.Cmd {
 	a.undoClear = nil
 	a.ids = a.ids[idx+1:]
 	a.pruneSkipped()
-	a.persistQueueSkipped()
+	a.persistQueue()
 	a.refreshQueueFilter()
 	a.clampQueueCursor()
 	a.keepQueueCursorVisible()
@@ -1201,7 +1209,6 @@ func (a *App) dropQueueUpToPlaying() {
 	removed := cut + 1
 	a.ids = append([]string(nil), a.ids[cut+1:]...)
 	a.pruneSkipped()
-	a.persistQueueSkipped()
 	a.commitQueueUndo(snap)
 	a.statusMsg = fmt.Sprintf(T("queue_dropped_played"), removed)
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)

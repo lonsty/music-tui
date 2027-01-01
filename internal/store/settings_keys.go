@@ -50,6 +50,9 @@ const (
 	KeySeekStep = "seek_step"
 	// KeyVolumeStep stores the volume step as a decimal string (default 0.10).
 	KeyVolumeStep = "volume_step"
+	// KeyLyricsOffsetStep stores the lyrics offset adjustment step in
+	// milliseconds (default 500, clamped to 50..5000).
+	KeyLyricsOffsetStep = "lyrics_offset_step"
 	// ValResumeMemoryOn / ValResumeMemoryOff are the values for KeyResumeMemory.
 	ValResumeMemoryOn  = "on"
 	ValResumeMemoryOff = "off"

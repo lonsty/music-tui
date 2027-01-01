@@ -4615,7 +4615,7 @@ func TestRunSessionInfo(t *testing.T) {
 	if code := runSessionInfo(st, &out, &errOut); code != 0 {
 		t.Fatalf("empty code=%d stderr=%q", code, errOut.String())
 	}
-	wantEmpty := "Last track: -\nPosition: 0:00:00\nWas playing: no\nVolume: -\nSpeed: 1.00x\nSeek step: 5s\nVolume step: 0.10\nRecent plays limit: 5\nPlay mode: 0\nLo-fi: 0\nChip options: -\nQueue: 0 tracks\nQueue skipped: 0\nLocal view: tracks\nTheme: mocha\nIcon set: nerd\nResume positions: 0\n"
+	wantEmpty := "Last track: -\nPosition: 0:00:00\nWas playing: no\nVolume: -\nSpeed: 1.00x\nSeek step: 5s\nVolume step: 0.10\nRecent plays limit: 5\nLyrics offset step: 500ms\nPlay mode: 0\nLo-fi: 0\nChip options: -\nQueue: 0 tracks\nQueue skipped: 0\nLocal view: tracks\nTheme: mocha\nIcon set: nerd\nResume positions: 0\n"
 	if out.String() != wantEmpty {
 		t.Fatalf("empty out = %q, want %q", out.String(), wantEmpty)
 	}
@@ -4648,7 +4648,7 @@ func TestRunSessionInfo(t *testing.T) {
 	if code := runSessionInfo(st, &out, &errOut); code != 0 {
 		t.Fatalf("code=%d stderr=%q", code, errOut.String())
 	}
-	wantFull := "Last track: X - Alpha (/m/a.mp3)\nPosition: 0:01:05\nWas playing: yes\nVolume: 0.8\nSpeed: 1.00x\nSeek step: 5s\nVolume step: 0.10\nRecent plays limit: 5\nPlay mode: 2\nLo-fi: 3\nChip options: --sf2 nes\nQueue: 2 tracks\nQueue skipped: 0\nLocal view: genres\nTheme: mocha\nIcon set: nerd\nResume positions: 0\n"
+	wantFull := "Last track: X - Alpha (/m/a.mp3)\nPosition: 0:01:05\nWas playing: yes\nVolume: 0.8\nSpeed: 1.00x\nSeek step: 5s\nVolume step: 0.10\nRecent plays limit: 5\nLyrics offset step: 500ms\nPlay mode: 2\nLo-fi: 3\nChip options: --sf2 nes\nQueue: 2 tracks\nQueue skipped: 0\nLocal view: genres\nTheme: mocha\nIcon set: nerd\nResume positions: 0\n"
 	if out.String() != wantFull {
 		t.Fatalf("full out = %q, want %q", out.String(), wantFull)
 	}

@@ -887,6 +887,14 @@ func (a *App) renderSettingsOverlay() string {
 	lsTopLabel := fieldLabel(T("settings_ls_top_limit_label"), lsTopPad, lsTopActive)
 	lsTopLine := buildFieldLine(lsTopLabel, fieldValue(strconv.Itoa(a.listeningStatsTopLimit()), lsTopActive), lsTopActive)
 
+	losActive := a.settingsActive == settingsFieldLyricsOffsetStep
+	losPad := labelColW - 2 - strWidth(T("settings_lyrics_offset_step_label"))
+	if losPad < 0 {
+		losPad = 0
+	}
+	losLabel := fieldLabel(T("settings_lyrics_offset_step_label"), losPad, losActive)
+	losLine := buildFieldLine(losLabel, fieldValue(lyricsOffsetStepLabel(ActiveLyricsOffsetStep()), losActive), losActive)
+
 	// ── Footer ────────────────────────────────────────────────────────────
 	footerScope := scopeOverlaySettingsBrowse
 	if a.settingsEditing {
@@ -984,29 +992,32 @@ func (a *App) renderSettingsOverlay() string {
 			return spLine
 		case settingsRowLSTopLimit:
 			return lsTopLine
+		case settingsRowLyricsOffsetStep:
+			return losLine
 		default:
 			return ""
 		}
 	}
 	fieldRow := map[settingsField]settingsRow{
-		settingsFieldMusicDir:      settingsRowDir,
-		settingsFieldChipOpts:      settingsRowOpts,
-		settingsFieldLanguage:      settingsRowLang,
-		settingsFieldFormat:        settingsRowFmt,
-		settingsFieldIconSet:       settingsRowIcon,
-		settingsFieldTheme:         settingsRowTheme,
-		settingsFieldRightMode:     settingsRowRightMode,
-		settingsFieldCollapsed:     settingsRowCollapsed,
-		settingsFieldSort:          settingsRowSort,
-		settingsFieldOnlineLyrics:  settingsRowOnlineLyrics,
-		settingsFieldReplayGain:    settingsRowReplayGain,
-		settingsFieldResumeMemory:  settingsRowResumeMemory,
-		settingsFieldEQ:            settingsRowEQ,
-		settingsFieldSeekStep:      settingsRowSeekStep,
-		settingsFieldVolumeStep:    settingsRowVolumeStep,
-		settingsFieldRecentPlays:   settingsRowRecentPlays,
-		settingsFieldPlaybackSpeed: settingsRowPlaybackSpeed,
-		settingsFieldLSTopLimit:    settingsRowLSTopLimit,
+		settingsFieldMusicDir:         settingsRowDir,
+		settingsFieldChipOpts:         settingsRowOpts,
+		settingsFieldLanguage:         settingsRowLang,
+		settingsFieldFormat:           settingsRowFmt,
+		settingsFieldIconSet:          settingsRowIcon,
+		settingsFieldTheme:            settingsRowTheme,
+		settingsFieldRightMode:        settingsRowRightMode,
+		settingsFieldCollapsed:        settingsRowCollapsed,
+		settingsFieldSort:             settingsRowSort,
+		settingsFieldOnlineLyrics:     settingsRowOnlineLyrics,
+		settingsFieldReplayGain:       settingsRowReplayGain,
+		settingsFieldResumeMemory:     settingsRowResumeMemory,
+		settingsFieldEQ:               settingsRowEQ,
+		settingsFieldSeekStep:         settingsRowSeekStep,
+		settingsFieldVolumeStep:       settingsRowVolumeStep,
+		settingsFieldRecentPlays:      settingsRowRecentPlays,
+		settingsFieldPlaybackSpeed:    settingsRowPlaybackSpeed,
+		settingsFieldLSTopLimit:       settingsRowLSTopLimit,
+		settingsFieldLyricsOffsetStep: settingsRowLyricsOffsetStep,
 	}
 	sectionForRow := func(row settingsRow) settingsRow {
 		switch row {

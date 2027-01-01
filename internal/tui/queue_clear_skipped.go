@@ -18,7 +18,7 @@ func (a *App) clearQueueSkipped() {
 	}
 	a.undoClear = a.queueSkipSnapshot()
 	a.skipped = nil
-	a.persistQueueSkipped()
+	a.persistQueue()
 	a.statusMsg = fmt.Sprintf(T("queue_cleared_skipped"), n)
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 }

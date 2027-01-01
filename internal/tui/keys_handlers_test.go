@@ -61,10 +61,10 @@ func TestSettingsOverlayNavigationAndToggle(t *testing.T) {
 	if a.settingsActive != settingsFieldMusicDir {
 		t.Fatalf("settingsActive = %v, want music dir after wrap", a.settingsActive)
 	}
-	// Up from the first field wraps to the last field (Listening top list).
+	// Up from the first field wraps to the last field (Lyrics offset step).
 	a.handleSettingsKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("k")})
-	if a.settingsActive != settingsFieldLSTopLimit {
-		t.Fatalf("settingsActive = %v, want listening top list on wrap", a.settingsActive)
+	if a.settingsActive != settingsFieldLyricsOffsetStep {
+		t.Fatalf("settingsActive = %v, want lyrics offset step on wrap", a.settingsActive)
 	}
 	// Pressing Down from the wrapped last field returns to the first field.
 	a.handleSettingsKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")})
