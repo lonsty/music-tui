@@ -208,6 +208,8 @@ func TestTokenizeSearchPhrasesAndPrefixes(t *testing.T) {
 		{"p:live/ n:3", []searchToken{{Field: searchFieldPath, Term: "live/"}, {Field: searchFieldTrackNumber, Term: "3"}}},
 		{"P:Music N:03", []searchToken{{Field: searchFieldPath, Term: "music"}, {Field: searchFieldTrackNumber, Term: "03"}}},
 		{"n:", nil},
+		{"c:live", []searchToken{{Field: searchFieldComment, Term: "live"}}},
+		{"C:Demo -c:take", []searchToken{{Field: searchFieldComment, Term: "demo"}, {Field: searchFieldComment, Term: "take", Negated: true}}},
 	}
 	for _, tc := range cases {
 		got := tokenizeSearch(tc.raw)

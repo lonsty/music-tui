@@ -18,12 +18,13 @@ const (
 	SearchFieldYear
 	SearchFieldPath
 	SearchFieldTrackNumber
+	SearchFieldComment
 )
 
 // ParseSearchQuery splits a single raw term into an optional field prefix and
 // the lower-cased search term.  Prefixes are: s: artist, a: album, t: title,
-// f: format, g: genre, y: year, p: path, n: track number.  Unknown prefixes
-// are treated as plain text.
+// f: format, g: genre, y: year, p: path, n: track number, c: comment.
+// Unknown prefixes are treated as plain text.
 func ParseSearchQuery(raw string) (SearchField, string) {
 	raw = strings.ToLower(strings.TrimSpace(raw))
 	switch {
@@ -43,6 +44,8 @@ func ParseSearchQuery(raw string) (SearchField, string) {
 		return SearchFieldPath, strings.TrimSpace(strings.TrimPrefix(raw, "p:"))
 	case strings.HasPrefix(raw, "n:"):
 		return SearchFieldTrackNumber, strings.TrimSpace(strings.TrimPrefix(raw, "n:"))
+	case strings.HasPrefix(raw, "c:"):
+		return SearchFieldComment, strings.TrimSpace(strings.TrimPrefix(raw, "c:"))
 	default:
 		return SearchFieldAny, raw
 	}
@@ -143,6 +146,8 @@ func TrackMatchesQueryPre(t Track, field SearchField, q string, qASCII bool) boo
 		return ContainsFoldPre(SanitizeDisplayText(t.Path), q, qASCII)
 	case SearchFieldTrackNumber:
 		return trackNumberMatches(t.TrackNumber, q)
+	case SearchFieldComment:
+		return ContainsFoldPre(SanitizeDisplayText(t.Comment), q, qASCII)
 	default:
 		title := t.DisplayTitle()
 		return ContainsFoldPre(title, q, qASCII) ||

@@ -17,6 +17,7 @@ const (
 	searchFieldYear        = library.SearchFieldYear
 	searchFieldPath        = library.SearchFieldPath
 	searchFieldTrackNumber = library.SearchFieldTrackNumber
+	searchFieldComment     = library.SearchFieldComment
 )
 
 // parseSearchQuery splits the raw query into an optional field prefix and the
