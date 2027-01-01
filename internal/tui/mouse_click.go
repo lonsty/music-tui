@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -24,6 +25,8 @@ const (
 	hitOverlayListeningStats
 	hitFullscreenLyrics
 	hitMiniLyrics
+	hitOverlayAddList
+	hitOverlaySettings
 )
 
 // lyricsHitRel is the panel-relative geometry of visible lyric lines inside
@@ -165,6 +168,14 @@ func (a *App) overlayHitKind() hitKind {
 		return hitOverlayDuplicates
 	case overlayListeningStats, overlayListeningStatsSearch:
 		return hitOverlayListeningStats
+	case overlayAddToPlaylist, overlayAddToPlaylistSearch:
+		if !a.overlayCreating {
+			return hitOverlayAddList
+		}
+	case overlaySettings, overlaySettingsSearch:
+		if !a.settingsEditing {
+			return hitOverlaySettings
+		}
 	}
 	return hitNone
 }
@@ -260,8 +271,81 @@ func (a *App) handleLeftClick(x, y int) tea.Cmd {
 			a.lsCursor = c
 			a.keepListeningStatsCursorVisible()
 		}
+	case hitOverlayAddList:
+		if row >= 0 && row < a.ovlPlaylistViewLen() {
+			a.ovlPlCursor = row
+			a.keepOvlCursorVisible()
+		}
+	case hitOverlaySettings:
+		if f, ok := a.settingsFieldForBodyRow(row); ok {
+			a.settingsActive = f
+			if strings.TrimSpace(a.settingsQuery) == "" {
+				a.ovlScrollRow = settingsFieldRows()[f]
+			}
+		}
 	}
 	return nil
+}
+
+// settingsFieldForBodyRow maps a logical settings-overlay body row to the
+// settings field rendered on it.  Only selectable field rows resolve; section
+// headers, blank rows and hint rows return ok=false.  With an active settings
+// query the filtered layout renders a leading blank, a section header before
+// each section change (and a blank between sections) and a trailing blank,
+// mirroring renderSettingsOverlay.
+func (a *App) settingsFieldForBodyRow(row int) (settingsField, bool) {
+	if row < 0 {
+		return 0, false
+	}
+	if strings.TrimSpace(a.settingsQuery) == "" {
+		rows := settingsFieldRows()
+		for f := settingsField(0); f < settingsFieldCount; f++ {
+			if rows[f] == row {
+				return f, true
+			}
+		}
+		return 0, false
+	}
+	fields := a.settingsFilteredFields()
+	if len(fields) == 0 {
+		return 0, false
+	}
+	cur := 1 // body row 0 is the leading blank row
+	lastSection := settingsRow(-1)
+	for _, f := range fields {
+		sec := settingsSectionForField(f)
+		if sec != lastSection {
+			if lastSection != settingsRow(-1) {
+				cur++ // blank separator between sections
+			}
+			cur += 2 // section header row plus its trailing blank row
+			lastSection = sec
+		}
+		if row == cur {
+			return f, true
+		}
+		cur++
+	}
+	return 0, false
+}
+
+// settingsSectionForField returns the section header row rendered above the
+// settings field f.
+func settingsSectionForField(f settingsField) settingsRow {
+	switch f {
+	case settingsFieldMusicDir:
+		return settingsRowSectionLib
+	case settingsFieldChipOpts:
+		return settingsRowSectionChip
+	case settingsFieldLanguage:
+		return settingsRowSectionLang
+	case settingsFieldFormat:
+		return settingsRowSectionFmt
+	case settingsFieldIconSet, settingsFieldTheme:
+		return settingsRowSectionIcon
+	default:
+		return settingsRowSectionUI
+	}
 }
 
 // handleLyricLineClick pins the fullscreen lyric browse cursor to line, or

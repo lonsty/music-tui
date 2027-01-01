@@ -1023,19 +1023,19 @@ func (a *App) renderSettingsOverlay() string {
 			bodyRows = []string{centerEmptyLines(strings.Split(emptyText, "\n"), lineW, 1)}
 		} else {
 			lastSection := settingsRow(-1)
-			bodyRows = append(bodyRows, "\n")
+			bodyRows = append(bodyRows, "")
 			for _, f := range fields {
 				row := fieldRow[f]
 				if sec := sectionForRow(row); sec != lastSection {
 					if lastSection != settingsRow(-1) {
-						bodyRows = append(bodyRows, "\n")
+						bodyRows = append(bodyRows, "")
 					}
-					bodyRows = append(bodyRows, rowText(sec), "\n")
+					bodyRows = append(bodyRows, rowText(sec), "")
 					lastSection = sec
 				}
 				bodyRows = append(bodyRows, rowText(row))
 			}
-			bodyRows = append(bodyRows, "\n")
+			bodyRows = append(bodyRows, "")
 		}
 	} else {
 		bodyRows = make([]string, 0, len(settingsBodyPlan))

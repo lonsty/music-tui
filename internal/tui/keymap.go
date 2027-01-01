@@ -249,7 +249,7 @@ const (
 	actionPlaylistListSort            ActionID = "playlist.list_sort"
 	actionPlaylistListSortDesc        ActionID = "playlist.list_sort_desc"
 	actionPlaylistListFilterMissing   ActionID = "playlist.list_filter_missing"
-	actionPlaylistListDedupeAll      ActionID = "playlist.list_dedupe_all"
+	actionPlaylistListDedupeAll       ActionID = "playlist.list_dedupe_all"
 	actionPlaylistDuplicate           ActionID = "playlist.duplicate"
 	actionPlaylistExport              ActionID = "playlist.export_m3u"
 	actionPlaylistExportFiltered      ActionID = "playlist.export_filtered"
