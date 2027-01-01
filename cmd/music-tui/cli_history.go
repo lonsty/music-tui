@@ -820,21 +820,24 @@ func runSessionInfo(st *store.Store, stdout, stderr io.Writer) int {
 	_, _ = fmt.Fprintf(stdout, "Chip options: %s\n", chip)
 	_, _ = fmt.Fprintf(stdout, "Queue: %d tracks\n", sum.QueueCount)
 	_, _ = fmt.Fprintf(stdout, "Local view: %s\n", sum.LocalView)
+	resumeEntries, _ := st.ListResumePositions()
+	_, _ = fmt.Fprintf(stdout, "Resume positions: %d\n", len(resumeEntries))
 	return 0
 }
 
 // sessionJSON is the JSON shape printed by --session-json.
 type sessionJSON struct {
-	LastTrackID  string            `json:"last_track_id"`
-	LastTrack    *sessionJSONTrack `json:"last_track"`
-	PositionMs   int64             `json:"position_ms"`
-	WasPlaying   bool              `json:"was_playing"`
-	Volume       *float64          `json:"volume"`
-	PlayMode     int               `json:"play_mode"`
-	RetroIdx     int               `json:"retro_idx"`
-	Chip8Options string            `json:"chip8_options"`
-	QueueCount   int               `json:"queue_count"`
-	LocalView    string            `json:"local_view"`
+	LastTrackID     string            `json:"last_track_id"`
+	LastTrack       *sessionJSONTrack `json:"last_track"`
+	PositionMs      int64             `json:"position_ms"`
+	WasPlaying      bool              `json:"was_playing"`
+	Volume          *float64          `json:"volume"`
+	PlayMode        int               `json:"play_mode"`
+	RetroIdx        int               `json:"retro_idx"`
+	Chip8Options    string            `json:"chip8_options"`
+	QueueCount      int               `json:"queue_count"`
+	LocalView       string            `json:"local_view"`
+	ResumePositions int               `json:"resume_positions"`
 }
 
 // runSessionInfoJSON prints the saved playback session as one JSON object.
@@ -853,6 +856,9 @@ func runSessionInfoJSON(st *store.Store, stdout, stderr io.Writer) int {
 		Chip8Options: sum.State.Chip8Options,
 		QueueCount:   sum.QueueCount,
 		LocalView:    sum.LocalView,
+	}
+	if resumeEntries, err := st.ListResumePositions(); err == nil {
+		res.ResumePositions = len(resumeEntries)
 	}
 	if sum.State.Volume >= 0 {
 		v := sum.State.Volume

@@ -147,3 +147,76 @@ func TestResumePositionCLIArgsParse(t *testing.T) {
 		t.Fatal("invalid sort accepted")
 	}
 }
+
+func TestStatsCompletionAndResumePositions(t *testing.T) {
+	st, err := store.Open(t.TempDir() + "/stats.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	for i, tr := range []library.Track{
+		{ID: "a", Path: "/m/a.mp3", Title: "A", Duration: 100 * time.Second},
+		{ID: "b", Path: "/m/b.mp3", Title: "B", Duration: 200 * time.Second},
+		{ID: "c", Path: "/m/c.mp3", Title: "C", Duration: 100 * time.Second},
+	} {
+		if err := st.UpsertTrack(tr, int64(i+1)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Only track b (200 of 400 seconds) has been played.
+	if err := st.RecordPlay("b"); err != nil {
+		t.Fatal(err)
+	}
+	_ = st.SaveResumePosition("a", 30000)
+	_ = st.SaveResumePosition("c", 15000)
+	_ = st.SaveResumePosition("ghost", 5000) // not in library, not counted
+	var out, errOut bytes.Buffer
+	if code := runStats(st, &out, &errOut); code != 0 {
+		t.Fatalf("stats code=%d err=%q", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), "Total duration: 0:06:40\nCompletion: 50.0%\n") {
+		t.Fatalf("stats missing completion:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), "Resume positions: 2\n") {
+		t.Fatalf("stats missing resume count:\n%s", out.String())
+	}
+	out.Reset()
+	if code := runStatsJSON(st, &out, &errOut); code != 0 {
+		t.Fatalf("stats json code=%d err=%q", code, errOut.String())
+	}
+	var got statsJSONResult
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if got.ListenedDurationMs != 200000 || got.CompletionPercent != 50 || got.ResumePositions != 2 {
+		t.Fatalf("json stats = %+v", got)
+	}
+	for _, key := range []string{`"listened_duration_ms": 200000`, `"completion_percent": 50`, `"resume_positions": 2`} {
+		if !strings.Contains(out.String(), key) {
+			t.Fatalf("json missing %s:\n%s", key, out.String())
+		}
+	}
+	// Empty library → 0.0%.
+	empty, _ := store.Open(t.TempDir() + "/empty.db")
+	t.Cleanup(func() { _ = empty.Close() })
+	out.Reset()
+	if code := runStats(empty, &out, &errOut); code != 0 || !strings.Contains(out.String(), "Completion: 0.0%\n") {
+		t.Fatalf("empty stats = %q", out.String())
+	}
+	// Session reports the resume count too.
+	out.Reset()
+	if code := runSessionInfo(st, &out, &errOut); code != 0 || !strings.Contains(out.String(), "Resume positions: 2\n") {
+		t.Fatalf("session = %q", out.String())
+	}
+	out.Reset()
+	if code := runSessionInfoJSON(st, &out, &errOut); code != 0 {
+		t.Fatalf("session json code=%d", code)
+	}
+	var sess sessionJSON
+	if err := json.Unmarshal(out.Bytes(), &sess); err != nil {
+		t.Fatal(err)
+	}
+	if sess.ResumePositions != 2 {
+		t.Fatalf("session resume_positions = %d, want 2", sess.ResumePositions)
+	}
+}

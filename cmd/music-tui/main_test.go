@@ -860,7 +860,7 @@ func TestRunStatsPrintsSummary(t *testing.T) {
 	if code := runStats(st, &out, &errOut); code != 0 {
 		t.Fatalf("code = %d stderr = %q", code, errOut.String())
 	}
-	want := "Tracks: 3\nTotal size: \nTotal duration: 2:02:03\nFormats: FLAC 1, MP3 2\nPlaylists: 1\nPlay history entries: 2\nFavorites: 0\nPlay log entries: 2\nRated: 0/3\nRating distribution: 5★ 0, 4★ 0, 3★ 0, 2★ 0, 1★ 0, 0★ 3\n"
+	want := "Tracks: 3\nTotal size: \nTotal duration: 2:02:03\nCompletion: 98.3%\nFormats: FLAC 1, MP3 2\nPlaylists: 1\nPlay history entries: 2\nFavorites: 0\nPlay log entries: 2\nRated: 0/3\nRating distribution: 5★ 0, 4★ 0, 3★ 0, 2★ 0, 1★ 0, 0★ 3\nResume positions: 0\n"
 	if out.String() != want {
 		t.Fatalf("stats = %q, want %q", out.String(), want)
 	}
@@ -874,7 +874,7 @@ func TestRunStatsPrintsSummary(t *testing.T) {
 	if code := runStats(st2, &out, &errOut); code != 0 {
 		t.Fatalf("empty code = %d", code)
 	}
-	if !strings.Contains(out.String(), "Tracks: 0\nTotal size: \nTotal duration: 0:00:00\nFormats: -\n") || !strings.Contains(out.String(), "Rated: 0/0\nRating distribution: 5★ 0, 4★ 0, 3★ 0, 2★ 0, 1★ 0, 0★ 0\n") {
+	if !strings.Contains(out.String(), "Tracks: 0\nTotal size: \nTotal duration: 0:00:00\nCompletion: 0.0%\nFormats: -\n") || !strings.Contains(out.String(), "Rated: 0/0\nRating distribution: 5★ 0, 4★ 0, 3★ 0, 2★ 0, 1★ 0, 0★ 0\nResume positions: 0\n") {
 		t.Fatalf("empty stats = %q", out.String())
 	}
 }
@@ -4615,7 +4615,7 @@ func TestRunSessionInfo(t *testing.T) {
 	if code := runSessionInfo(st, &out, &errOut); code != 0 {
 		t.Fatalf("empty code=%d stderr=%q", code, errOut.String())
 	}
-	wantEmpty := "Last track: -\nPosition: 0:00:00\nWas playing: no\nVolume: -\nPlay mode: 0\nLo-fi: 0\nChip options: -\nQueue: 0 tracks\nLocal view: tracks\n"
+	wantEmpty := "Last track: -\nPosition: 0:00:00\nWas playing: no\nVolume: -\nPlay mode: 0\nLo-fi: 0\nChip options: -\nQueue: 0 tracks\nLocal view: tracks\nResume positions: 0\n"
 	if out.String() != wantEmpty {
 		t.Fatalf("empty out = %q, want %q", out.String(), wantEmpty)
 	}
@@ -4648,7 +4648,7 @@ func TestRunSessionInfo(t *testing.T) {
 	if code := runSessionInfo(st, &out, &errOut); code != 0 {
 		t.Fatalf("code=%d stderr=%q", code, errOut.String())
 	}
-	wantFull := "Last track: X - Alpha (/m/a.mp3)\nPosition: 0:01:05\nWas playing: yes\nVolume: 0.8\nPlay mode: 2\nLo-fi: 3\nChip options: --sf2 nes\nQueue: 2 tracks\nLocal view: genres\n"
+	wantFull := "Last track: X - Alpha (/m/a.mp3)\nPosition: 0:01:05\nWas playing: yes\nVolume: 0.8\nPlay mode: 2\nLo-fi: 3\nChip options: --sf2 nes\nQueue: 2 tracks\nLocal view: genres\nResume positions: 0\n"
 	if out.String() != wantFull {
 		t.Fatalf("full out = %q, want %q", out.String(), wantFull)
 	}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"sort"
 	"strconv"
@@ -533,9 +534,12 @@ func runStats(st *store.Store, stdout, stderr io.Writer) int {
 		totalSize += tracks[i].Size
 	}
 	dist, rated := ratingDistribution(tracks)
+	_, completion := listenedCompletion(tracks, st)
+	resumeCount, _ := st.ListResumePositions()
 	_, _ = fmt.Fprintf(stdout, "Tracks: %d\n", len(tracks))
 	_, _ = fmt.Fprintf(stdout, "Total size: %s\n", library.FormatFileSize(totalSize))
 	_, _ = fmt.Fprintf(stdout, "Total duration: %s\n", formatTotalDuration(total))
+	_, _ = fmt.Fprintf(stdout, "Completion: %.1f%%\n", completion)
 	_, _ = fmt.Fprintf(stdout, "Formats: %s\n", formatLine)
 	_, _ = fmt.Fprintf(stdout, "Playlists: %d\n", playlists)
 	_, _ = fmt.Fprintf(stdout, "Play history entries: %d\n", history)
@@ -544,7 +548,38 @@ func runStats(st *store.Store, stdout, stderr io.Writer) int {
 	_, _ = fmt.Fprintf(stdout, "Rated: %d/%d\n", rated, len(tracks))
 	_, _ = fmt.Fprintf(stdout, "Rating distribution: 5★ %d, 4★ %d, 3★ %d, 2★ %d, 1★ %d, 0★ %d\n",
 		dist[5], dist[4], dist[3], dist[2], dist[1], dist[0])
+	_, _ = fmt.Fprintf(stdout, "Resume positions: %d\n", len(resumeCount))
 	return 0
+}
+
+// listenedCompletion returns the total duration of tracks played at least
+// once and the percentage (one decimal) of the library's total duration it
+// covers.  An empty library or zero total duration yields 0%.
+func listenedCompletion(tracks []library.Track, st *store.Store) (time.Duration, float64) {
+	var total, listened time.Duration
+	for i := range tracks {
+		if tracks[i].Duration > 0 {
+			total += tracks[i].Duration
+		}
+	}
+	if total <= 0 {
+		return 0, 0
+	}
+	counts, err := st.TrackPlayCounts()
+	if err != nil {
+		return 0, 0
+	}
+	for i := range tracks {
+		if counts[tracks[i].ID] > 0 && tracks[i].Duration > 0 {
+			listened += tracks[i].Duration
+		}
+	}
+	pct := float64(listened) / float64(total) * 100
+	pct = math.Round(pct*10) / 10
+	if pct > 100 {
+		pct = 100
+	}
+	return listened, pct
 }
 
 // ratingDistribution counts library tracks per star rating bucket (0..5,
@@ -574,6 +609,9 @@ type statsJSONResult struct {
 	PlayLogEntries     int            `json:"play_log_entries"`
 	Rated              int            `json:"rated"`
 	RatingDistribution map[string]int `json:"rating_distribution"`
+	ListenedDurationMs int64          `json:"listened_duration_ms"`
+	CompletionPercent  float64        `json:"completion_percent"`
+	ResumePositions    int            `json:"resume_positions"`
 }
 
 // runStatsJSON prints library statistics as a single JSON object.
@@ -629,6 +667,11 @@ func runStatsJSON(st *store.Store, stdout, stderr io.Writer) int {
 	for r := library.MaxRating; r >= 0; r-- {
 		res.RatingDistribution[strconv.Itoa(r)] = dist[r]
 	}
+	listened, completion := listenedCompletion(tracks, st)
+	res.ListenedDurationMs = listened.Milliseconds()
+	res.CompletionPercent = completion
+	resumeEntries, _ := st.ListResumePositions()
+	res.ResumePositions = len(resumeEntries)
 	data, err := json.MarshalIndent(res, "", "  ")
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "music-tui: stats: %v\n", err)

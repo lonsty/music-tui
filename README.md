@@ -732,8 +732,8 @@ pkill xbindkeys; xbindkeys
 | `--list-albums` / `--list-albums-json` | 按与 TUI 专辑视图相同的分组键聚合曲库：文本每组 `艺术家<TAB>专辑<TAB>曲目数<TAB>总时长毫秒<TAB>最佳格式` 并输出 `<N> albums`；JSON 数组字段 `artist`、`album`、`tracks`、`duration_ms`、`best_format`（空曲库 `[]`）；可用 `--query <查询>` 过滤分组字段、`--sort-by artist|album|tracks|duration` 排序（`tracks`/`duration` 降序）、`--limit <N>` 截断，只读 |
 | `--list-artists` / `--list-artists-json` | 按曲目艺术家（回退专辑艺术家）聚合：文本每组 `艺术家<TAB>专辑数<TAB>曲目数<TAB>总时长毫秒` 并输出 `<N> artists`；JSON 数组字段 `artist`、`albums`、`tracks`、`duration_ms`（空曲库 `[]`）；默认按艺术家名升序，可用 `--query <查询>` 过滤艺术家名或成员专辑名、`--sort-by name|albums|tracks|duration` 排序（`albums`/`tracks`/`duration` 降序）、`--limit <N>` 截断，只读 |
 | `--list-genres` / `--list-genres-json` | 按曲风标签（大小写不敏感合并，空曲风不计入）聚合：文本每组 `曲风<TAB>艺术家数<TAB>曲目数<TAB>总时长毫秒<TAB>最佳格式` 并输出 `<N> genres`；JSON 数组字段 `genre`、`artists`、`tracks`、`duration_ms`、`best_format`（空为 `[]`）；默认按曲风名升序，可用 `--query <查询>`（匹配曲风名或成员艺术家名）、`--sort-by name|artists|tracks|duration`（后三者降序）、`--limit <N>`，只读 |
-| `--stats` | 打印曲库统计（曲目数、文件大小合计 `Total size: <大小>`、总时长、格式分布、歌单数、历史条数、收藏数 `Favorites: N`、播放日志条数 `Play log entries: N`、已评分数 `Rated: N/总数` 与固定六档评分分布 `Rating distribution: 5★ n, …, 0★ n`） |
-| `--stats-json` | 同上，输出 JSON 对象（另含 `favorites`、`play_log_entries`、`rated` 与六键对象 `rating_distribution`（`"0"`–`"5"`）字段） |
+| `--stats` | 打印曲库统计（曲目数、文件大小合计 `Total size: <大小>`、总时长、收听完成度 `Completion: <pct>%`（已播放过至少一次曲目的时长占曲库总时长百分比，保留一位小数）、格式分布、歌单数、历史条数、收藏数 `Favorites: N`、播放日志条数 `Play log entries: N`、已评分数 `Rated: N/总数`、固定六档评分分布 `Rating distribution: 5★ n, …, 0★ n` 与续播位置数量 `Resume positions: N`） |
+| `--stats-json` | 同上，输出 JSON 对象（另含 `favorites`、`play_log_entries`、`rated`、六键对象 `rating_distribution`（`"0"`–`"5"`）、`listened_duration_ms`、`completion_percent` 与 `resume_positions` 字段） |
 | `--listening-stats` / `--listening-stats-json` | 从每次成功播放的追加日志按 UTC 日期聚合：总播放次数、总收听时长、收听曲目数（文本 `Tracks listened: N` / JSON `tracks_listened`，受 `--query` 与时间窗口影响）、最繁忙日期、当前/最长连续收听天数（文本 `Current streak: N days` / `Longest streak: N days`，JSON `current_streak` / `longest_streak`）、按日期倒序的每日统计（文本 `YYYY-MM-DD<TAB>次数<TAB>时长` / JSON `days`）、按星期分布（文本 `Weekday: Mon..Sun<TAB>次数<TAB>时长` 仅列有播放的星期 / JSON `weekdays` 固定 7 项周一至周日）与按小时分布（文本 `Hour: 00..23<TAB>次数<TAB>时长` 仅列有播放的小时 / JSON `hours` 固定 24 项）与播放次数前 5 首曲目、前 5 位艺术家（文本 `Top artist: <艺术家><TAB><次数>` / JSON `top_artists`）、前 5 张专辑排行（文本 `Top album: <专辑><TAB><艺术家><TAB><次数>` / JSON `top_albums`）与前 5 个曲风排行（文本 `Top genre: <曲风><TAB><次数>` / JSON `top_genres`）；支持 `--query <查询>` 过滤与 `--limit <N>` 截断每日行数 |
 | `--listening-stats-days <N>` | 与 `--listening-stats` 或 `--listening-stats-json` 同用：只统计最近 `N` 个 UTC 日（今日计为第 1 天，仅含该窗口内时间戳非零的播放日志行），同时作用于文本统计、JSON 统计与 `--listening-stats-export` 导出，并与 `--query` 叠加；`N` 须为正整数，单独使用报错（退出码 2） |
 | `--play-log-m3u <路径>` | 与 `--play-log` 或 `--play-log-json` 同用：把列出的播放记录对应的曲目按新的在前顺序写出为扩展 M3U 文件（重复播放的曲目重复出现；遵守 `--days`、`--query`、`--limit`），打印 `Exported N tracks to <路径>`；支持 `--absolute`，`--dry-run` 只打印 `Would export N tracks to <路径>`；单独使用报错（退出码 2） |
@@ -852,7 +852,7 @@ pkill xbindkeys; xbindkeys
 | `--remove-play-log-search <查询>…` | 按共享搜索语义匹配曲库曲目并移除其在追加播放日志中的全部记录（可重复；可与 `--remove-play-log` 同用；支持 `--dry-run` 仅打印 `Would remove N play-log entries` 预览；空查询或与其它一次性模式组合退出 2） |
 | `--clear-history` / `--clear-stats` | 清空最近播放历史 / 累计播放统计 |
 | `--clear-play-log` | 清空追加播放日志（收听统计来源；支持 `--dry-run` 预览 `Would clear N play-log entries`），不影响最近播放历史与累计播放统计 |
-| `--session` / `--session-json` | 输出已保存的播放会话（上次曲目、位置、音量、播放模式、Lo-fi、队列条数、本地浏览层级 `local_view`；文本 / JSON），只读 |
+| `--session` / `--session-json` | 输出已保存的播放会话（上次曲目、位置、音量、播放模式、Lo-fi、队列条数、本地浏览层级 `local_view`、曲库内续播位置数量 `Resume positions: N` / `resume_positions`；文本 / JSON），只读 |
 | `--scrobble-export` / `--scrobble-export-json` | 按播放时间从旧到新导出播放历史为 `艺术家<TAB>标题<TAB>专辑<TAB>时间` 记录（文本 / JSON），可配合 `--query <查询>` 过滤与 `--limit <N>` 截断，只读 |
 
 **设置与数据 / Settings & data**
