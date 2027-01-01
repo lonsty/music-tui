@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **CLI bulk queue skip flags** — new repeatable `--queue-skip-playlist <name>` and `--queue-skip-search <query>` flags mark every queued track of a playlist or matching a shared-segment search query as skipped (writing `queue_skipped` in queue order) and can be combined with `--queue-skip` / `--queue-unskip` in one pass; an unknown playlist exits 1, empty values exit 2, and `--dry-run` previews `Would skip N queued tracks` without writing.
 - **CLI clear queue skip markers** — new `--clear-queue-skipped` mode clears every skip marker of the persisted queue (leaving `queue_ids` untouched) and prints `Cleared N skip markers` (with `--dry-run` it only prints `Would clear N skip markers`). `--clear-queue` now also clears `queue_skipped` so no stale markers remain after the queue is emptied.
 - **CLI exclude-skipped queue modifier** — new `--exclude-skipped` flag omits entries flagged skipped in `queue_skipped` from `--export-queue`, `--save-queue-playlist`, `--queue-tracks` and `--queue-json`; other queue modes reject it with exit code 2.
 - **Queue text listing skip marker** — `--queue-tracks` now appends a trailing `\t⊘` column to rows whose entry is flagged skipped in `queue_skipped`; unskipped rows and the `<N> tracks` trailer are unchanged.

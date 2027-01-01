@@ -676,8 +676,8 @@ func main() {
 		_ = st.Close()
 		os.Exit(code)
 	}
-	if len(cli.queueSkip) > 0 || len(cli.queueUnskip) > 0 {
-		code := runQueueSkip(st, cli.queueSkip, cli.queueUnskip, cli.dryRun, os.Stdout, os.Stderr)
+	if len(cli.queueSkip) > 0 || len(cli.queueSkipPlaylist) > 0 || len(cli.queueSkipSearch) > 0 || len(cli.queueUnskip) > 0 {
+		code := runQueueSkip(st, cli.queueSkip, cli.queueSkipPlaylist, cli.queueSkipSearch, cli.queueUnskip, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()
 		os.Exit(code)
 	}

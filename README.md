@@ -839,6 +839,8 @@ pkill xbindkeys; xbindkeys
 | `--queue-remove <路径>` | 从队列移除指定路径（可重复；支持 `--dry-run`） |
 | `--queue-prune` | 移除队列中已不在曲库的条目（支持 `--dry-run`） |
 | `--queue-skip <路径>` | 把仍在持久化队列中的对应曲库曲目标记为跳过（写入 `queue_skipped`；可重复；未知或未入队路径忽略；打印 `Skipped N queued tracks`；支持 `--dry-run` 打印 `Would skip ...`） |
+| `--queue-skip-playlist <名称>…` | 把该歌单曲目中仍在持久化队列的条目全部标记跳过（可重复；未知歌单退出 1；可与 `--queue-skip` / `--queue-skip-search` / `--queue-unskip` 组合，同一曲目同时命中时以取消跳过为准；支持 `--dry-run` 打印 `Would skip ...`） |
+| `--queue-skip-search <查询>…` | 按共享搜索语义匹配曲库曲目并把其中已入队的条目标记为跳过（可重复，多条取并集；空白查询退出 2；支持 `--dry-run`） |
 | `--queue-unskip <路径>` | 清除队列曲目的跳过标记（可重复；可与 `--queue-skip` 同用，同一路径以取消为准；打印 `Unskipped N queued tracks`；支持 `--dry-run`） |
 | `--exclude-skipped` | 修饰旗标：与 `--export-queue` / `--save-queue-playlist` / `--queue-tracks` / `--queue-json` 同用时排除仍被 `queue_skipped` 标记跳过的队列条目，其余顺序与缺失条目处理不变；缺少上述模式时退出 2 |
 | `--queue-missing-last` | 把持久化队列中已不在曲库的缺失条目移到末尾（保持两组内部相对顺序；打印 `Moved N missing entries to the end of the queue`；支持 `--dry-run` 仅打印 `Would move ...` 预览） |

@@ -1209,12 +1209,13 @@ func runQueueJSON(st *store.Store, query, sortBy string, limit int, stdout, stde
 // runListPlaylists prints one tab-separated "name<TAB>track count" line per
 // playlist in display order (Favorites first) and returns the exit code.
 
-// runQueueSkip marks (skipPaths) and clears (unskipPaths) skipped flags for
-// queued library tracks, persisting the queue_skipped setting in queue order.
-// Unknown paths and paths not currently in the queue are ignored.  Both lists
-// may be combined; clearing wins for a path listed in both.  With dryRun the
-// counts are printed without writing.
-func runQueueSkip(st *store.Store, skipPaths, unskipPaths []string, dryRun bool, stdout, stderr io.Writer) int {
+// runQueueSkip marks (skipPaths, skipPlaylists, skipQueries) and clears
+// (unskipPaths) skipped flags for queued library tracks, persisting the
+// queue_skipped setting in queue order.  Unknown paths, playlist members not
+// queued and non-matching search results are ignored.  All lists may be
+// combined; clearing wins for a track matched by both.  An unknown playlist
+// fails with exit code 1.  With dryRun the counts are printed without writing.
+func runQueueSkip(st *store.Store, skipPaths, skipPlaylists, skipQueries, unskipPaths []string, dryRun bool, stdout, stderr io.Writer) int {
 	tracks, err := st.AllTracks()
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "music-tui: load library: %v\n", err)
@@ -1223,6 +1224,38 @@ func runQueueSkip(st *store.Store, skipPaths, unskipPaths []string, dryRun bool,
 	byPath := make(map[string]string, len(tracks))
 	for i := range tracks {
 		byPath[filepath.Clean(tracks[i].Path)] = tracks[i].ID
+	}
+	// Resolve playlist and search targets to track IDs before touching the
+	// queue so an unknown playlist fails the whole command without writing.
+	skipIDs := make(map[string]bool)
+	for _, name := range skipPlaylists {
+		pl, ok := lookupPlaylistForCLI(st, name, stderr)
+		if !ok {
+			return 1
+		}
+		plTracks, err := st.GetPlaylistTracks(pl.ID)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "music-tui: load playlist: %v\n", err)
+			return 1
+		}
+		for i := range plTracks {
+			skipIDs[plTracks[i].ID] = true
+		}
+	}
+	for _, q := range skipQueries {
+		matched, err := matchLibraryTracks(st, q)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "music-tui: load library: %v\n", err)
+			return 1
+		}
+		for i := range matched {
+			skipIDs[matched[i].ID] = true
+		}
+	}
+	for _, p := range skipPaths {
+		if id, ok := byPath[filepath.Clean(strings.TrimSpace(p))]; ok {
+			skipIDs[id] = true
+		}
 	}
 	rawQueue, _ := st.GetSetting(store.KeyQueueIDs)
 	ids := parseQueueIDs(rawQueue)
@@ -1237,11 +1270,11 @@ func runQueueSkip(st *store.Store, skipPaths, unskipPaths []string, dryRun bool,
 			skipped[id] = true
 		}
 	}
+	hadSkipFlags := len(skipPaths) > 0 || len(skipPlaylists) > 0 || len(skipQueries) > 0
 	skippedCount := 0
 	unskippedCount := 0
-	for _, p := range skipPaths {
-		id, ok := byPath[filepath.Clean(strings.TrimSpace(p))]
-		if !ok || !inQueue[id] || skipped[id] {
+	for _, id := range ids {
+		if !skipIDs[id] || skipped[id] {
 			continue
 		}
 		skipped[id] = true
@@ -1258,7 +1291,7 @@ func runQueueSkip(st *store.Store, skipPaths, unskipPaths []string, dryRun bool,
 		}
 	}
 	if dryRun {
-		if len(skipPaths) > 0 {
+		if hadSkipFlags {
 			_, _ = fmt.Fprintf(stdout, "Would skip %d queued tracks\n", skippedCount)
 		}
 		if len(unskipPaths) > 0 {
@@ -1270,7 +1303,7 @@ func runQueueSkip(st *store.Store, skipPaths, unskipPaths []string, dryRun bool,
 		_, _ = fmt.Fprintf(stderr, "music-tui: queue skip: %v\n", err)
 		return 1
 	}
-	if len(skipPaths) > 0 {
+	if hadSkipFlags {
 		_, _ = fmt.Fprintf(stdout, "Skipped %d queued tracks\n", skippedCount)
 	}
 	if len(unskipPaths) > 0 {
