@@ -879,6 +879,7 @@ pkill xbindkeys; xbindkeys
 | `--lyrics-offset <路径> --offset-ms <毫秒>` | 设置单曲歌词偏移（±30000 毫秒；支持 `--dry-run`） |
 | `--lyrics-offset-search <查询> --offset-ms <毫秒>` | 按共享搜索语义匹配曲库曲目并为每个匹配曲目保存歌词偏移（±30000 毫秒夹紧），打印 `Set lyrics offset for N tracks to <±秒>`；支持 `--dry-run` 仅打印 `Would set ...` 预览；缺少 `--offset-ms`、查询为空或与 `--lyrics-offset` 及其他一次性模式组合退出 2 |
 | `--lyrics-offset-playlist <名称> --offset-ms <毫秒>` | 为指定歌单（收藏歌单不区分大小写）全部曲目保存夹紧到 ±30000 毫秒的歌词偏移，打印 `Set lyrics offset for N tracks to <带符号秒数>s`；支持 `--dry-run` 预览 `Would set ...` |
+| `--lyrics-offset-add <毫秒>` | 修饰旗标：与 `--lyrics-offset` / `--lyrics-offset-search` / `--lyrics-offset-playlist` 同用时把目标偏移设为曲目当前已保存偏移加该增量（无则为 0）并夹紧到 ±30000 毫秒，而非设置 `--offset-ms`；与 `--offset-ms` 互斥；批量模式打印 `Adjusted lyrics offset for N tracks by <±秒>s`；支持 `--dry-run` |
 | `--remove-lyrics-offset-search <查询>…` / `--remove-lyrics-offset-playlist <名称>…` | 删除匹配曲库曲目（查询取并集，可重复组合）已保存的歌词偏移设置，其他偏移不变；仅统计实际删除的条数，打印 `Removed N lyrics offsets`；支持 `--dry-run` 预览 `Would remove N lyrics offsets` |
 | `--lyrics-export <路径>` / `--lyrics-export-json <路径>` | 导出曲目的本地歌词（同目录 `.lrc` / `Lyrics/` / `lyrics/` / `.srt` / 内嵌 USLT；同步歌词带 `[MM:SS.CC]` 前缀并应用已保存的歌词偏移（负值钳制到 0，JSON 另含 `offset_ms`），末尾 `<N> lines` / JSON 对象），只读 |
 | `--list-lyrics-offsets` / `--list-lyrics-offsets-json` | 列出已保存歌词偏移（文本 / JSON，JSON 保留孤立键；可用 `--query <查询>` 按路径或 ID 过滤（每个词项匹配路径或 ID 任一）、`--sort-by path|offset|id` 排序、`--limit <N>` 截断，文本模式先跳过孤立键再截断） |

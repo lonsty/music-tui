@@ -17,13 +17,52 @@ import (
 	"github.com/lonsty/music-tui/internal/store"
 )
 
+// lyricsOffsetAdjustMode enables relative adjustment for the lyrics offset
+// write modes: the target offset becomes the track's saved offset (0 when
+// absent) plus lyricsOffsetAdjustDelta, clamped to ±30000 ms.
+var (
+	lyricsOffsetAdjustMode  bool
+	lyricsOffsetAdjustDelta int64
+)
+
+// setLyricsOffsetAdjust configures the relative-adjust mode used by the
+// lyrics offset write commands.
+func setLyricsOffsetAdjust(enabled bool, deltaMs int64) {
+	lyricsOffsetAdjustMode = enabled
+	lyricsOffsetAdjustDelta = deltaMs
+}
+
+// clampLyricsOffset restricts ms to ±30000 ms.
+func clampLyricsOffset(ms int64) int64 {
+	if ms > 30000 {
+		return 30000
+	}
+	if ms < -30000 {
+		return -30000
+	}
+	return ms
+}
+
+// lyricsOffsetTarget resolves the offset to store for trackID: in adjust mode
+// the saved offset plus the delta, otherwise offsetMs; both clamped.
+func lyricsOffsetTarget(st *store.Store, trackID string, offsetMs int64) int64 {
+	if !lyricsOffsetAdjustMode {
+		return clampLyricsOffset(offsetMs)
+	}
+	cur := int64(0)
+	if raw, err := st.GetSetting(store.KeyLyricsOffsetPrefix + trackID); err == nil {
+		if v, perr := strconv.ParseInt(strings.TrimSpace(raw), 10, 64); perr == nil {
+			cur = v
+		}
+	}
+	return clampLyricsOffset(cur + lyricsOffsetAdjustDelta)
+}
+
 // runLyricsOffset sets (or overwrites) the saved lyrics offset for the track
 // at path, clamped to ±30000 ms like the TUI's [ / ] keys.
 func runLyricsOffset(st *store.Store, path string, offsetMs int64, dryRun bool, stdout, stderr io.Writer) int {
-	if offsetMs > 30000 {
-		offsetMs = 30000
-	} else if offsetMs < -30000 {
-		offsetMs = -30000
+	if !lyricsOffsetAdjustMode {
+		offsetMs = clampLyricsOffset(offsetMs)
 	}
 	clean := filepath.Clean(strings.TrimSpace(path))
 	tracks, err := st.AllTracks()
@@ -34,6 +73,9 @@ func runLyricsOffset(st *store.Store, path string, offsetMs int64, dryRun bool, 
 	for i := range tracks {
 		if filepath.Clean(tracks[i].Path) != clean {
 			continue
+		}
+		if lyricsOffsetAdjustMode {
+			offsetMs = lyricsOffsetTarget(st, tracks[i].ID, 0)
 		}
 		if dryRun {
 			_, _ = fmt.Fprintf(stdout, "Would set lyrics offset for %s to %+.1fs\n", tracks[i].DisplayTitle(), float64(offsetMs)/1000)
@@ -54,11 +96,22 @@ func runLyricsOffset(st *store.Store, path string, offsetMs int64, dryRun bool, 
 // track in tracks and prints the one-line summary (or the dry-run preview).
 // label is the operation name used in error messages.
 func applyLyricsOffset(st *store.Store, tracks []library.Track, offsetMs int64, dryRun bool, label string, stdout, stderr io.Writer) int {
-	if offsetMs > 30000 {
-		offsetMs = 30000
-	} else if offsetMs < -30000 {
-		offsetMs = -30000
+	if lyricsOffsetAdjustMode {
+		if dryRun {
+			_, _ = fmt.Fprintf(stdout, "Would adjust lyrics offset for %d tracks by %+.1fs\n", len(tracks), float64(lyricsOffsetAdjustDelta)/1000)
+			return 0
+		}
+		for i := range tracks {
+			target := lyricsOffsetTarget(st, tracks[i].ID, 0)
+			if err := st.SetSetting(store.KeyLyricsOffsetPrefix+tracks[i].ID, strconv.FormatInt(target, 10)); err != nil {
+				_, _ = fmt.Fprintf(stderr, "music-tui: %s: %v\n", label, err)
+				return 1
+			}
+		}
+		_, _ = fmt.Fprintf(stdout, "Adjusted lyrics offset for %d tracks by %+.1fs\n", len(tracks), float64(lyricsOffsetAdjustDelta)/1000)
+		return 0
 	}
+	offsetMs = clampLyricsOffset(offsetMs)
 	if dryRun {
 		_, _ = fmt.Fprintf(stdout, "Would set lyrics offset for %d tracks to %+.1fs\n", len(tracks), float64(offsetMs)/1000)
 		return 0
