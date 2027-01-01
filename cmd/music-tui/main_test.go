@@ -5616,7 +5616,8 @@ func TestRunTrackInfo(t *testing.T) {
 		"Play count: 0\n" +
 		"Last played: \n" +
 		"First played: \n" +
-		"Recent plays: \n"
+		"Recent plays: \n" +
+		"Playlists: \n"
 	if out.String() != want {
 		t.Fatalf("text = %q, want %q", out.String(), want)
 	}
@@ -5637,6 +5638,12 @@ func TestRunTrackInfo(t *testing.T) {
 	}
 	if got.FirstPlayedAt != nil || got.RecentPlays == nil || len(got.RecentPlays) != 0 {
 		t.Fatalf("json history = %+v, want null first and [] recent", got)
+	}
+	if got.Playlists == nil || len(got.Playlists) != 0 {
+		t.Fatalf("json playlists = %+v, want []", got.Playlists)
+	}
+	if !strings.Contains(out.String(), `"playlists": []`) {
+		t.Fatalf("empty playlists should marshal as []:\n%s", out.String())
 	}
 	if !strings.Contains(out.String(), `"recent_plays": []`) {
 		t.Fatalf("empty recent_plays should marshal as []:\n%s", out.String())
@@ -5683,9 +5690,42 @@ func TestRunTrackInfo(t *testing.T) {
 		t.Fatalf("text twice code=%d", code)
 	}
 	wantRecent := "First played: " + playedAt.Format(time.RFC3339) + "\n" +
-		"Recent plays: " + newer.Format(time.RFC3339) + ", " + playedAt.Format(time.RFC3339) + "\n"
+		"Recent plays: " + newer.Format(time.RFC3339) + ", " + playedAt.Format(time.RFC3339) + "\n" +
+		"Playlists: \n"
 	if !strings.HasSuffix(out.String(), wantRecent) {
 		t.Fatalf("text history tail = %q, want suffix %q", out.String(), wantRecent)
+	}
+	// Belonging to playlists shows up in both text and JSON, Favorites first.
+	if err := st.EnsureFavorites(); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddTrackToPlaylist(store.FavoritesPlaylistID, "a", 0); err != nil {
+		t.Fatal(err)
+	}
+	late, err := st.CreatePlaylist("Late Night")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddTrackToPlaylist(late.ID, "a", 0); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := runTrackInfoJSON(st, "/m/a.mp3", &out, &errOut); code != 0 {
+		t.Fatalf("json playlists code=%d", code)
+	}
+	got = trackInfoJSON{}
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Playlists) != 2 || got.Playlists[0] != "Favorites" || got.Playlists[1] != "Late Night" {
+		t.Fatalf("json playlists = %+v", got.Playlists)
+	}
+	out.Reset()
+	if code := runTrackInfo(st, "/m/a.mp3", &out, &errOut); code != 0 {
+		t.Fatalf("text playlists code=%d", code)
+	}
+	if !strings.HasSuffix(out.String(), "Playlists: Favorites, Late Night\n") {
+		t.Fatalf("text playlists tail = %q", out.String())
 	}
 	// Missing path exits 1 in both modes.
 	out.Reset()

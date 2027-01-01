@@ -312,6 +312,7 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 	}
 	stats, _ := st.TrackPlayStats(t.ID)
 	history, _ := st.TrackPlaySummary(t.ID, store.DefaultPlayHistoryRecent)
+	playlists, _ := st.PlaylistsForTrack(t.ID)
 	added := ""
 	if !t.AddedAt.IsZero() {
 		added = t.AddedAt.UTC().Format(time.RFC3339)
@@ -350,6 +351,7 @@ func runTrackInfo(st *store.Store, path string, stdout, stderr io.Writer) int {
 		{"Last played", lastPlayed},
 		{"First played", firstPlayed},
 		{"Recent plays", recentPlays},
+		{"Playlists", strings.Join(playlists, ", ")},
 	}
 	for _, r := range rows {
 		_, _ = fmt.Fprintf(stdout, "%s: %s\n", r[0], r[1])
@@ -379,6 +381,7 @@ type trackInfoJSON struct {
 	LastPlayedAt  *string  `json:"last_played_at"`
 	FirstPlayedAt *string  `json:"first_played_at"`
 	RecentPlays   []string `json:"recent_plays"`
+	Playlists     []string `json:"playlists"`
 }
 
 // runTrackInfoJSON prints a track's metadata as a single JSON object.
@@ -390,6 +393,10 @@ func runTrackInfoJSON(st *store.Store, path string, stdout, stderr io.Writer) in
 	stats, _ := st.TrackPlayStats(t.ID)
 	lastPlayed := jsonTimePtr(stats.LastPlayedAt)
 	history, _ := st.TrackPlaySummary(t.ID, store.DefaultPlayHistoryRecent)
+	playlists, _ := st.PlaylistsForTrack(t.ID)
+	if playlists == nil {
+		playlists = make([]string, 0)
+	}
 	recentPlays := make([]string, 0, len(history.Recent))
 	for _, ts := range history.Recent {
 		if !ts.IsZero() {
@@ -417,6 +424,7 @@ func runTrackInfoJSON(st *store.Store, path string, stdout, stderr io.Writer) in
 		LastPlayedAt:  lastPlayed,
 		FirstPlayedAt: jsonTimePtr(history.First),
 		RecentPlays:   recentPlays,
+		Playlists:     playlists,
 	}
 	data, err := json.MarshalIndent(res, "", "  ")
 	if err != nil {

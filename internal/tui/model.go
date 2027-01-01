@@ -456,9 +456,10 @@ type playResultMsg struct {
 // trackStatsLoadedMsg carries the cumulative play statistics for a track,
 // fetched when the track-info overlay opens.
 type trackStatsLoadedMsg struct {
-	trackID string
-	stats   store.PlayStat
-	history store.PlayHistorySummary
+	trackID   string
+	stats     store.PlayStat
+	history   store.PlayHistorySummary
+	playlists []string
 }
 
 // noopMsg is returned by Cmds that have no state to communicate.

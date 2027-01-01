@@ -138,6 +138,37 @@ func (s *Store) GetPlaylists() ([]Playlist, error) {
 	return pls, rows.Err()
 }
 
+// PlaylistsForTrack returns the names of the playlists that contain trackID
+// in playlist-list order (the built-in Favorites playlist first when it
+// contains the track, then the remaining playlists by position).  Unknown
+// tracks or tracks in no playlist return nil.
+func (s *Store) PlaylistsForTrack(trackID string) ([]string, error) {
+	if trackID == "" {
+		return nil, nil
+	}
+	rows, err := s.db.Query(`
+		SELECT p.name
+		FROM playlists p
+		INNER JOIN playlist_tracks pt ON pt.playlist_id = p.id
+		WHERE pt.track_id = ?
+		ORDER BY CASE WHEN p.id = 'favorites' THEN 0 ELSE 1 END,
+			p.position ASC, p.created_at ASC, p.rowid ASC
+	`, trackID)
+	if err != nil {
+		return nil, fmt.Errorf("playlists for track: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var names []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, fmt.Errorf("scan playlist for track: %w", err)
+		}
+		names = append(names, name)
+	}
+	return names, rows.Err()
+}
+
 // DuplicatePlaylist creates a new playlist containing the same valid tracks
 // as playlistID in the same order.  The new playlist is named "<name> (copy)",
 // or "<name> (copy N)" when that name is already taken.  Only tracks that

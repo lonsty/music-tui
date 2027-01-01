@@ -393,6 +393,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.trackID != "" && msg.trackID == a.infoStatsTrackID {
 			a.infoStats = msg.stats
 			a.infoStatsHistory = msg.history
+			a.infoStatsPlaylists = msg.playlists
 		}
 		return a, nil
 

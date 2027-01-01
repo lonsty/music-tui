@@ -224,3 +224,72 @@ func TestCmdLoadTrackStatsCarriesPlayHistory(t *testing.T) {
 		t.Fatalf("stale msg overwrote state: stats=%+v history=%+v", a.infoStats, a.infoStatsHistory)
 	}
 }
+
+func TestInfoOverlayShowsPlaylists(t *testing.T) {
+	a := infoTimestampsApp(t, library.Track{ID: "t1", Path: "/m/1.mp3", Title: "One"})
+	a.infoStatsTrackID = "t1"
+	a.infoStats = store.PlayStat{PlayCount: 1, LastPlayedAt: time.Date(2026, 1, 3, 10, 0, 0, 0, time.Local)}
+	a.infoStatsPlaylists = []string{"Favorites", "Late Night"}
+	out := auditANSI.ReplaceAllString(a.renderInfoOverlay(), "")
+	if !strings.Contains(out, T("label_playlists")) || !strings.Contains(out, "Favorites, Late Night") {
+		t.Fatalf("info overlay missing playlists row:\n%s", out)
+	}
+	SetLang(LangZH)
+	zh := auditANSI.ReplaceAllString(a.renderInfoOverlay(), "")
+	if !strings.Contains(zh, "所属歌单") {
+		t.Fatalf("zh info overlay missing playlists label:\n%s", zh)
+	}
+	// No playlists: the row is omitted.
+	b := infoTimestampsApp(t, library.Track{ID: "t1", Path: "/m/1.mp3", Title: "One"})
+	b.infoStats = store.PlayStat{PlayCount: 1}
+	b.infoStatsTrackID = "t1"
+	out = auditANSI.ReplaceAllString(b.renderInfoOverlay(), "")
+	if strings.Contains(out, T("label_playlists")) {
+		t.Fatalf("playlists row rendered with no memberships:\n%s", out)
+	}
+}
+
+func TestCmdLoadTrackStatsCarriesPlaylists(t *testing.T) {
+	restoreLangIcons(t)
+	st, err := store.Open(filepath.Join(t.TempDir(), "playlists.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	tr := library.Track{ID: "t1", Path: "/m/1.mp3", Title: "One"}
+	if err := st.UpsertTrack(tr, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.EnsureFavorites(); err != nil {
+		t.Fatal(err)
+	}
+	pl, err := st.CreatePlaylist("Road")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddTrackToPlaylist(store.FavoritesPlaylistID, "t1", 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddTrackToPlaylist(pl.ID, "t1", 0); err != nil {
+		t.Fatal(err)
+	}
+	a := infoTimestampsApp(t, tr)
+	a.st = st
+	msg, ok := a.cmdLoadTrackStats("t1")().(trackStatsLoadedMsg)
+	if !ok {
+		t.Fatal("expected trackStatsLoadedMsg")
+	}
+	if len(msg.playlists) != 2 || msg.playlists[0] != "Favorites" || msg.playlists[1] != "Road" {
+		t.Fatalf("msg.playlists = %v", msg.playlists)
+	}
+	a.infoStatsTrackID = "t1"
+	a.Update(msg)
+	if len(a.infoStatsPlaylists) != 2 || a.infoStatsPlaylists[1] != "Road" {
+		t.Fatalf("state playlists = %v", a.infoStatsPlaylists)
+	}
+	// A stale message does not overwrite the cached playlists.
+	a.Update(trackStatsLoadedMsg{trackID: "other", playlists: []string{"Nope"}})
+	if a.infoStatsPlaylists[0] != "Favorites" {
+		t.Fatalf("stale msg overwrote playlists: %v", a.infoStatsPlaylists)
+	}
+}

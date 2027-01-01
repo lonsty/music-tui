@@ -452,6 +452,9 @@ func (a *App) renderInfoOverlay() string {
 			}
 		}
 	}
+	if t != nil && a.infoStatsTrackID == t.ID && len(a.infoStatsPlaylists) > 0 {
+		statRows = append(statRows, row(T("label_playlists"), strings.Join(a.infoStatsPlaylists, ", ")))
+	}
 
 	var bodyRows []string
 	bodyRows = append(bodyRows, "")

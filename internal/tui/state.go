@@ -338,9 +338,10 @@ func playlistListSortLabel(o playlistListSortOrder) string {
 type OverlayState struct {
 	// infoStats holds the play statistics of the track the track-info overlay
 	// is currently showing; infoStatsTrackID guards against stale async loads.
-	infoStats        store.PlayStat
-	infoStatsHistory store.PlayHistorySummary
-	infoStatsTrackID string
+	infoStats          store.PlayStat
+	infoStatsHistory   store.PlayHistorySummary
+	infoStatsPlaylists []string
+	infoStatsTrackID   string
 	// infoOverlayTrackID captures the track the info overlay was opened for
 	// so the rendered fields stay stable while the underlying cursor moves.
 	infoOverlayTrackID string

@@ -363,6 +363,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 	"label_last_played":  "Last played",
 	"label_first_played": "First played",
 	"label_recent_plays": "Recent plays",
+	"label_playlists":    "Playlists",
 
 	"settings_title":        "Settings",
 	"settings_section_lib":  "Music Library",
@@ -929,6 +930,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 		"label_last_played":  "最近播放",
 		"label_first_played": "首次播放",
 		"label_recent_plays": "最近播放记录",
+		"label_playlists":    "所属歌单",
 
 		"settings_title":        "设置",
 		"settings_section_lib":  "音乐库",

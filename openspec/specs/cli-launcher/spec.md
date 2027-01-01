@@ -1137,7 +1137,7 @@
 
 ### Requirement: 单曲信息命令行
 
-命令行 SHALL 支持 `--track-info <路径>`：打开本地数据库后按清理后的路径查找首个匹配曲目并逐行打印 `标签: 值`，标签为 `Title`、`Artist`、`Album artist`、`Album`、`Year`、`Track`、`Genre`、`Format`、`Duration`、`Size`、`Audio`、`ID`、`Path`、`Added`、`Play count`、`Last played`、`First played`、`Recent plays`；未知值为空，时长 `H:MM:SS`，大小与音频属性格式与 TUI 曲目信息浮层一致。`First played` 为 UTC RFC3339 首播时间，`Recent plays` 为最多 5 条最近播放的 UTC RFC3339 时间以 `, ` 连接且最新在前。路径为空白或与其他一次性模式同用时以退出码 2 退出；路径不在曲库时向标准错误输出可读错误并以 1 退出；不启动 TUI。
+命令行 SHALL 支持 `--track-info <路径>`：按清理后的路径查找首个匹配曲目并逐行打印 `标签: 值`，标签依次为 `Title`、`Artist`、`Album artist`、`Album`、`Year`、`Track`、`Genre`、`Format`、`Duration`、`Size`、`Audio`、`ID`、`Path`、`Added`、`Play count`、`Last played`、`First played`、`Recent plays`、`Playlists`；未知值为空。时间字段为 UTC RFC3339；`Recent plays` 为最多 5 条最近播放时间以 `, ` 连接、最新在前；`Playlists` 为所属歌单名按歌单列表顺序（收藏在前）以 `, ` 连接。路径为空白或与其他一次性模式同用时退出 2；路径不在曲库时输出可读错误并退出 1；不启动 TUI。
 
 #### Scenario: 打印曲目信息文本
 
@@ -1152,6 +1152,13 @@
 - **WHEN** 曲目没有播放日志记录
 - **THEN** `First played:` 与 `Recent plays:` 均为空值行
 
+#### Scenario: 打印所属歌单
+
+- **WHEN** 曲目同时属于歌单 `Late Night` 与 `Favorites` 且用户运行 `--track-info /m/a.mp3`
+- **THEN** 输出行 `Playlists: Favorites, Late Night`
+- **WHEN** 曲目不属于任何歌单
+- **THEN** 输出行 `Playlists: `
+
 #### Scenario: 未知路径与参数错误
 
 - **WHEN** 路径不在曲库时运行 `--track-info /m/missing.mp3`
@@ -1161,7 +1168,7 @@
 
 ### Requirement: 曲目信息 JSON 命令行
 
-命令行 SHALL 支持 `--track-info-json <路径>`：打开本地数据库后按清理后的路径查找首个匹配曲目并输出单个 JSON 对象，含 `id`、`artist`、`album_artist`、`title`、`album`、`year`、`track_number`、`genre`、`path`、`format`（未知为 `Unknown`）、`duration_ms`、`size_bytes`、`sample_rate`、`channels`、`bits_per_sample`、`added_at`、`play_count`、`last_played_at`、`first_played_at` 与 `recent_plays`（时间为 UTC RFC3339 或 `null`，`recent_plays` 为最新在前的最多 5 条时间戳数组，无记录时为 `[]`）。路径为空白或与其他一次性模式同用时以退出码 2 退出；路径不在曲库时向标准错误输出可读错误并以 1 退出；不启动 TUI。
+命令行 SHALL 支持 `--track-info-json <路径>`：打开本地数据库后按清理后的路径查找首个匹配曲目并输出单个 JSON 对象，含 `id`、`artist`、`album_artist`、`title`、`album`、`year`、`track_number`、`genre`、`path`、`format`（未知为 `Unknown`）、`duration_ms`、`size_bytes`、`sample_rate`、`channels`、`bits_per_sample`、`added_at`、`play_count`、`last_played_at`、`first_played_at`、`recent_plays` 与 `playlists`（包含该曲目的歌单名数组，按歌单列表顺序收藏在前，无歌单时为 `[]`；时间字段为 UTC RFC3339 或 `null`）。路径为空白或与其他一次性模式同用时以退出码 2 退出；路径不在曲库时向标准错误输出可读错误并以 1 退出；不启动 TUI。
 
 #### Scenario: 输出曲目信息 JSON
 
@@ -1175,6 +1182,13 @@
 - **THEN** `first_played_at` 为最早记录时间且 `recent_plays` 为非空时间戳数组且最新在前
 - **WHEN** 曲目没有播放日志记录
 - **THEN** `first_played_at` 为 `null` 且 `recent_plays` 为空数组 `[]`
+
+#### Scenario: 输出所属歌单字段
+
+- **WHEN** 曲目属于歌单 `Late Night` 与 `Favorites` 且用户运行 `--track-info-json /m/a.mp3`
+- **THEN** `playlists` 为 `["Favorites","Late Night"]`
+- **WHEN** 曲目不属于任何歌单
+- **THEN** `playlists` 为空数组 `[]`
 
 #### Scenario: 未知路径与参数错误
 
