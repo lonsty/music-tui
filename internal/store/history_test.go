@@ -791,3 +791,47 @@ func TestRemovePlayLogTrack(t *testing.T) {
 		t.Fatalf("stats a = %+v, want 3 plays", stat)
 	}
 }
+
+func TestTrackPlayCounts(t *testing.T) {
+	st, err := Open(t.TempDir() + "/counts.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	if err := st.UpsertTrack(library.Track{ID: "id-a", Path: "/m/a.mp3", Title: "A"}, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.UpsertTrack(library.Track{ID: "id-b", Path: "/m/b.mp3", Title: "B"}, 1); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	for i := 0; i < 3; i++ {
+		if err := st.RecordPlayAt("id-a", now.Add(time.Duration(i)*time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := st.RecordPlayAt("id-b", now); err != nil {
+		t.Fatal(err)
+	}
+	counts, err := st.TrackPlayCounts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(counts) != 2 || counts["id-a"] != 3 || counts["id-b"] != 1 {
+		t.Fatalf("counts = %+v", counts)
+	}
+	if counts, err = st.TrackPlayCounts(); err != nil || counts["id-a"] != 3 {
+		t.Fatalf("second call counts=%+v err=%v", counts, err)
+	}
+	// Removing a track's stats drops it from the map.
+	if err := st.RemovePlayStats("id-b"); err != nil {
+		t.Fatal(err)
+	}
+	counts, err = st.TrackPlayCounts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := counts["id-b"]; ok || counts["id-a"] != 3 {
+		t.Fatalf("after remove counts = %+v", counts)
+	}
+}

@@ -54,12 +54,62 @@ func (a *App) cycleSortOrder() tea.Cmd {
 	}
 	a.statusMsg = fmt.Sprintf(T("sort_status"), sortOrderLabel(next))
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+	if next == library.SortPlayCount {
+		return a.cmdLoadPlayCounts()
+	}
 	return nil
+}
+
+// needsPlayCounts reports whether the active local sort order depends on the
+// cumulative play counts map.
+func (a *App) needsPlayCounts() bool {
+	return a.sortOrder == library.SortPlayCount
+}
+
+// resyncPlayCountsOrder re-sorts the local library after play counts have
+// been loaded while SortPlayCount is active, keeping the cursor on the
+// previously selected track.
+func (a *App) resyncPlayCountsOrder() {
+	if len(a.tracks) == 0 {
+		return
+	}
+	prevID := ""
+	if t := a.cursorTrack(); t != nil {
+		prevID = t.ID
+	}
+	a.sortLocalTracks(a.tracks)
+	a.rebuildTrackPos()
+	a.groupsDirty = true
+	a.applyFilter()
+	a.rebuildShuffleIDs()
+	if prevID != "" {
+		if pos := a.filteredPos(prevID); pos >= 0 {
+			a.cursorPos = pos
+		}
+	}
+	if a.cursorPos >= a.filteredLen() {
+		a.cursorPos = a.filteredLen() - 1
+	}
+	if a.cursorPos < 0 {
+		a.cursorPos = 0
+	}
+	a.syncRowMarquee()
+	if a.view != libraryViewTracks {
+		a.clampGroupCursor()
+	}
 }
 
 // sortLocalTracks orders tracks by the active library sort order and
 // direction.
 func (a *App) sortLocalTracks(tracks []library.Track) {
+	if a.sortOrder == library.SortPlayCount {
+		if a.sortDesc {
+			library.SortTracksWithPlaysDesc(tracks, a.sortOrder, a.playCounts)
+		} else {
+			library.SortTracksWithPlays(tracks, a.sortOrder, a.playCounts)
+		}
+		return
+	}
 	if a.sortDesc {
 		library.SortTracksDesc(tracks, a.sortOrder)
 		return
@@ -108,6 +158,16 @@ func (a *App) toggleSortDesc() {
 		a.statusMsg = fmt.Sprintf(T("sort_status"), sortOrderLabel(a.sortOrder))
 	}
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+}
+
+// toggleSortDescCmd wraps toggleSortDesc and kicks off a play-count load when
+// the reversed order is SortPlayCount and no counts are cached yet.
+func (a *App) toggleSortDescCmd() tea.Cmd {
+	a.toggleSortDesc()
+	if a.needsPlayCounts() && a.playCounts == nil {
+		return a.cmdLoadPlayCounts()
+	}
+	return nil
 }
 
 // clampGroupCursor keeps groupCursor inside the active group list.

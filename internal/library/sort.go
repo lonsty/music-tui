@@ -32,6 +32,9 @@ const (
 	// SortGenre orders by genre name (case-insensitive, ASCII fold), ascending;
 	// tracks without a genre sort last.
 	SortGenre
+	// SortPlayCount orders by cumulative play count, most played first;
+	// unplayed tracks (count 0) sort last.
+	SortPlayCount
 
 	// SortOrderCount is the number of sort orders; it cycles back to
 	// SortArtistAlbum.
@@ -55,6 +58,8 @@ func SortOrderKey(o SortOrder) string {
 		return "added"
 	case SortGenre:
 		return "genre"
+	case SortPlayCount:
+		return "plays"
 	default:
 		return "artist_album"
 	}
@@ -78,6 +83,8 @@ func ParseSortOrder(s string) SortOrder {
 		return SortRecentlyAdded
 	case "genre":
 		return SortGenre
+	case "plays":
+		return SortPlayCount
 	default:
 		return SortArtistAlbum
 	}
@@ -96,15 +103,32 @@ func NextSortOrder(o SortOrder) SortOrder {
 // SortTracks sorts tracks in place using the given order.  Ties in the primary
 // key always fall back to the default artist-album ordering so results are
 // deterministic for every order.
-func SortTracks(tracks []Track, order SortOrder) { sortTracksDirection(tracks, order, false) }
+func SortTracks(tracks []Track, order SortOrder) {
+	SortTracksWithPlays(tracks, order, nil)
+}
 
 // SortTracksDesc sorts tracks like SortTracks but reverses the primary key
 // direction: missing years, empty genres and zero added times still sort last,
 // and ties still fall back to the default artist-album order.  The default
 // artist-album order itself is reversed as a whole.
-func SortTracksDesc(tracks []Track, order SortOrder) { sortTracksDirection(tracks, order, true) }
+func SortTracksDesc(tracks []Track, order SortOrder) {
+	SortTracksWithPlaysDesc(tracks, order, nil)
+}
 
-func sortTracksDirection(tracks []Track, order SortOrder, desc bool) {
+// SortTracksWithPlays sorts tracks like SortTracks, additionally accepting
+// the cumulative play counts keyed by track ID for SortPlayCount.  A nil or
+// empty map treats every track as unplayed.
+func SortTracksWithPlays(tracks []Track, order SortOrder, plays map[string]int) {
+	sortTracksDirection(tracks, order, plays, false)
+}
+
+// SortTracksWithPlaysDesc sorts tracks like SortTracksWithPlays with the
+// primary key reversed; unplayed tracks still sort last.
+func SortTracksWithPlaysDesc(tracks []Track, order SortOrder, plays map[string]int) {
+	sortTracksDirection(tracks, order, plays, true)
+}
+
+func sortTracksDirection(tracks []Track, order SortOrder, plays map[string]int, desc bool) {
 	if len(tracks) < 2 || order == SortArtistAlbum {
 		SortByArtistAlbum(tracks)
 		if desc {
@@ -135,6 +159,10 @@ func sortTracksDirection(tracks []Track, order SortOrder, desc bool) {
 			}
 		case SortGenre:
 			k.genre = foldASCII(SanitizeDisplayText(t.Genre))
+		case SortPlayCount:
+			if plays != nil {
+				k.plays = plays[t.ID]
+			}
 		}
 		keys[i] = k
 	}
@@ -239,6 +267,20 @@ func sortPrimaryCompare(order SortOrder, a, b *sortKey, desc bool) int {
 			}
 			return 1
 		}
+	case SortPlayCount:
+		if a.plays != b.plays {
+			if a.plays == 0 {
+				return 1
+			}
+			if b.plays == 0 {
+				return -1
+			}
+			// Most played first unless reversed.
+			if (a.plays > b.plays) != desc {
+				return -1
+			}
+			return 1
+		}
 	case SortGenre:
 		if a.genre != b.genre {
 			if a.genre == "" {
@@ -338,6 +380,7 @@ type sortKey struct {
 	quality  int
 	added    int64  // UnixNano of AddedAt; 0 when unknown
 	genre    string // folded, sanitized Genre; "" when unknown
+	plays    int    // cumulative play count; 0 when never played
 }
 
 func makeSortKey(t *Track) sortKey {

@@ -95,8 +95,7 @@ func (a *App) handleSharedTrackListAction(ctx TrackListContext, action ActionID,
 	case actionCycleSort:
 		return a.cycleSortOrder()
 	case actionCycleSortDesc:
-		a.toggleSortDesc()
-		return nil
+		return a.toggleSortDescCmd()
 
 	case actionClearFilter:
 		a.clearSearchFilter(ctx)

@@ -56,6 +56,16 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 		_ = st.EnsureFavorites()
 	}
 
+	// Cumulative play counts drive the SortPlayCount library order and the
+	// weighted shuffle mode; load them once at startup for an immediate
+	// correct first frame.
+	var initialPlayCounts map[string]int
+	if st != nil {
+		if counts, err := st.TrackPlayCounts(); err == nil {
+			initialPlayCounts = counts
+		}
+	}
+
 	prog := progress.New(
 		progress.WithGradient("#89B4FA", "#CBA6F7"),
 		progress.WithoutPercentage(),
@@ -158,6 +168,7 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 		player.SetRetroPreset(rIdx)
 	}
 
+	app.playCounts = initialPlayCounts
 	app.seedLibraryTracks(tracks, sess)
 	app.restoreQueue(sess)
 	return app

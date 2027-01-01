@@ -116,6 +116,9 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				cmds = append(cmds, a.cmdLoadPlaylists())
 			}
 			cmds = append(cmds, a.cmdLoadFavoritesSet())
+			if a.needsPlayCounts() {
+				cmds = append(cmds, a.cmdLoadPlayCounts())
+			}
 			if a.activeTab == tabPlaylist && a.depth == playlistDepthTracks {
 				if pl := a.currentPlaylist(); pl.ID != "" {
 					cmds = append(cmds, a.cmdLoadPlaylistTracks(pl.ID))
@@ -614,12 +617,27 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 		return a, loadCounts
 
+	case playCountsDirtyMsg:
+		if a.needsPlayCounts() || a.playMode == playModeWeighted {
+			a.playCounts = nil
+			return a, a.cmdLoadPlayCounts()
+		}
+		return a, nil
+
 	case weightedCountsLoadedMsg:
 		if a.playCounts == nil {
 			a.playCounts = make(map[string]int, len(msg.counts))
 		}
+		// Replace with the fresh snapshot so removed or reset stats are not
+		// retained from an earlier load.
+		for id := range a.playCounts {
+			delete(a.playCounts, id)
+		}
 		for id, n := range msg.counts {
 			a.playCounts[id] = n
+		}
+		if a.needsPlayCounts() {
+			a.resyncPlayCountsOrder()
 		}
 		return a, nil
 

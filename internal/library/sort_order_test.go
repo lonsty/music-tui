@@ -132,8 +132,11 @@ func TestSortGenreOrderAndMissingLast(t *testing.T) {
 	if got := ParseSortOrder("genre"); got != SortGenre {
 		t.Fatalf("ParseSortOrder(genre) = %v", got)
 	}
-	if NextSortOrder(SortGenre) != SortArtistAlbum {
-		t.Fatalf("NextSortOrder(SortGenre) = %v, want SortArtistAlbum", NextSortOrder(SortGenre))
+	if NextSortOrder(SortGenre) != SortPlayCount {
+		t.Fatalf("NextSortOrder(SortGenre) = %v, want SortPlayCount", NextSortOrder(SortGenre))
+	}
+	if NextSortOrder(SortPlayCount) != SortArtistAlbum {
+		t.Fatalf("NextSortOrder(SortPlayCount) = %v, want SortArtistAlbum", NextSortOrder(SortPlayCount))
 	}
 	tracks := []Track{
 		{ID: "a", Title: "Alpha", Artist: "A", Genre: "rock"},
@@ -207,5 +210,56 @@ func TestSortTracksDesc(t *testing.T) {
 	SortTracksDesc(desc, SortArtistAlbum)
 	if order(desc) != "cba" {
 		t.Fatalf("artist_album desc=%s", order(desc))
+	}
+}
+
+func TestSortByPlayCount(t *testing.T) {
+	if got := SortOrderKey(SortPlayCount); got != "plays" {
+		t.Fatalf("SortOrderKey(SortPlayCount) = %q, want plays", got)
+	}
+	if got := ParseSortOrder("plays"); got != SortPlayCount {
+		t.Fatalf("ParseSortOrder(plays) = %v", got)
+	}
+	mk := func() []Track {
+		return []Track{
+			{ID: "a", Title: "Alpha", Artist: "A"},
+			{ID: "b", Title: "Bravo", Artist: "B"},
+			{ID: "c", Title: "Charlie", Artist: "C"},
+			{ID: "d", Title: "Delta", Artist: "D"},
+		}
+	}
+	plays := map[string]int{"a": 5, "b": 2, "d": 2}
+	order := func(tt []Track) string {
+		var b strings.Builder
+		for _, tr := range tt {
+			b.WriteString(tr.ID)
+		}
+		return b.String()
+	}
+	asc := mk()
+	SortTracksWithPlays(asc, SortPlayCount, plays)
+	// a(5), then b and d tie at 2 in default artist order (b before d), then
+	// unplayed c last.
+	if got := order(asc); got != "abdc" {
+		t.Fatalf("plays asc=%s, want abdc", got)
+	}
+	desc := mk()
+	SortTracksWithPlaysDesc(desc, SortPlayCount, plays)
+	// Reversed primary key among played tracks (b/d tie -> b then d), unplayed c
+	// still last.
+	if got := order(desc); got != "bdac" {
+		t.Fatalf("plays desc=%s, want bdac", got)
+	}
+	// Nil or empty plays map falls back to the default artist/album order.
+	none := mk()
+	SortTracksWithPlays(none, SortPlayCount, nil)
+	if got := order(none); got != "abcd" {
+		t.Fatalf("plays nil=%s, want abcd", got)
+	}
+	// Plain SortTracks on SortPlayCount treats every track as unplayed.
+	plain := mk()
+	SortTracks(plain, SortPlayCount)
+	if got := order(plain); got != "abcd" {
+		t.Fatalf("plain plays sort=%s, want abcd", got)
 	}
 }

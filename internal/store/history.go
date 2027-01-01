@@ -379,6 +379,29 @@ type PlayStatEntry struct {
 	LastPlayedAt time.Time
 }
 
+// TrackPlayCounts returns the cumulative play count of every track with at
+// least one recorded play, keyed by track ID.  Tracks never played are absent
+// from the map.
+func (s *Store) TrackPlayCounts() (map[string]int, error) {
+	rows, err := s.db.Query(`SELECT track_id, play_count FROM track_stats WHERE play_count > 0`)
+	if err != nil {
+		return nil, fmt.Errorf("track play counts: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	counts := make(map[string]int)
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, fmt.Errorf("scan track play count: %w", err)
+		}
+		if id != "" && n > 0 {
+			counts[id] = n
+		}
+	}
+	return counts, rows.Err()
+}
+
 // TopPlayedTracks returns tracks with recorded play statistics ordered by
 // play count (highest first), then by most recent play.  Tracks no longer in
 // the library are skipped via the JOIN.  limit <= 0 defaults to 50.

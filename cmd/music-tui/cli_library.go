@@ -1153,10 +1153,15 @@ func applyLimit(tracks []library.Track, limit int) []library.Track {
 }
 
 // sortTracksByField sorts tracks in place by the shared library sort field;
-// a blank field keeps the original order.
+// a blank field keeps the original order.  The "plays" field reads the cached
+// play counts loaded from the active database for this invocation.
 func sortTracksByField(tracks []library.Track, sortBy string) {
 	if field := strings.TrimSpace(sortBy); field != "" {
-		library.SortTracks(tracks, library.ParseSortOrder(field))
-		reverseIfSortDesc(tracks)
+		order := library.ParseSortOrder(field)
+		var plays map[string]int
+		if order == library.SortPlayCount {
+			plays = cachedPlayCounts
+		}
+		sortTracksWithPlays(tracks, order, plays)
 	}
 }

@@ -49,7 +49,7 @@ func (a *App) cmdRecordPlay(trackID string) tea.Cmd {
 			return noopMsg{}
 		}
 		_ = a.st.RecordPlay(trackID)
-		return noopMsg{}
+		return playCountsDirtyMsg{}
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strconv"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/lonsty/music-tui/internal/audio"
@@ -71,12 +72,15 @@ func main() {
 		os.Exit(code)
 	}
 	sortDesc = cli.sortDesc
+	sortByField = strings.TrimSpace(cli.sortBy)
 	st, err := store.Open(dbPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "failed to open database: %v\n", err)
 		os.Exit(1)
 	}
 	defer func() { _ = st.Close() }()
+
+	primePlayCounts(st)
 
 	if cli.exportBackup != "" {
 		code := runExportBackup(st, cli.exportBackup, cli.dryRun, os.Stdout, os.Stderr)

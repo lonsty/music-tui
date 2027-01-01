@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- **Sort library by play count** — new `plays` sort order at the end of the `o` cycle (and `--sort-by plays` in every CLI sort/export mode): most-played first, never-played last, ties fall back to the default artist/album order; reversed (`O`, `--sort-desc`) keeps never-played last. TUI loads cumulative play counts at startup and refreshes them after recorded plays when the order or weighted shuffle needs them.
 - **Search field prefixes `p:` and `n:`** — the shared search tokenizer (TUI library, overlays, add-to-playlist panel and every CLI `--search` / `--query` mode) now recognizes `p:` for a case-insensitive match on the track file path and `n:` for the track number (pure digits match the normalized number, so `n:3` finds `3/12` and `03`); search placeholder and help text list the new prefixes
 - **TUI shuffle-play a whole group** — S (library.shuffle_play_group) in the album/artist group views enters the group track list and plays it in shuffled order using the injectable playlist shuffle source, without modifying the library or playlists
 - **CLI database maintenance** — read-only `--db-orphans` / `--db-orphans-json` count rows referencing deleted tracks (playlist entries, history, stats, play log, lyrics offsets); `--prune-orphans` deletes them in one transaction (`--dry-run` previews); `--vacuum-db` compacts the SQLite file (`--dry-run` previews)

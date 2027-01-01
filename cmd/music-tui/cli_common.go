@@ -45,7 +45,7 @@ func cliTrackArtist(tr *library.Track) string {
 // validSortByField reports whether field is one of the library sort order keys.
 func validSortByField(field string) bool {
 	switch field {
-	case "artist_album", "title", "album", "year", "duration", "format", "added", "genre":
+	case "artist_album", "title", "album", "year", "duration", "format", "added", "genre", "plays":
 		return true
 	}
 	return false

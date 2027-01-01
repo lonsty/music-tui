@@ -330,13 +330,9 @@ func (a *App) cmdLoadPlayCounts() tea.Cmd {
 		if a.st == nil {
 			return weightedCountsLoadedMsg{}
 		}
-		entries, err := a.st.TopPlayedTracks(0)
+		counts, err := a.st.TrackPlayCounts()
 		if err != nil {
 			return weightedCountsLoadedMsg{}
-		}
-		counts := make(map[string]int, len(entries))
-		for i := range entries {
-			counts[entries[i].Track.ID] = entries[i].PlayCount
 		}
 		return weightedCountsLoadedMsg{counts: counts}
 	}

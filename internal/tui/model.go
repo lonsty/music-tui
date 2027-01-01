@@ -411,6 +411,8 @@ func sortOrderLabel(o library.SortOrder) string {
 		return T("sort_recently_added")
 	case library.SortGenre:
 		return T("sort_genre")
+	case library.SortPlayCount:
+		return T("sort_plays")
 	default:
 		return T("sort_artist_album")
 	}
@@ -491,6 +493,10 @@ type playlistTracksLoadedMsg struct {
 	duplicate  bool
 	err        error
 }
+
+// playCountsDirtyMsg is sent after a successful play has been recorded so
+// the App can refresh its cached play counts when an order or mode uses them.
+type playCountsDirtyMsg struct{}
 
 // favoriteChangedMsg is sent after a Like/Unlike operation completes.
 // isFavorite is the new state after the toggle.
