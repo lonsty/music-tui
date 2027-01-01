@@ -55,14 +55,17 @@ func (a *App) renderFullPlayerBlock() panelBlock {
 	innerW := a.fullPlayerInnerW()
 	innerH := a.fullBodyH()
 
+	a.resetSeekBar()
 	var content string
 	if a.currentTrack == nil {
 		content = centerBlock(centerLines(T("no_track_selected"), innerW, subtext0, false), innerW, innerH)
 	} else {
 		content = a.buildFullPlayerContent(innerW, innerH)
 	}
-
-	return renderPanelBorderBlock(content, innerW, innerH)
+	block := renderPanelBorderBlock(content, innerW, innerH)
+	// The fullscreen player panel occupies the top-left corner of the frame.
+	a.commitSeekBar(0, topPad)
+	return block
 }
 
 func (a *App) buildFullPlayerContent(w, h int) string {
@@ -112,6 +115,10 @@ func (a *App) buildFullPlayerContentDirect(w, h int, parts []string, textW int, 
 	rows := strings.Count(cover, "\n") + 1
 
 	avail := w - 2
+	ratingExtra := 0
+	if rating > 0 {
+		ratingExtra = 1
+	}
 	var content strings.Builder
 	content.Grow(len(cover) + (rows+belowRows)*w + 40*avail + w*24 + 256)
 
@@ -144,6 +151,7 @@ func (a *App) buildFullPlayerContentDirect(w, h int, parts []string, textW int, 
 		a.progressBar.Width = 0
 	}
 	content.WriteByte('\n')
+	a.setSeekBar(rows+5+ratingExtra, rows+belowRows, a.progressBar.Width, w, h)
 	a.writeCenteredProgressBar(&content, a.progressBar.Width, w, pct)
 	content.WriteByte('\n')
 	writeCenteredTimePair(&content, pos, dur, w, overlay0)
@@ -233,10 +241,14 @@ func (a *App) buildFullPlayerContentLegacy(w, h int) string {
 
 	// Stack without any hardcoded blank lines — Place will centre the block.
 	parts := []string{coverLine, "", title, artist, album}
+	ratingExtra := 0
 	if rating > 0 {
 		parts = append(parts, centerLines(ratingStars(rating), w, yellow, false))
+		ratingExtra = 1
 	}
 	parts = append(parts, "", barLine, timeLine, "", controls)
+	coverLines := strings.Count(coverLine, "\n") + 1
+	a.setSeekBar(coverLines+5+ratingExtra, coverLines+belowRows, a.progressBar.Width, w, h)
 	block := joinVerticalCenter(parts...)
 
 	return centerBlock(block, w, h)

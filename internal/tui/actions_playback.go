@@ -605,6 +605,29 @@ func (a *App) cmdSeek(delta time.Duration) tea.Cmd {
 	}
 }
 
+// cmdSeekTo seeks to the given absolute position, clamping it to
+// [0, Duration], without changing the play/pause state.  Used by
+// click-to-seek on the playback progress bar.  Reports the resulting position
+// via seekDoneMsg for the standard seek status feedback.
+func (a *App) cmdSeekTo(target time.Duration) tea.Cmd {
+	return func() tea.Msg {
+		if a.player == nil {
+			return noopMsg{}
+		}
+		dur := a.player.Duration()
+		if target < 0 {
+			target = 0
+		}
+		if dur > 0 && target > dur {
+			target = dur
+		}
+		if err := a.player.Seek(target); err != nil {
+			return seekDoneMsg{pos: a.player.Position(), dur: dur}
+		}
+		return seekDoneMsg{pos: target, dur: dur}
+	}
+}
+
 // cmdSeekAndResume seeks to the given absolute position and ensures the player
 // is running.  Used when the user selects a lyric line in browse mode.
 func (a *App) cmdSeekAndResume(pos time.Duration) tea.Cmd {

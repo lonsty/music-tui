@@ -192,3 +192,57 @@ func (a *App) writeCenteredProgressBar(sb *strings.Builder, barW, outerW int, pc
 	sb.WriteString(bar)
 	writeSpaces(sb, right)
 }
+
+// seekBarRel is the position of the playback progress bar inside the inner
+// content area of the player panel being built.  Builders write panel-relative
+// geometry; the panel wrapper commits it to terminal coordinates once the
+// panel origin is known.
+type seekBarRel struct {
+	valid  bool
+	relRow int // inner-content row (0-based) of the progress bar
+	total  int // total inner-content rows of the panel before vertical centring
+	barW   int // width of the bar in columns
+	outerW int // inner content width the bar is centred in
+	innerH int // inner content height used for vertical centring
+}
+
+// resetSeekBar clears the pending progress-bar hit geometry at the start of a
+// panel build.
+func (a *App) resetSeekBar() { a.seekBarRel = seekBarRel{} }
+
+// setSeekBar records where the progress bar of the panel being built sits,
+// relative to the panel inner content.
+func (a *App) setSeekBar(relRow, total, barW, outerW, innerH int) {
+	if barW <= 0 || outerW <= 0 || barW > outerW || total <= 0 || relRow < 0 || relRow >= total {
+		a.seekBarRel = seekBarRel{}
+		return
+	}
+	a.seekBarRel = seekBarRel{valid: true, relRow: relRow, total: total, barW: barW, outerW: outerW, innerH: innerH}
+}
+
+// commitSeekBar converts the pending panel-relative progress-bar geometry to
+// terminal coordinates given the panel's outer origin (panelLeft, panelTop)
+// and publishes it as the frame's click-to-seek rectangle.  No-op when no
+// valid geometry is pending or the terminal size is unknown.
+func (a *App) commitSeekBar(panelLeft, panelTop int) {
+	rel := a.seekBarRel
+	if !rel.valid || a.W <= 0 || a.H <= 0 {
+		return
+	}
+	// Vertical centring: the content block (total rows) is centred inside
+	// innerH rows when shorter, matching centerBlock's top = gap - (gap+1)/2.
+	topOffset := 0
+	if gap := rel.innerH - rel.total; gap > 0 {
+		topOffset = gap - (gap+1)/2
+	}
+	row := panelTop + 1 + topOffset + rel.relRow
+	// Horizontal centring of the bar inside outerW columns, matching
+	// writeCenteredProgressBar (left = (outerW - barW) / 2).
+	leftPad := (rel.outerW - rel.barW) / 2
+	x0 := panelLeft + 1 + leftPad
+	x1 := x0 + rel.barW - 1
+	if row < 0 || row >= a.H || x0 < 0 || x1 >= a.W || x1 < x0 {
+		return
+	}
+	a.frameSeek = seekBarHit{valid: true, x0: x0, x1: x1, y: row}
+}

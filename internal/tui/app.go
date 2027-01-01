@@ -77,6 +77,14 @@ type App struct {
 	// surface for the most recent frame, used for left-click hit testing.
 	frameHit hitRegion
 
+	// frameSeek records the terminal rectangle of the playback progress bar
+	// of the most recent frame, used for click-to-seek hit testing.
+	frameSeek seekBarHit
+
+	// seekBarRel is the pending panel-relative progress-bar geometry recorded
+	// while a player panel builds its content.
+	seekBarRel seekBarRel
+
 	// frameWidthSafe is set by render helpers when every produced line is
 	// known to have display width ≤ a.W (e.g. centreBoxDirect output), letting
 	// render skip the terminal-width clip pass for that frame.

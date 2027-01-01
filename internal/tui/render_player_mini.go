@@ -15,8 +15,11 @@ func (a *App) renderMiniPlayer() string {
 	innerW := a.miniPlayerW()
 	innerH := a.panelInnerH()
 
+	a.resetSeekBar()
 	content := a.buildMiniPlayerContent(innerW, innerH)
-	return a.renderRightPanel(content, innerW, innerH)
+	out := a.renderRightPanel(content, innerW, innerH)
+	a.commitSeekBar(a.trackListOuterW(), topPad+tabBarH)
+	return out
 }
 
 func (a *App) buildMiniPlayerContent(w, h int) string {
@@ -117,6 +120,7 @@ func (a *App) buildMiniPlayerContentDirect(w, h int, parts []string, textW int, 
 	pct := progressPct(pos, dur)
 	a.progressBar.Width = w - 4
 	content.WriteByte('\n')
+	a.setSeekBar(rows+8, rows+12, a.progressBar.Width, w, h)
 	a.writeCenteredProgressBar(&content, w-4, w, pct)
 	content.WriteByte('\n')
 	writeCenteredTimePair(&content, pos, dur, w, overlay0)
@@ -191,6 +195,8 @@ func (a *App) buildMiniPlayerContentLegacy(w, h int) string {
 	// -4 = charmbracelet/progress adds 1-col padding each side (-2)
 	//      + lipgloss.Center wrapper adds 1 col each side (-2).
 	a.progressBar.Width = w - 4
+	coverLines := strings.Count(coverLine, "\n") + 1
+	a.setSeekBar(coverLines+8, coverLines+12, a.progressBar.Width, w, h)
 	var barBuilder strings.Builder
 	barBuilder.Grow(w + 64)
 	a.writeCenteredProgressBar(&barBuilder, w-4, w, pct)

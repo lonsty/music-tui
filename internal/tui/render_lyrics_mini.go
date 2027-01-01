@@ -29,8 +29,11 @@ func (a *App) renderMiniLyrics() string {
 	innerW := a.miniPlayerW()
 	innerH := a.panelInnerH()
 
+	a.resetSeekBar()
 	content := a.buildMiniLyricsContent(innerW, innerH)
-	return a.renderRightPanel(content, innerW, innerH)
+	out := a.renderRightPanel(content, innerW, innerH)
+	a.commitSeekBar(a.trackListOuterW(), topPad+tabBarH)
+	return out
 }
 
 // styledRow returns text wrapped in the fg style via writeStyledText, using
@@ -134,6 +137,7 @@ func (a *App) buildMiniLyricsContentDirect(w, h int, parts []string, textW int, 
 	pct := progressPct(pos, dur)
 	a.progressBar.Width = w - 4
 	content.WriteByte('\n')
+	a.setSeekBar(lyricsH+topPadRows+4, lyricsH+topPadRows+belowRows, a.progressBar.Width, w, h)
 	a.writeCenteredProgressBar(&content, w-4, w, pct)
 	content.WriteByte('\n')
 	writeCenteredTimePair(&content, pos, dur, w, overlay0)
@@ -200,6 +204,7 @@ func (a *App) buildMiniLyricsContentLegacy(w, h int) string {
 	dur := a.framePlayback.duration
 	pct := progressPct(pos, dur)
 	a.progressBar.Width = w - 4
+	a.setSeekBar(lyricsH+topPadRows+4, lyricsH+topPadRows+belowRows, a.progressBar.Width, w, h)
 	var barBuilder strings.Builder
 	barBuilder.Grow(w + 64)
 	a.writeCenteredProgressBar(&barBuilder, w-4, w, pct)

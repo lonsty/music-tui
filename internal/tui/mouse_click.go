@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"time"
+
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -36,6 +38,17 @@ type hitRegion struct {
 	rowEnd int // terminal Y just past the last visible data row (exclusive)
 	start  int // logical row index of the first visible data row
 	total  int // logical number of data rows (0 = empty state)
+}
+
+// seekBarHit describes the terminal rectangle of the playback progress bar of
+// the most recent frame.  The bar lives in the player panel (mini player, mini
+// lyrics or fullscreen player), so it is tracked separately from the data-row
+// hit region and checked first on a left click.
+type seekBarHit struct {
+	valid bool
+	x0    int // first terminal column of the bar (inclusive)
+	x1    int // last terminal column of the bar (inclusive)
+	y     int // terminal row of the bar
 }
 
 // setHitRegion records the visible data-row rectangle for the current frame.
@@ -74,11 +87,48 @@ func (a *App) overlayHitKind() hitKind {
 	return hitNone
 }
 
+// handleSeekBarClick seeks to the position corresponding to the clicked
+// column when (x, y) falls inside the last frame's playback progress bar.
+// The clicked column's centre maps linearly to a fraction of the bar width and
+// thus to a fraction of the current track's duration; the play/pause state is
+// preserved.  Returns nil and changes nothing when the point is outside the
+// bar, the duration is unknown or no player is attached.
+func (a *App) handleSeekBarClick(x, y int) tea.Cmd {
+	s := a.frameSeek
+	if !s.valid || a.player == nil || y != s.y || x < s.x0 || x > s.x1 {
+		return nil
+	}
+	dur := a.player.Duration()
+	if dur <= 0 {
+		return nil
+	}
+	barW := s.x1 - s.x0 + 1
+	rel := x - s.x0
+	frac := (float64(rel) + 0.5) / float64(barW)
+	if frac < 0 {
+		frac = 0
+	} else if frac > 1 {
+		frac = 1
+	}
+	target := time.Duration(frac * float64(dur))
+	if target < 0 {
+		target = 0
+	}
+	if target > dur {
+		target = dur
+	}
+	return a.cmdSeekTo(target)
+}
+
 // handleLeftClick moves the cursor to the data row under (x, y) when the last
 // frame's recorded hit region covers the point.  Clicks on chrome (headers,
 // dividers, footers, borders) or outside the focused surface are ignored.
-// Returns a command when the click triggers playback (fullscreen lyric seek).
+// Returns a command when the click triggers playback (progress-bar seek or
+// fullscreen lyric seek).
 func (a *App) handleLeftClick(x, y int) tea.Cmd {
+	if cmd := a.handleSeekBarClick(x, y); cmd != nil {
+		return cmd
+	}
 	h := a.frameHit
 	if !h.valid || h.kind == hitNone {
 		return nil
