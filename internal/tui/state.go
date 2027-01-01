@@ -51,6 +51,9 @@ type PlaybackState struct {
 	// suppressResumeFlush is set by restart so the position is not written
 	// back until playback advances again.
 	suppressResumeFlush bool
+	// playHistory is the session back-stack of previously played track IDs,
+	// oldest first, newest last (capped at playHistoryLimit).
+	playHistory []string
 }
 
 // LibraryState holds the local track library and filter/cursor state.

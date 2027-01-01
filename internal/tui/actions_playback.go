@@ -472,8 +472,23 @@ func (a *App) nextTrackPos() (nextPos int, ended, ok bool) {
 	return nextPos, false, true
 }
 
-// cmdPlayPrev picks the previous track (ignores playModeRandom — always linear).
+// cmdPlayPrev handles the previous action: after a few seconds of playback
+// it restarts the current track; otherwise it pops the session back-stack of
+// previously played tracks; when the stack is empty it falls back to the
+// previous row of the visible list (wrapping around, ignoring playModeRandom).
 func (a *App) cmdPlayPrev() tea.Cmd {
+	if a.currentTrack != nil && a.player != nil && a.player.Position() >= prevRestartThreshold {
+		if a.st != nil && a.currentTrack.ID != "" {
+			_ = a.st.ClearResumePosition(a.currentTrack.ID)
+		}
+		a.suppressResumeFlush = true
+		a.statusMsg = T("restart_status")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return a.cmdSeekAndResume(0)
+	}
+	if id := a.popPlayHistory(); id != "" {
+		return a.cmdPlayTrackByID(id)
+	}
 	n := a.filteredLen()
 	if n == 0 {
 		return nil

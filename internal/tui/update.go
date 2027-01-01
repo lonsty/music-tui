@@ -159,6 +159,9 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// but its result will be ignored because the generation changed.
 		a.resetChipState()
 
+		if msg.track != nil && a.currentTrack != nil && a.currentTrack.ID != msg.track.ID {
+			a.pushPlayHistory(a.currentTrack.ID)
+		}
 		a.currentTrack = msg.track
 		// A successful play changes the history and invalidates any pending
 		// recent clear/remove undo.
