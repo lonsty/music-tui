@@ -533,6 +533,9 @@ const (
 	// undoQueueMissingLastOp restores the queue before missing entries were
 	// moved to the end.
 	undoQueueMissingLastOp
+	// undoQueueRemoveSkippedOp restores the queue and skip markers before
+	// skipped entries were removed.
+	undoQueueRemoveSkippedOp
 )
 
 // undoQueueClear is the snapshot restored by queue.undo_clear: the full

@@ -683,6 +683,11 @@ func main() {
 		_ = st.Close()
 		os.Exit(code)
 	}
+	if cli.queueRemoveSkipped {
+		code := runQueueRemoveSkipped(st, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
 	if len(cli.queueSkip) > 0 || len(cli.queueSkipPlaylist) > 0 || len(cli.queueSkipSearch) > 0 || len(cli.queueUnskip) > 0 || len(cli.queueUnskipPlaylist) > 0 || len(cli.queueUnskipSearch) > 0 {
 		req := queueSkipRequest{
 			skipPaths:       cli.queueSkip,

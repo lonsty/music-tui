@@ -170,6 +170,7 @@ const (
 	actionQueuePlayKeep               ActionID = "queue.play_keep"
 	actionQueueDropPlayed             ActionID = "queue.drop_played"
 	actionQueueClearSkipped           ActionID = "queue.clear_skipped"
+	actionQueueRemoveSkipped          ActionID = "queue.remove_skipped"
 	actionQueueToggleHideSkipped      ActionID = "queue.toggle_hide_skipped"
 	actionQueueMoveDown               ActionID = "queue.move_down"
 	actionQueueMoveUp                 ActionID = "queue.move_up"
@@ -595,6 +596,8 @@ var keyBindings = []Binding{
 	b(actionQueueDropPlayed, []string{"r"}, "r", "r", "hint_queue_drop_played", "action_queue_drop_played", groupObject, 47,
 		allScopes(scopeOverlayQueue)),
 	b(actionQueueClearSkipped, []string{"U"}, "U", "U", "hint_queue_clear_skipped", "action_queue_clear_skipped", groupObject, 47,
+		allScopes(scopeOverlayQueue)),
+	b(actionQueueRemoveSkipped, []string{"Y"}, "Y", "Y", "hint_queue_remove_skipped", "action_queue_remove_skipped", groupObject, 47,
 		allScopes(scopeOverlayQueue)),
 	b(actionQueueToggleHideSkipped, []string{"M"}, "M", "M", "hint_queue_hide_skipped", "action_queue_hide_skipped", groupObject, 47,
 		allScopes(scopeOverlayQueue)),

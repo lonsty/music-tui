@@ -427,6 +427,50 @@ func runClearQueueSkipped(st *store.Store, dryRun bool, stdout, stderr io.Writer
 	return 0
 }
 
+// runQueueRemoveSkipped removes every persisted queue entry flagged skipped
+// (queue_skipped) and clears the skip markers, printing how many entries were
+// removed.  With dryRun it only prints the preview and writes nothing.
+func runQueueRemoveSkipped(st *store.Store, dryRun bool, stdout, stderr io.Writer) int {
+	rawIDs, err := st.GetSetting(store.KeyQueueIDs)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: remove queue skipped: %v\n", err)
+		return 1
+	}
+	rawSkipped, err := st.GetSetting(store.KeyQueueSkipped)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: remove queue skipped: %v\n", err)
+		return 1
+	}
+	ids := parseQueueIDs(rawIDs)
+	skipSet := make(map[string]bool, len(rawSkipped))
+	for _, id := range parseQueueIDs(rawSkipped) {
+		skipSet[id] = true
+	}
+	kept := make([]string, 0, len(ids))
+	removed := 0
+	for _, id := range ids {
+		if skipSet[id] {
+			removed++
+			continue
+		}
+		kept = append(kept, id)
+	}
+	if dryRun {
+		_, _ = fmt.Fprintf(stdout, "Would remove %d skipped tracks from the queue\n", removed)
+		return 0
+	}
+	if err := saveQueueIDs(st, kept); err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: save queue: %v\n", err)
+		return 1
+	}
+	if err := st.SetSetting(store.KeyQueueSkipped, ""); err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: clear queue skipped: %v\n", err)
+		return 1
+	}
+	_, _ = fmt.Fprintf(stdout, "Removed %d skipped tracks from the queue\n", removed)
+	return 0
+}
+
 // saveQueueIDs persists ids as the JSON queue_ids setting, storing an empty
 // array rather than null when ids is empty.
 func saveQueueIDs(st *store.Store, ids []string) error {

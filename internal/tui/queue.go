@@ -565,6 +565,8 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		return a.playKeepSelectedQueueItem()
 	case actionQueueClearSkipped:
 		a.clearQueueSkipped()
+	case actionQueueRemoveSkipped:
+		a.removeQueueSkipped()
 	case actionQueueToggleHideSkipped:
 		a.toggleQueueHideSkipped()
 	case actionQueueDropPlayed:
@@ -974,6 +976,46 @@ func (a *App) moveQueueMissingLast() tea.Cmd {
 	return nil
 }
 
+// removeQueueSkipped removes every queue entry currently flagged skipped and
+// clears the skip markers, persisting queue_ids / queue_skipped.  The removal
+// is undoable via queue.undo_clear within the queue undo window and keeps the
+// cursor on the previously selected entry when it survives.  With no skipped
+// entries nothing changes and a localized notice is shown.
+func (a *App) removeQueueSkipped() tea.Cmd {
+	skippedInQueue := a.queueHiddenCount()
+	if skippedInQueue == 0 {
+		a.statusMsg = T("queue_remove_skipped_none")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return nil
+	}
+	cursorID := a.queueIDAt(a.cursor)
+	snap := a.captureQueueUndo(undoQueueRemoveSkippedOp)
+	kept := make([]string, 0, len(a.ids)-skippedInQueue)
+	for _, id := range a.ids {
+		if !a.isQueueSkipped(id) {
+			kept = append(kept, id)
+		}
+	}
+	a.ids = kept
+	a.skipped = nil
+	a.commitQueueUndo(snap)
+	a.refreshQueueFilter()
+	a.cursor = 0
+	if cursorID != "" {
+		for row := 0; row < a.queueViewLen(); row++ {
+			if a.queueIDAt(row) == cursorID {
+				a.cursor = row
+				break
+			}
+		}
+	}
+	a.clampQueueCursor()
+	a.keepQueueCursorVisible()
+	a.statusMsg = fmt.Sprintf(T("queue_remove_skipped"), skippedInQueue)
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+	return nil
+}
+
 // queueUndoWindow is how long a cleared queue can be restored.
 const queueUndoWindow = 5 * time.Second
 
@@ -995,7 +1037,7 @@ func (a *App) undoQueueClear() tea.Cmd {
 	a.undoClear = nil
 	if !expired {
 		switch u.kind {
-		case undoQueueRemoveOp, undoQueueShuffleOp, undoQueueMoveOp, undoQueueSortOp, undoQueueEnqueueOp, undoQueueDedupeOp, undoQueueReverseOp, undoQueuePruneOp, undoQueueSkipOp, undoQueueDropPlayedOp, undoQueueMissingLastOp:
+		case undoQueueRemoveOp, undoQueueShuffleOp, undoQueueMoveOp, undoQueueSortOp, undoQueueEnqueueOp, undoQueueDedupeOp, undoQueueReverseOp, undoQueuePruneOp, undoQueueSkipOp, undoQueueDropPlayedOp, undoQueueMissingLastOp, undoQueueRemoveSkippedOp:
 			expired = !equalQueueIDs(a.ids, u.expected)
 		default:
 			expired = len(a.ids) != 0
