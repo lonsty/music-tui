@@ -9,6 +9,7 @@
            [95m│[0m    [1;94m❮a❯[0m             [95mAdd to a playlist[0m                                       [95m│[0m           
            [95m│[0m    [1;94m❮i❯[0m             [95mTrack info[0m                                              [95m│[0m           
            [95m│[0m    [1;94m❮F❯[0m             [95mToggle favorites-only filter[0m                            [95m│[0m           
+           [95m│[0m    [1;94m❮A❯[0m             [95mAdd all visible tracks to queue tail[0m                    [95m│[0m           
            [95m│[0m    [1;94m❮X❯[0m             [95mPrune missing files from the library[0m                    [95m│[0m           
            [95m│[0m    [1;94m❮w❯[0m             [95mExport track list to M3U[0m                                [95m│[0m           
            [95m│[0m    [1;94m❮1❯[0m             [95mShow tracks view[0m                                        [95m│[0m           
@@ -111,7 +112,6 @@
            [95m│[0m    [1;94m❮V❯[0m             [95mReverse playlist[0m                                        [95m│[0m           
            [95m│[0m    [1;94m❮O❯[0m             [95mReverse playlist sort order[0m                             [95m│[0m           
            [95m│[0m    [1;94m❮Enter❯[0m         [95mConfirm[0m                                                 [95m│[0m           
-           [95m│[0m    [1;94m❮Enter❯[0m         [95mCreate playlist and add the track[0m                       [95m│[0m           
            [95m│[0m                                                                            [95m│[0m           
            [95m│[0m    [1;94m❮↑/↓❯[0m[94m Scroll  [0m[1;94m❮?❯[0m[94m Close  [0m[1;94m❮Esc❯[0m[94m Cancel  [0m                                 [95m│[0m           
            [95m│[0m  [94m  Close this panel[0m[94m  ↓[0m                                                     [95m│[0m           

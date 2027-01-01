@@ -9,6 +9,7 @@
            │    ❮a❯             Add to a playlist                                       │           
            │    ❮i❯             Track info                                              │           
            │    ❮F❯             Toggle favorites-only filter                            │           
+           │    ❮A❯             Add all visible tracks to queue tail                    │           
            │    ❮X❯             Prune missing files from the library                    │           
            │    ❮w❯             Export track list to M3U                                │           
            │    ❮1❯             Show tracks view                                        │           
@@ -111,7 +112,6 @@
            │    ❮V❯             Reverse playlist                                        │           
            │    ❮O❯             Reverse playlist sort order                             │           
            │    ❮Enter❯         Confirm                                                 │           
-           │    ❮Enter❯         Create playlist and add the track                       │           
            │                                                                            │           
            │    ❮↑/↓❯ Scroll  ❮?❯ Close  ❮Esc❯ Cancel                                   │           
            │    Close this panel  ↓                                                     │           

@@ -91,6 +91,9 @@ func (a *App) handleSharedTrackListAction(ctx TrackListContext, action ActionID,
 		return a.enqueueCursor(ctx, false)
 	case actionQueueInsert:
 		return a.enqueueCursor(ctx, true)
+	case actionQueueAppendVisible:
+		a.appendVisibleToQueue(ctx)
+		return nil
 
 	case actionCycleSort:
 		return a.cycleSortOrder()

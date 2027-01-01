@@ -81,6 +81,47 @@ func (a *App) enqueueCursor(ctx TrackListContext, front bool) tea.Cmd {
 	return nil
 }
 
+// appendVisibleToQueue appends every track currently visible in the shared
+// track-list context (search, format preference, drill-down, favorites-only
+// filter and sort applied) to the tail of the play queue, in display order.
+// It skips IDs already queued and duplicates inside the visible list, records
+// a single 5-second undo snapshot for the whole batch and reports the number
+// of newly queued tracks; a batch that adds nothing leaves the queue and any
+// pending undo snapshot untouched and reports the duplicate notice.
+func (a *App) appendVisibleToQueue(ctx TrackListContext) {
+	if ctx.Count == nil || ctx.TrackAt == nil {
+		return
+	}
+	n := ctx.Count()
+	if n <= 0 {
+		return
+	}
+	snap := a.captureQueueUndo(undoQueueEnqueueOp)
+	seen := make(map[string]struct{}, n)
+	added := 0
+	for pos := 0; pos < n; pos++ {
+		id := ctx.TrackAt(pos).ID
+		if id == "" {
+			continue
+		}
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		if a.enqueue(id, false) {
+			added++
+		}
+	}
+	if added == 0 {
+		a.statusMsg = T("queue_duplicate")
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return
+	}
+	a.commitQueueUndo(snap)
+	a.statusMsg = fmt.Sprintf(T("queue_added_many"), added)
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+}
+
 // enqueueTrackFeedback inserts track into the play queue (front for "play
 // next", back otherwise) and shows the matching transient status message.
 // Shared by track lists and the recently-played overlay so both give the same
