@@ -511,6 +511,8 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		return a.playSelectedQueueItem()
 	case actionQueuePlayKeep:
 		return a.playKeepSelectedQueueItem()
+	case actionQueueClearSkipped:
+		a.clearQueueSkipped()
 	case actionQueueDropPlayed:
 		a.dropQueueUpToPlaying()
 	case actionQueueMoveDown:
