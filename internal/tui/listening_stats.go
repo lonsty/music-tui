@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -79,12 +80,48 @@ func (a *App) listeningStatsVisibleRows() []store.PlayHistoryEntry {
 	return store.FilterPlayLogDays(a.lsRows, listeningStatsNow(), a.lsDays)
 }
 
+// listeningStatsTopPresets lists the selectable listening-stats ranking caps.
+var listeningStatsTopPresets = [...]int{5, 10, 20, 50}
+
+// listeningStatsTopLimit returns the effective Top-N cap for the rankings:
+// the instance value when set (restored from listening_stats_top_limit), else
+// the default 5.
+func (a *App) listeningStatsTopLimit() int {
+	if a.lsTopLimit <= 0 {
+		return store.ListeningStatsTopLimit
+	}
+	return store.ParseListeningStatsTopLimit(strconv.Itoa(a.lsTopLimit))
+}
+
+// cycleListeningStatsTopLimit advances the ranking cap to the next preset
+// (wrapping back to 5), persists it to listening_stats_top_limit, shows a
+// status message and re-aggregates the overlay when data is loaded.
+func (a *App) cycleListeningStatsTopLimit(now time.Time) tea.Cmd {
+	cur := a.listeningStatsTopLimit()
+	next := listeningStatsTopPresets[0]
+	for i, p := range listeningStatsTopPresets {
+		if p == cur {
+			next = listeningStatsTopPresets[(i+1)%len(listeningStatsTopPresets)]
+			break
+		}
+	}
+	a.lsTopLimit = next
+	a.saveSetting(store.KeyListeningStatsTopLimit, strconv.Itoa(next))
+	a.statusMsg = fmt.Sprintf(T("ls_top_limit_status"), next)
+	a.statusMsgExpiry = now.Add(statusMsgDuration)
+	if a.lsLoaded {
+		a.recomputeListeningStats()
+		a.clampListeningStatsCursor()
+	}
+	return nil
+}
+
 // recomputeListeningStats re-aggregates the loaded play log for lsQuery and
 // the active day window, then clamps the cursor to the top-track list.
 func (a *App) recomputeListeningStats() {
 	rows := a.listeningStatsVisibleRows()
 	lookup := a.playCountLookupForQuery(a.lsQuery)
-	a.lsStats = store.AggregateListeningStatsWithPlays(rows, a.lsTracks, a.lsQuery, 0, lookup)
+	a.lsStats = store.AggregateListeningStatsWithPlaysTop(rows, a.lsTracks, a.lsQuery, 0, a.listeningStatsTopLimit(), lookup)
 	a.clampListeningStatsCursor()
 }
 
@@ -360,7 +397,7 @@ func (a *App) handleListeningStatsAction(action ActionID, msg tea.KeyMsg) tea.Cm
 		tracks := store.ListeningStatsTracksWithPlays(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery, a.playCountLookupForQuery(a.lsQuery))
 		return a.cmdExportTracks(T("listening_title"), tracks)
 	case actionListeningStatsExportArtists:
-		tracks := store.ListeningStatsArtistTracksWithPlays(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery, a.playCountLookupForQuery(a.lsQuery))
+		tracks := store.ListeningStatsArtistTracksWithPlaysTop(a.listeningStatsVisibleRows(), a.lsTracks, a.lsQuery, a.listeningStatsTopLimit(), a.playCountLookupForQuery(a.lsQuery))
 		return a.cmdExportTracks(T("listening_artists_export_name"), tracks)
 	case actionListeningStatsSavePlaylist:
 		if grp, ok := a.listeningStatsCursorGroup(); ok {

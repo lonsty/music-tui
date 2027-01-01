@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -95,6 +96,8 @@ func settingsFieldLabel(f settingsField) string {
 		return T("settings_recent_plays_label")
 	case settingsFieldPlaybackSpeed:
 		return T("settings_speed_label")
+	case settingsFieldLSTopLimit:
+		return T("settings_ls_top_limit_label")
 	}
 	return ""
 }
@@ -149,6 +152,8 @@ func (a *App) settingsFieldValueLabel(f settingsField) string {
 		return recentPlaysLimitLabel(ActiveRecentPlaysLimit())
 	case settingsFieldPlaybackSpeed:
 		return fmt.Sprintf("%.2fx", ActiveSpeed())
+	case settingsFieldLSTopLimit:
+		return strconv.Itoa(a.listeningStatsTopLimit())
 	}
 	return ""
 }
@@ -389,6 +394,9 @@ func (a *App) settingsActivateField() tea.Cmd {
 	case settingsFieldPlaybackSpeed:
 		a.cyclePlaybackSpeedPreset(time.Now())
 		return nil
+
+	case settingsFieldLSTopLimit:
+		return a.cycleListeningStatsTopLimit(time.Now())
 	}
 	return nil
 }

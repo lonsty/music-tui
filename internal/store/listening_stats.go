@@ -128,8 +128,53 @@ func PlayLogTrackEntries(rows []PlayHistoryEntry, tracks []library.Track) []Play
 	return out
 }
 
-// ListeningStatsTopLimit is the number of top tracks reported.
+// ListeningStatsTopLimit is the default number of top tracks reported.
 const ListeningStatsTopLimit = 5
+
+// Bounds for the persisted listening_stats_top_limit setting.
+const (
+	MinListeningStatsTopLimit = 1
+	MaxListeningStatsTopLimit = 50
+)
+
+// ParseListeningStatsTopLimit parses a persisted listening_stats_top_limit
+// value: missing, unparsable or non-positive values fall back to
+// ListeningStatsTopLimit; positive values clamp to the allowed range.
+func ParseListeningStatsTopLimit(raw string) int {
+	return clampListeningStatsTopLimit(parseNonNegativeInt(raw))
+}
+
+func clampListeningStatsTopLimit(n int) int {
+	if n <= 0 {
+		return ListeningStatsTopLimit
+	}
+	if n < MinListeningStatsTopLimit {
+		n = MinListeningStatsTopLimit
+	}
+	if n > MaxListeningStatsTopLimit {
+		n = MaxListeningStatsTopLimit
+	}
+	return n
+}
+
+func parseNonNegativeInt(raw string) int {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0
+	}
+	n := 0
+	for i := 0; i < len(raw); i++ {
+		c := raw[i]
+		if c < '0' || c > '9' {
+			return 0
+		}
+		n = n*10 + int(c-'0')
+		if n > 1_000_000 {
+			return 1_000_000
+		}
+	}
+	return n
+}
 
 // ListeningStats aggregates the append-only play log by UTC date, optionally
 // restricted to tracks matching query (library search semantics).  limit > 0
@@ -166,6 +211,14 @@ func AggregateListeningStats(rows []PlayHistoryEntry, tracks []library.Track, qu
 // AggregateListeningStatsWithPlays is AggregateListeningStats with the
 // cumulative play-count lookup consulted by k: play-count search tokens.
 func AggregateListeningStatsWithPlays(rows []PlayHistoryEntry, tracks []library.Track, query string, limit int, plays map[string]int) ListeningStats {
+	return AggregateListeningStatsWithPlaysTop(rows, tracks, query, limit, ListeningStatsTopLimit, plays)
+}
+
+// AggregateListeningStatsWithPlaysTop is AggregateListeningStatsWithPlays
+// with an explicit cap (topLimit, clamped to the allowed range) for the Top
+// tracks, Top artists, Top albums and Top genres rankings.
+func AggregateListeningStatsWithPlaysTop(rows []PlayHistoryEntry, tracks []library.Track, query string, limit, topLimit int, plays map[string]int) ListeningStats {
+	topLimit = clampListeningStatsTopLimit(topLimit)
 	res := emptyListeningStats()
 	byID := make(map[string]*library.Track, len(tracks))
 	for i := range tracks {
@@ -288,8 +341,8 @@ func AggregateListeningStatsWithPlays(rows []PlayHistoryEntry, tracks []library.
 		}
 		return top[i].ID < top[j].ID
 	})
-	if len(top) > ListeningStatsTopLimit {
-		top = top[:ListeningStatsTopLimit]
+	if len(top) > topLimit {
+		top = top[:topLimit]
 	}
 	res.TopTracks = top
 	artists := make([]ListeningStatsTopArtist, 0, len(artistPlays))
@@ -306,8 +359,8 @@ func AggregateListeningStatsWithPlays(rows []PlayHistoryEntry, tracks []library.
 		}
 		return artists[i].Artist < artists[j].Artist
 	})
-	if len(artists) > ListeningStatsTopLimit {
-		artists = artists[:ListeningStatsTopLimit]
+	if len(artists) > topLimit {
+		artists = artists[:topLimit]
 	}
 	res.TopArtists = artists
 	albums := make([]ListeningStatsTopAlbum, 0, len(albumPlays))
@@ -328,8 +381,8 @@ func AggregateListeningStatsWithPlays(rows []PlayHistoryEntry, tracks []library.
 		}
 		return albums[i].Album < albums[j].Album
 	})
-	if len(albums) > ListeningStatsTopLimit {
-		albums = albums[:ListeningStatsTopLimit]
+	if len(albums) > topLimit {
+		albums = albums[:topLimit]
 	}
 	res.TopAlbums = albums
 	genres := make([]ListeningStatsTopGenre, 0, len(genrePlays))
@@ -346,8 +399,8 @@ func AggregateListeningStatsWithPlays(rows []PlayHistoryEntry, tracks []library.
 		}
 		return genres[i].Genre < genres[j].Genre
 	})
-	if len(genres) > ListeningStatsTopLimit {
-		genres = genres[:ListeningStatsTopLimit]
+	if len(genres) > topLimit {
+		genres = genres[:topLimit]
 	}
 	res.TopGenres = genres
 	res.Weekdays = weekdays
@@ -565,7 +618,13 @@ func ListeningStatsGenreTracks(rows []PlayHistoryEntry, tracks []library.Track, 
 
 // ListeningStatsGenreTracksWithPlays is ListeningStatsGenreTracks with the play-count lookup consulted by k: tokens.
 func ListeningStatsGenreTracksWithPlays(rows []PlayHistoryEntry, tracks []library.Track, query string, plays map[string]int) []library.Track {
-	stats := AggregateListeningStatsWithPlays(rows, tracks, query, 0, plays)
+	return ListeningStatsGenreTracksWithPlaysTop(rows, tracks, query, ListeningStatsTopLimit, plays)
+}
+
+// ListeningStatsGenreTracksWithPlaysTop is ListeningStatsGenreTracksWithPlays
+// with an explicit top-N cap (clamped to the allowed range).
+func ListeningStatsGenreTracksWithPlaysTop(rows []PlayHistoryEntry, tracks []library.Track, query string, topLimit int, plays map[string]int) []library.Track {
+	stats := AggregateListeningStatsWithPlaysTop(rows, tracks, query, 0, topLimit, plays)
 	if len(stats.TopGenres) == 0 {
 		return nil
 	}
@@ -640,7 +699,13 @@ func ListeningStatsAlbumTracks(rows []PlayHistoryEntry, tracks []library.Track, 
 
 // ListeningStatsAlbumTracksWithPlays is ListeningStatsAlbumTracks with the play-count lookup consulted by k: tokens.
 func ListeningStatsAlbumTracksWithPlays(rows []PlayHistoryEntry, tracks []library.Track, query string, plays map[string]int) []library.Track {
-	stats := AggregateListeningStatsWithPlays(rows, tracks, query, 0, plays)
+	return ListeningStatsAlbumTracksWithPlaysTop(rows, tracks, query, ListeningStatsTopLimit, plays)
+}
+
+// ListeningStatsAlbumTracksWithPlaysTop is ListeningStatsAlbumTracksWithPlays
+// with an explicit top-N cap (clamped to the allowed range).
+func ListeningStatsAlbumTracksWithPlaysTop(rows []PlayHistoryEntry, tracks []library.Track, query string, topLimit int, plays map[string]int) []library.Track {
+	stats := AggregateListeningStatsWithPlaysTop(rows, tracks, query, 0, topLimit, plays)
 	if len(stats.TopAlbums) == 0 {
 		return nil
 	}
@@ -716,9 +781,16 @@ func ListeningStatsArtistTracks(rows []PlayHistoryEntry, tracks []library.Track,
 
 // ListeningStatsArtistTracksWithPlays is ListeningStatsArtistTracks with the play-count lookup consulted by k: tokens.
 func ListeningStatsArtistTracksWithPlays(rows []PlayHistoryEntry, tracks []library.Track, query string, plays map[string]int) []library.Track {
+	return ListeningStatsArtistTracksWithPlaysTop(rows, tracks, query, ListeningStatsTopLimit, plays)
+}
+
+// ListeningStatsArtistTracksWithPlaysTop is
+// ListeningStatsArtistTracksWithPlays with an explicit top-N cap (clamped to
+// the allowed range).
+func ListeningStatsArtistTracksWithPlaysTop(rows []PlayHistoryEntry, tracks []library.Track, query string, topLimit int, plays map[string]int) []library.Track {
 	// Re-use the aggregate so the artist ranking and track order stay in
 	// lockstep with TopArtists.
-	stats := AggregateListeningStatsWithPlays(rows, tracks, query, 0, plays)
+	stats := AggregateListeningStatsWithPlaysTop(rows, tracks, query, 0, topLimit, plays)
 	if len(stats.TopArtists) == 0 {
 		return nil
 	}

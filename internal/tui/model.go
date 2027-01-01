@@ -78,6 +78,7 @@ const (
 	settingsFieldVolumeStep                         // volume step cycle
 	settingsFieldRecentPlays                        // recent plays limit cycle
 	settingsFieldPlaybackSpeed                      // playback speed preset cycle
+	settingsFieldLSTopLimit                         // listening-stats top list limit cycle
 	settingsFieldCount                              // sentinel — must be last
 )
 
@@ -146,6 +147,7 @@ const (
 	settingsRowVolumeStep
 	settingsRowRecentPlays
 	settingsRowPlaybackSpeed
+	settingsRowLSTopLimit
 )
 
 var settingsBodyPlan = []settingsRow{
@@ -188,6 +190,7 @@ var settingsBodyPlan = []settingsRow{
 	settingsRowVolumeStep,
 	settingsRowRecentPlays,
 	settingsRowPlaybackSpeed,
+	settingsRowLSTopLimit,
 }
 
 // settingsFieldRows returns the body row index of each settings field.
@@ -229,6 +232,8 @@ func settingsFieldRows() [settingsFieldCount]int {
 			rows[settingsFieldRecentPlays] = i
 		case settingsRowPlaybackSpeed:
 			rows[settingsFieldPlaybackSpeed] = i
+		case settingsRowLSTopLimit:
+			rows[settingsFieldLSTopLimit] = i
 		}
 	}
 	return rows

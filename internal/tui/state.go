@@ -670,11 +670,14 @@ type DuplicatesState struct {
 // ListeningStatsState holds the aggregated play-log statistics shown by the
 // listening-statistics overlay (8 key).
 type ListeningStatsState struct {
-	lsStats  store.ListeningStats
-	lsLoaded bool
-	lsCursor int // index into lsStats.TopTracks
-	lsQuery  string
-	lsDays   int // listening-statistics window in UTC days (0 = all time)
+	// lsTopLimit is the configured Top-N cap for the listening-stats
+	// rankings (listening_stats_top_limit; default 5).
+	lsTopLimit int
+	lsStats    store.ListeningStats
+	lsLoaded   bool
+	lsCursor   int // index into lsStats.TopTracks
+	lsQuery    string
+	lsDays     int // listening-statistics window in UTC days (0 = all time)
 	// lsRows and lsTracks are the raw play log and library snapshot loaded
 	// when the overlay opens, kept so a search filter can re-aggregate in
 	// memory.  Dropped when the overlay closes.

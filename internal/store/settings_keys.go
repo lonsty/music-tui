@@ -143,6 +143,9 @@ const (
 	// only Favorites tracks ("1" on, anything else off; missing means off).
 	// Independent of KeyFavoritesOnly.
 	KeyPlaylistFavoritesOnly = "playlist_favorites_only"
+	// KeyListeningStatsTopLimit stores the number of entries in each
+	// listening-stats ranking (1..50, default 5).
+	KeyListeningStatsTopLimit = "listening_stats_top_limit"
 	// KeyPlaylistListMissingOnly stores whether the playlist list shows only
 	// playlists with missing tracks ("1" on, anything else off; missing means
 	// off).  Independent of the favorites-only and sort settings.

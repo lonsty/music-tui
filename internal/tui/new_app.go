@@ -149,7 +149,8 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 			tpDays:     prefs.tpDays,
 		},
 		ListeningStatsState: ListeningStatsState{
-			lsDays: prefs.lsDays,
+			lsDays:     prefs.lsDays,
+			lsTopLimit: prefs.lsTopLimit,
 		},
 		DuplicatesState: DuplicatesState{
 			dupSort:     prefs.dupSort,
@@ -268,6 +269,7 @@ type restoredPrefs struct {
 	recentDays int
 	tpDays     int
 	lsDays     int
+	lsTopLimit int
 	// Local library recently-added window restored at startup (days; 0 = all).
 	addedWindowDays int
 	// Playlist track-level favorites-only filter restored at startup.
@@ -328,7 +330,8 @@ func restorePreferences(st *store.Store) restoredPrefs {
 		store.KeyDuplicatesSort, store.KeyDuplicatesSortDesc,
 		store.KeyAddOvlSort, store.KeyAddOvlSortDesc, store.KeyAddOvlRev,
 		store.KeyRecentDays, store.KeyTopPlayedDays, store.KeyListeningStatsDays,
-		store.KeyLocalAddedWindowDays, store.KeyPlaylistFavoritesOnly, store.KeyPlaylistListMissingOnly))
+		store.KeyLocalAddedWindowDays, store.KeyPlaylistFavoritesOnly, store.KeyPlaylistListMissingOnly,
+		store.KeyListeningStatsTopLimit))
 }
 
 // loadSettingMap reads the given keys in one batched query (nil store yields
@@ -404,6 +407,7 @@ func restorePreferencesMap(settings map[string]string) restoredPrefs {
 	prefs.recentDays = parseWindowDays(settings[store.KeyRecentDays])
 	prefs.tpDays = parseWindowDays(settings[store.KeyTopPlayedDays])
 	prefs.lsDays = parseWindowDays(settings[store.KeyListeningStatsDays])
+	prefs.lsTopLimit = store.ParseListeningStatsTopLimit(settings[store.KeyListeningStatsTopLimit])
 	prefs.addedWindowDays = parseWindowDays(settings[store.KeyLocalAddedWindowDays])
 
 	// Restore last active tab. Default to tabLocal on first run.

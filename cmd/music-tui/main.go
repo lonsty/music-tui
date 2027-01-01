@@ -224,17 +224,17 @@ func main() {
 		os.Exit(code)
 	}
 	if cli.listeningStatsExportArtists != "" && (cli.listeningStats || cli.listeningStatsJSON) {
-		code := runListeningStatsExportArtists(st, cli.listeningStatsExportArtists, cli.exportQuery, cli.listeningStatsDays, cli.absoluteExport, cli.csvExport, cli.dryRun, os.Stdout, os.Stderr)
+		code := runListeningStatsExportArtistsTop(st, cli.listeningStatsExportArtists, cli.exportQuery, cli.listeningStatsDays, cli.listeningStatsTop, cli.absoluteExport, cli.csvExport, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()
 		os.Exit(code)
 	}
 	if cli.listeningStatsExportAlbums != "" && (cli.listeningStats || cli.listeningStatsJSON) {
-		code := runListeningStatsExportAlbums(st, cli.listeningStatsExportAlbums, cli.exportQuery, cli.listeningStatsDays, cli.absoluteExport, cli.csvExport, cli.dryRun, os.Stdout, os.Stderr)
+		code := runListeningStatsExportAlbumsTop(st, cli.listeningStatsExportAlbums, cli.exportQuery, cli.listeningStatsDays, cli.listeningStatsTop, cli.absoluteExport, cli.csvExport, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()
 		os.Exit(code)
 	}
 	if cli.listeningStatsExportGenres != "" && (cli.listeningStats || cli.listeningStatsJSON) {
-		code := runListeningStatsExportGenres(st, cli.listeningStatsExportGenres, cli.exportQuery, cli.listeningStatsDays, cli.absoluteExport, cli.csvExport, cli.dryRun, os.Stdout, os.Stderr)
+		code := runListeningStatsExportGenresTop(st, cli.listeningStatsExportGenres, cli.exportQuery, cli.listeningStatsDays, cli.listeningStatsTop, cli.absoluteExport, cli.csvExport, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()
 		os.Exit(code)
 	}
@@ -254,12 +254,12 @@ func main() {
 		os.Exit(code)
 	}
 	if cli.listeningStats {
-		code := runListeningStats(st, cli.exportQuery, cli.historyLimit, cli.listeningStatsDays, os.Stdout, os.Stderr)
+		code := runListeningStatsTop(st, cli.exportQuery, cli.historyLimit, cli.listeningStatsDays, cli.listeningStatsTop, os.Stdout, os.Stderr)
 		_ = st.Close()
 		os.Exit(code)
 	}
 	if cli.listeningStatsJSON {
-		code := runListeningStatsJSON(st, cli.exportQuery, cli.historyLimit, cli.listeningStatsDays, os.Stdout, os.Stderr)
+		code := runListeningStatsJSONTop(st, cli.exportQuery, cli.historyLimit, cli.listeningStatsDays, cli.listeningStatsTop, os.Stdout, os.Stderr)
 		_ = st.Close()
 		os.Exit(code)
 	}

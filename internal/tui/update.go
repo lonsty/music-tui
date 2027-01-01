@@ -432,7 +432,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		a.lsRows = msg.rows
 		a.lsTracks = msg.tracks
-		a.lsStats = store.AggregateListeningStats(a.lsRows, a.lsTracks, a.lsQuery, 0)
+		a.lsStats = store.AggregateListeningStatsWithPlaysTop(a.lsRows, a.lsTracks, a.lsQuery, 0, a.listeningStatsTopLimit(), a.playCountLookupForQuery(a.lsQuery))
 		a.lsLoaded = true
 		a.clampListeningStatsCursor()
 		if a.activeOvl == overlayListeningStats || a.activeOvl == overlayListeningStatsSearch {

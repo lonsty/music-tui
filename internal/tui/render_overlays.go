@@ -879,6 +879,14 @@ func (a *App) renderSettingsOverlay() string {
 	spLabel := fieldLabel(T("settings_speed_label"), spPad, spActive)
 	spLine := buildFieldLine(spLabel, fieldValue(fmt.Sprintf("%.1fx", ActiveSpeed()), spActive), spActive)
 
+	lsTopActive := a.settingsActive == settingsFieldLSTopLimit
+	lsTopPad := labelColW - 2 - strWidth(T("settings_ls_top_limit_label"))
+	if lsTopPad < 0 {
+		lsTopPad = 0
+	}
+	lsTopLabel := fieldLabel(T("settings_ls_top_limit_label"), lsTopPad, lsTopActive)
+	lsTopLine := buildFieldLine(lsTopLabel, fieldValue(strconv.Itoa(a.listeningStatsTopLimit()), lsTopActive), lsTopActive)
+
 	// ── Footer ────────────────────────────────────────────────────────────
 	footerScope := scopeOverlaySettingsBrowse
 	if a.settingsEditing {
@@ -974,6 +982,8 @@ func (a *App) renderSettingsOverlay() string {
 			return rpLine
 		case settingsRowPlaybackSpeed:
 			return spLine
+		case settingsRowLSTopLimit:
+			return lsTopLine
 		default:
 			return ""
 		}
@@ -996,6 +1006,7 @@ func (a *App) renderSettingsOverlay() string {
 		settingsFieldVolumeStep:    settingsRowVolumeStep,
 		settingsFieldRecentPlays:   settingsRowRecentPlays,
 		settingsFieldPlaybackSpeed: settingsRowPlaybackSpeed,
+		settingsFieldLSTopLimit:    settingsRowLSTopLimit,
 	}
 	sectionForRow := func(row settingsRow) settingsRow {
 		switch row {
