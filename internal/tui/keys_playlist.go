@@ -821,6 +821,9 @@ func (a *App) handleAddToPlaylistAction(action ActionID, msg tea.KeyMsg, top Sco
 		a.ovlSortOrder = next
 		a.ovlSortDesc = false
 		a.ovlSortRev = false
+		a.saveSetting(store.KeyAddOvlSort, playlistListSortValue(next))
+		a.saveSetting(store.KeyAddOvlSortDesc, sortDescValue(false))
+		a.saveSetting(store.KeyAddOvlRev, sortDescValue(false))
 		a.applyOvlPlaylistSort()
 		a.statusMsg = fmt.Sprintf(T("sort_status"), playlistListSortLabel(next))
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
@@ -831,6 +834,9 @@ func (a *App) handleAddToPlaylistAction(action ActionID, msg tea.KeyMsg, top Sco
 		}
 		a.ovlSortDesc = !a.ovlSortDesc
 		a.ovlSortRev = false
+		a.saveSetting(store.KeyAddOvlSort, playlistListSortValue(a.ovlSortOrder))
+		a.saveSetting(store.KeyAddOvlSortDesc, sortDescValue(a.ovlSortDesc))
+		a.saveSetting(store.KeyAddOvlRev, sortDescValue(false))
 		a.applyOvlPlaylistSort()
 		a.statusMsg = fmt.Sprintf(T("sort_status"), playlistListSortLabel(a.ovlSortOrder)) + " " + T("sort_desc_suffix")
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
@@ -840,6 +846,7 @@ func (a *App) handleAddToPlaylistAction(action ActionID, msg tea.KeyMsg, top Sco
 			return nil
 		}
 		a.ovlSortRev = !a.ovlSortRev
+		a.saveSetting(store.KeyAddOvlRev, sortDescValue(a.ovlSortRev))
 		a.applyOvlPlaylistSort()
 		a.statusMsg = T("overlay_list_reversed")
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
@@ -1186,9 +1193,6 @@ func (a *App) openAddToPlaylistOverlay(ids []string) tea.Cmd {
 	a.ovlPlCursor = 0
 	a.ovlPlFiltered = nil
 	a.ovlPlQuery = ""
-	a.ovlSortOrder = playlistListSortDefault
-	a.ovlSortDesc = false
-	a.ovlSortRev = false
 	a.ovlTrackID = ids[0]
 	if len(ids) > 1 {
 		a.ovlTrackIDs = append([]string(nil), ids...)

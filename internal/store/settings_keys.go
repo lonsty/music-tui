@@ -124,6 +124,12 @@ const (
 	// overlay sort field and direction.
 	KeyDuplicatesSort     = "duplicates_sort"
 	KeyDuplicatesSortDesc = "duplicates_sort_desc"
+	// KeyAddOvlSort / KeyAddOvlSortDesc / KeyAddOvlRev persist the
+	// add-to-playlist overlay display sort field, descending flag and reverse
+	// flag (display-only; the saved playlist order is never rewritten).
+	KeyAddOvlSort     = "add_to_playlist_sort"
+	KeyAddOvlSortDesc = "add_to_playlist_sort_desc"
+	KeyAddOvlRev      = "add_to_playlist_rev"
 	// KeyPlaylistListSortDesc stores whether the playlist-list sort runs in
 	// reverse.
 	KeyPlaylistListSortDesc = "playlist_list_sort_desc"

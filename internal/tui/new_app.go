@@ -132,7 +132,10 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 			plListSortDesc:    prefs.plListSortDesc,
 		},
 		OverlayState: OverlayState{
-			addInput: ai,
+			addInput:     ai,
+			ovlSortOrder: prefs.ovlSortOrder,
+			ovlSortDesc:  prefs.ovlSortDesc,
+			ovlSortRev:   prefs.ovlSortRev,
 		},
 		RecentState: RecentState{
 			recentSort:     prefs.recentSort,
@@ -268,6 +271,10 @@ type restoredPrefs struct {
 	addedWindowDays int
 	// Playlist track-level favorites-only filter restored at startup.
 	plFavoritesOnly bool
+	// Add-to-playlist overlay display sort state restored at startup.
+	ovlSortOrder playlistListSortOrder
+	ovlSortDesc  bool
+	ovlSortRev   bool
 }
 
 // applyGlobalPrefs restores process-global preferences (UI language and icon
@@ -316,6 +323,7 @@ func restorePreferences(st *store.Store) restoredPrefs {
 		store.KeyPlaylistListSort, store.KeyPlaylistListSortDesc,
 		store.KeyRecentSort, store.KeyRecentSortDesc, store.KeyTopPlayedSort, store.KeyTopPlayedSortDesc,
 		store.KeyDuplicatesSort, store.KeyDuplicatesSortDesc,
+		store.KeyAddOvlSort, store.KeyAddOvlSortDesc, store.KeyAddOvlRev,
 		store.KeyRecentDays, store.KeyTopPlayedDays, store.KeyListeningStatsDays,
 		store.KeyLocalAddedWindowDays, store.KeyPlaylistFavoritesOnly))
 }
@@ -384,6 +392,11 @@ func restorePreferencesMap(settings map[string]string) restoredPrefs {
 		prefs.dupSort = parseDuplicatesSort(raw)
 	}
 	prefs.dupSortDesc = settings[store.KeyDuplicatesSortDesc] == store.ValSortDescYes
+	if raw := settings[store.KeyAddOvlSort]; raw != "" {
+		prefs.ovlSortOrder = parsePlaylistListSort(raw)
+	}
+	prefs.ovlSortDesc = settings[store.KeyAddOvlSortDesc] == store.ValSortDescYes
+	prefs.ovlSortRev = settings[store.KeyAddOvlRev] == store.ValSortDescYes
 	prefs.recentDays = parseWindowDays(settings[store.KeyRecentDays])
 	prefs.tpDays = parseWindowDays(settings[store.KeyTopPlayedDays])
 	prefs.lsDays = parseWindowDays(settings[store.KeyListeningStatsDays])

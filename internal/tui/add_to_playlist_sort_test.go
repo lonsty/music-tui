@@ -137,18 +137,46 @@ func TestAddToPlaylistOverlaySortCycleFilterAndReverse(t *testing.T) {
 	}
 }
 
-func TestAddToPlaylistOverlaySortResetsOnReopen(t *testing.T) {
-	a, _ := addSortApp(t)
+func TestAddToPlaylistOverlaySortPersistsAcrossReopen(t *testing.T) {
+	a, st := addSortApp(t)
 	a.handleAddToPlaylistKey(runeMsg("o"))
 	a.handleAddToPlaylistKey(runeMsg("O"))
 	a.handleAddToPlaylistKey(runeMsg("V"))
 	if a.ovlSortOrder == playlistListSortDefault && !a.ovlSortDesc && !a.ovlSortRev {
 		t.Fatal("setup: sort not changed")
 	}
+	wantOrder, wantDesc, wantRev := a.ovlSortOrder, a.ovlSortDesc, a.ovlSortRev
+	if raw, _ := st.GetSetting(store.KeyAddOvlSort); raw != playlistListSortValue(wantOrder) {
+		t.Fatalf("add_to_playlist_sort = %q, want %q", raw, playlistListSortValue(wantOrder))
+	}
+	if raw, _ := st.GetSetting(store.KeyAddOvlSortDesc); raw != store.ValSortDescYes {
+		t.Fatalf("add_to_playlist_sort_desc = %q, want 1", raw)
+	}
+	if raw, _ := st.GetSetting(store.KeyAddOvlRev); raw != store.ValSortDescYes {
+		t.Fatalf("add_to_playlist_rev = %q, want 1", raw)
+	}
+	if raw, _ := st.GetSetting(store.KeyPlaylistListSort); raw != "" {
+		t.Fatalf("playlist_list_sort changed to %q", raw)
+	}
 	a.closeOverlay()
 	a.openAddToPlaylistOverlay([]string{"t1"})
-	if a.ovlSortOrder != playlistListSortDefault || a.ovlSortDesc || a.ovlSortRev {
-		t.Fatalf("reopen kept sort state: order=%v desc=%v rev=%v", a.ovlSortOrder, a.ovlSortDesc, a.ovlSortRev)
+	if a.ovlSortOrder != wantOrder || a.ovlSortDesc != wantDesc || a.ovlSortRev != wantRev {
+		t.Fatalf("reopen sort state = order=%v desc=%v rev=%v, want %v %v %v",
+			a.ovlSortOrder, a.ovlSortDesc, a.ovlSortRev, wantOrder, wantDesc, wantRev)
+	}
+	// Restore helper reads the saved sort and falls back to manual on junk.
+	prefs := restorePreferences(st)
+	if prefs.ovlSortOrder != wantOrder || !prefs.ovlSortDesc || !prefs.ovlSortRev {
+		t.Fatalf("restorePreferences = order=%v desc=%v rev=%v", prefs.ovlSortOrder, prefs.ovlSortDesc, prefs.ovlSortRev)
+	}
+	if prefs.plListSort != playlistListSortDefault || prefs.plListSortDesc {
+		t.Fatalf("playlist list sort restored from overlay keys: %v %v", prefs.plListSort, prefs.plListSortDesc)
+	}
+	if err := st.SetSetting(store.KeyAddOvlSort, "bogus"); err != nil {
+		t.Fatal(err)
+	}
+	if got := restorePreferences(st).ovlSortOrder; got != playlistListSortDefault {
+		t.Fatalf("invalid add_to_playlist_sort restored as %v, want default", got)
 	}
 }
 

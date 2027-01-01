@@ -464,7 +464,8 @@ type OverlayState struct {
 	ovlPlFiltered []int
 	ovlPlQuery    string
 	// Display-only sort state of the add-to-playlist overlay (o / O / V).
-	// Resets to the manual playlist order every time the overlay opens.
+	// Persisted to add_to_playlist_sort / add_to_playlist_sort_desc /
+	// add_to_playlist_rev and restored at startup and on reopen.
 	ovlSortOrder playlistListSortOrder
 	ovlSortDesc  bool
 	ovlSortRev   bool
