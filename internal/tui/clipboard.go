@@ -46,6 +46,11 @@ func (a *App) copyPathTarget() *library.Track {
 		return a.listeningStatsCursorTrack()
 	case overlayDuplicates, overlayDuplicatesSearch:
 		return a.duplicatesCursorTrack()
+	case overlayInfo:
+		return a.infoTarget()
+	}
+	if a.currentView == viewFullscreen {
+		return a.currentTrack
 	}
 	if a.activeTab == tabLocal && a.view != libraryViewTracks && a.currentView == viewNormal {
 		groups := a.activeGroups()

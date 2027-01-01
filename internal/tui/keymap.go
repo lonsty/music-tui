@@ -547,7 +547,7 @@ var keyBindings = []Binding{
 	b(actionCopyPlaylistName, []string{"ctrl+y"}, "Ctrl+Y", "Ctrl+Y", "hint_copy_playlist_name", "action_copy_playlist_name", groupObject, 52,
 		allScopes(scopePlaylistList)),
 	b(actionCopyPath, []string{"y"}, "y", "y", "hint_copy_path", "action_copy_path", groupObject, 51,
-		allScopes(scopeTracklist, scopeGroup, scopeOverlayQueue, scopeOverlayRecent, scopeOverlayTopPlayed, scopeOverlayDuplicates, scopeOverlayListeningStats)),
+		allScopes(scopeTracklist, scopeGroup, scopeOverlayQueue, scopeOverlayRecent, scopeOverlayTopPlayed, scopeOverlayDuplicates, scopeOverlayListeningStats, scopeOverlayInfo, scopeFullscreen)),
 	b(actionFavoritesOnly, []string{"F"}, "F", "F", "hint_favorites_only", "action_favorites_only", groupObject, 49,
 		allScopes(scopeLocalTracks, scopeLocalGroups, scopeGroup, scopePlaylistTracks)),
 	b(actionPruneMissing, []string{"X"}, "X", "X", "hint_prune_missing", "action_prune_missing", groupObject, 45,
