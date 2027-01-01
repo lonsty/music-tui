@@ -225,13 +225,13 @@ func AggregateListeningStatsWithPlaysTop(rows []PlayHistoryEntry, tracks []libra
 		byID[tracks[i].ID] = &tracks[i]
 	}
 	tokens := library.TokenizeSearch(query)
-	flags := library.TokenASCIIFlags(tokens)
+	plan := library.NewTrackMatchPlan(tokens, library.TokenASCIIFlags(tokens))
 	match := func(id string) (*library.Track, bool) {
 		tr, ok := byID[id]
 		if !ok {
 			return nil, false
 		}
-		if len(tokens) > 0 && !library.TrackMatchesTokensPlays(*tr, tokens, flags, plays[tr.ID]) {
+		if len(tokens) > 0 && !plan.MatchPlays(*tr, plays[tr.ID]) {
 			return nil, false
 		}
 		return tr, true
@@ -567,12 +567,12 @@ func ListeningStatsTracksWithPlays(rows []PlayHistoryEntry, tracks []library.Tra
 		byID[tracks[i].ID] = &tracks[i]
 	}
 	tokens := library.TokenizeSearch(query)
-	flags := library.TokenASCIIFlags(tokens)
+	plan := library.NewTrackMatchPlan(tokens, library.TokenASCIIFlags(tokens))
 	match := func(tr *library.Track) bool {
 		if len(tokens) == 0 {
 			return true
 		}
-		return library.TrackMatchesTokensPlays(*tr, tokens, flags, plays[tr.ID])
+		return plan.MatchPlays(*tr, plays[tr.ID])
 	}
 	counts := make(map[string]int)
 	for _, r := range rows {
@@ -633,12 +633,12 @@ func ListeningStatsGenreTracksWithPlaysTop(rows []PlayHistoryEntry, tracks []lib
 		byID[tracks[i].ID] = &tracks[i]
 	}
 	tokens := library.TokenizeSearch(query)
-	flags := library.TokenASCIIFlags(tokens)
+	plan := library.NewTrackMatchPlan(tokens, library.TokenASCIIFlags(tokens))
 	match := func(tr *library.Track) bool {
 		if len(tokens) == 0 {
 			return true
 		}
-		return library.TrackMatchesTokensPlays(*tr, tokens, flags, plays[tr.ID])
+		return plan.MatchPlays(*tr, plays[tr.ID])
 	}
 	type genreBucket struct {
 		tracks map[string]int
@@ -714,12 +714,12 @@ func ListeningStatsAlbumTracksWithPlaysTop(rows []PlayHistoryEntry, tracks []lib
 		byID[tracks[i].ID] = &tracks[i]
 	}
 	tokens := library.TokenizeSearch(query)
-	flags := library.TokenASCIIFlags(tokens)
+	plan := library.NewTrackMatchPlan(tokens, library.TokenASCIIFlags(tokens))
 	match := func(tr *library.Track) bool {
 		if len(tokens) == 0 {
 			return true
 		}
-		return library.TrackMatchesTokensPlays(*tr, tokens, flags, plays[tr.ID])
+		return plan.MatchPlays(*tr, plays[tr.ID])
 	}
 	type albumBucket struct {
 		tracks map[string]int
@@ -799,12 +799,12 @@ func ListeningStatsArtistTracksWithPlaysTop(rows []PlayHistoryEntry, tracks []li
 		byID[tracks[i].ID] = &tracks[i]
 	}
 	tokens := library.TokenizeSearch(query)
-	flags := library.TokenASCIIFlags(tokens)
+	plan := library.NewTrackMatchPlan(tokens, library.TokenASCIIFlags(tokens))
 	match := func(tr *library.Track) bool {
 		if len(tokens) == 0 {
 			return true
 		}
-		return library.TrackMatchesTokensPlays(*tr, tokens, flags, plays[tr.ID])
+		return plan.MatchPlays(*tr, plays[tr.ID])
 	}
 	// Count plays per track and bucket by lower-cased artist label.
 	type artistBucket struct {

@@ -23,6 +23,9 @@ const (
 	SearchFieldRating
 	SearchFieldDuration
 	SearchFieldPlayCount
+	// SearchFieldNone is an internal sentinel for compiled tokens that can
+	// never match (non-ASCII numeric terms, unparsable bounds).
+	SearchFieldNone
 )
 
 // ParseSearchQuery splits a single raw term into an optional field prefix and
@@ -91,44 +94,45 @@ func ContainsFoldPre(s, q string, qASCII bool) bool {
 	if n > len(s) {
 		return false
 	}
-	// ASCII fast path: one allocation-free pass over s.  Non-ASCII bytes are
-	// rare in tags; as soon as one is seen (or in the unscanned tail) fall
-	// back to the Unicode-aware ToLower path so results stay identical to the
-	// reference implementation (e.g. "İ" lowercases to "i" + combining dot).
+	// ASCII fast path: one allocation-free pass over s comparing each byte
+	// case-insensitively without folding it in place.  Non-ASCII bytes are
+	// rare in tags; a high-bit accumulator remembers whether any was seen and
+	// the Unicode-aware ToLower path runs only when the ASCII scan found no
+	// match, so results stay identical to the reference implementation (e.g.
+	// "İ" lowercases to "i" + combining dot).  An ASCII match window can
+	// never include a high byte, and ToLower leaves ASCII letters intact, so
+	// returning early on a match is equivalent to the fallback.
 	q0 := q[0]
+	q0Upper := q0 - ('a' - 'A')
 	limit := len(s) - n
-	for i := 0; i <= limit; i++ {
+	var high byte
+	for i := 0; ; i++ {
 		c := s[i]
-		if c >= 0x80 {
-			return strings.Contains(strings.ToLower(s), q)
-		}
-		if c >= 'A' && c <= 'Z' {
-			c += 'a' - 'A'
-		}
-		if c != q0 {
-			continue
-		}
-		j := 1
-		for ; j < n; j++ {
-			b := s[i+j]
-			if b >= 0x80 {
-				return strings.Contains(strings.ToLower(s), q)
-			}
-			if b >= 'A' && b <= 'Z' {
-				b += 'a' - 'A'
-			}
-			if b != q[j] {
+		high |= c
+		if c == q0 || c == q0Upper {
+			j := 1
+			for ; j < n; j++ {
+				b := s[i+j]
+				high |= b
+				w := q[j]
+				if b == w || b == w-('a'-'A') {
+					continue
+				}
 				break
 			}
+			if j == n {
+				return true
+			}
 		}
-		if j == n {
-			return true
+		if i >= limit {
+			break
 		}
 	}
 	for i := limit + 1; i < len(s); i++ {
-		if s[i] >= 0x80 {
-			return strings.Contains(strings.ToLower(s), q)
-		}
+		high |= s[i]
+	}
+	if high&0x80 != 0 {
+		return strings.Contains(strings.ToLower(s), q)
 	}
 	return false
 }
@@ -704,9 +708,410 @@ func TrackMatchesTokens(t Track, tokens []SearchToken, ascii []bool) bool {
 	return TrackMatchesTokensPlays(t, tokens, ascii, 0)
 }
 
+// TrackMatchPlan is a pre-processed multi-token search query.  Building the
+// plan once per scan hoists the per-token work (ASCII flags, numeric bounds
+// for k: / r: / y: / d: tokens, parse failures) out of the per-track loop.
+// A nil plan matches nothing except an empty query.
+type TrackMatchPlan struct {
+	conds []matchCond
+}
+
+// matchCond is one compiled token predicate.
+type matchCond struct {
+	field   SearchField
+	term    string
+	ascii   bool
+	negated bool
+	// kind/op/bounds hold the pre-parsed numeric comparison for k:, r:, y:
+	// and d: tokens; kind == numCondString keeps the plain string path.
+	kind int8
+	op   int8
+	lo   int64
+	hi   int64
+}
+
+const (
+	numCondString int8 = iota
+	numCondInvalid
+	numCondEq
+	numCondGe
+	numCondLe
+	numCondGt
+	numCondLt
+	numCondRange
+)
+
+// NewTrackMatchPlan compiles tokens into a reusable matcher.  ascii, when
+// non-nil and the same length as tokens, must hold TokenASCIIFlags(tokens).
+func NewTrackMatchPlan(tokens []SearchToken, ascii []bool) *TrackMatchPlan {
+	if len(tokens) == 0 {
+		return nil
+	}
+	plan := &TrackMatchPlan{conds: make([]matchCond, len(tokens))}
+	mismatch := len(ascii) != len(tokens)
+	for i, tok := range tokens {
+		c := matchCond{field: tok.Field, term: tok.Term, negated: tok.Negated}
+		if mismatch {
+			c.ascii = IsASCII(tok.Term)
+		} else {
+			c.ascii = ascii[i]
+		}
+		if !c.ascii {
+			// Non-ASCII terms need the Unicode fold path; keep them on the
+			// string branch for every field so results stay identical.
+			c.field = plainFieldFor(tok.Field)
+		} else {
+			switch tok.Field {
+			case SearchFieldPlayCount:
+				c.kind, c.op, c.lo, c.hi = compilePlayCountCond(tok.Term)
+			case SearchFieldRating:
+				c.kind, c.op, c.lo, c.hi = compileRatingCond(tok.Term)
+			case SearchFieldYear:
+				c.kind, c.op, c.lo, c.hi = compileYearCond(tok.Term)
+			case SearchFieldDuration:
+				c.kind, c.op, c.lo, c.hi = compileDurationCond(tok.Term)
+			}
+		}
+		plan.conds[i] = c
+	}
+	return plan
+}
+
+// plainFieldFor maps a numeric field to SearchFieldAny-like string matching
+// when the term is non-ASCII: numeric comparators only accept ASCII digits, so
+// non-ASCII numeric terms never match (matching the legacy predicates).
+func plainFieldFor(f SearchField) SearchField {
+	switch f {
+	case SearchFieldPlayCount, SearchFieldRating, SearchFieldYear, SearchFieldDuration:
+		return SearchFieldNone
+	}
+	return f
+}
+
+// MatchPlays reports whether t satisfies every compiled token with plays as
+// its cumulative play count (used by k: tokens).
+func (p *TrackMatchPlan) MatchPlays(t Track, plays int) bool {
+	if p == nil {
+		return true
+	}
+	for i := range p.conds {
+		c := &p.conds[i]
+		if !c.match(t, plays) {
+			return false
+		}
+	}
+	return true
+}
+
+// compilePlayCountCond parses a k: play-count term into a numeric condition.
+func compilePlayCountCond(term string) (kind, op int8, lo, hi int64) {
+	q := strings.TrimSpace(term)
+	if q == "" {
+		return numCondInvalid, 0, 0, 0
+	}
+	if strings.Contains(q, "..") {
+		a, b, found := strings.Cut(q, "..")
+		if !found || strings.Contains(b, "..") {
+			return numCondInvalid, 0, 0, 0
+		}
+		a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+		if a == "" && b == "" {
+			return numCondInvalid, 0, 0, 0
+		}
+		lo, hi = 0, 1<<62
+		if a != "" {
+			n, ok := parsePlayCountSpec(a)
+			if !ok {
+				return numCondInvalid, 0, 0, 0
+			}
+			lo = int64(n)
+		}
+		if b != "" {
+			n, ok := parsePlayCountSpec(b)
+			if !ok {
+				return numCondInvalid, 0, 0, 0
+			}
+			hi = int64(n)
+		}
+		if lo > hi {
+			return numCondInvalid, 0, 0, 0
+		}
+		return numCondRange, 0, lo, hi
+	}
+	operator, rest := cutCompareOp(q)
+	n, ok := parsePlayCountSpec(rest)
+	if !ok {
+		return numCondInvalid, 0, 0, 0
+	}
+	return numCondEq, opCode(operator), int64(n), 0
+}
+
+// compileRatingCond parses an r: rating term into a numeric condition.
+func compileRatingCond(term string) (kind, op int8, lo, hi int64) {
+	q := strings.TrimSpace(term)
+	if q == "" {
+		return numCondInvalid, 0, 0, 0
+	}
+	if strings.Contains(q, "..") {
+		a, b, found := strings.Cut(q, "..")
+		if !found || strings.Contains(b, "..") {
+			return numCondInvalid, 0, 0, 0
+		}
+		a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+		if a == "" && b == "" {
+			return numCondInvalid, 0, 0, 0
+		}
+		lo, hi = 0, int64(MaxRating)
+		if a != "" {
+			n, ok := parseRatingSpec(a)
+			if !ok {
+				return numCondInvalid, 0, 0, 0
+			}
+			lo = int64(n)
+		}
+		if b != "" {
+			n, ok := parseRatingSpec(b)
+			if !ok {
+				return numCondInvalid, 0, 0, 0
+			}
+			hi = int64(n)
+		}
+		if lo > hi {
+			return numCondInvalid, 0, 0, 0
+		}
+		return numCondRange, 0, lo, hi
+	}
+	operator, rest := cutCompareOp(q)
+	rest = strings.TrimSpace(rest)
+	if rest == "" {
+		return numCondInvalid, 0, 0, 0
+	}
+	for i := 0; i < len(rest); i++ {
+		if rest[i] < '0' || rest[i] > '9' {
+			return numCondInvalid, 0, 0, 0
+		}
+	}
+	n, ok := parseRatingSpec(rest)
+	if !ok {
+		return numCondInvalid, 0, 0, 0
+	}
+	return numCondEq, opCode(operator), int64(n), 0
+}
+
+// compileYearCond parses a y: year term: numeric comparison/range forms are
+// compiled, plain substrings stay on the string branch.
+func compileYearCond(term string) (kind, op int8, lo, hi int64) {
+	q := strings.TrimSpace(term)
+	if q == "" {
+		return numCondInvalid, 0, 0, 0
+	}
+	operator, rest := cutCompareOp(q)
+	if operator == "=" && !strings.Contains(q, "..") {
+		return numCondString, 0, 0, 0
+	}
+	if operator != "=" {
+		want, ok := parseYearSpec(rest)
+		if !ok {
+			return numCondInvalid, 0, 0, 0
+		}
+		return numCondEq, opCode(operator), int64(want), 0
+	}
+	a, b, found := strings.Cut(q, "..")
+	if !found || strings.Contains(b, "..") {
+		return numCondInvalid, 0, 0, 0
+	}
+	a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+	if a == "" && b == "" {
+		return numCondInvalid, 0, 0, 0
+	}
+	lo, hi = 1, 1<<30
+	if a != "" {
+		want, ok := parseYearSpec(a)
+		if !ok {
+			return numCondInvalid, 0, 0, 0
+		}
+		lo = int64(want)
+	}
+	if b != "" {
+		want, ok := parseYearSpec(b)
+		if !ok {
+			return numCondInvalid, 0, 0, 0
+		}
+		hi = int64(want)
+	}
+	if lo > hi {
+		return numCondInvalid, 0, 0, 0
+	}
+	return numCondRange, 0, lo, hi
+}
+
+// compileDurationCond parses a d: duration term: numeric comparison/range
+// forms are compiled to nanoseconds, malformed terms compile to invalid.
+func compileDurationCond(term string) (kind, op int8, lo, hi int64) {
+	q := strings.TrimSpace(term)
+	if q == "" {
+		return numCondInvalid, 0, 0, 0
+	}
+	if operator, rest, ok := cutDurationOp(q); ok {
+		want, valid := parseDurationSpec(rest)
+		if !valid {
+			return numCondInvalid, 0, 0, 0
+		}
+		return numCondEq, opCode(operator), int64(want), 0
+	}
+	if strings.Contains(q, "..") {
+		a, b, found := strings.Cut(q, "..")
+		if !found || strings.Contains(b, "..") {
+			return numCondInvalid, 0, 0, 0
+		}
+		a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+		if a == "" && b == "" {
+			return numCondInvalid, 0, 0, 0
+		}
+		lo, hi = 0, 1<<62
+		if a != "" {
+			want, valid := parseDurationSpec(a)
+			if !valid {
+				return numCondInvalid, 0, 0, 0
+			}
+			lo = int64(want)
+		}
+		if b != "" {
+			want, valid := parseDurationSpec(b)
+			if !valid {
+				return numCondInvalid, 0, 0, 0
+			}
+			hi = int64(want)
+		}
+		if lo > hi {
+			return numCondInvalid, 0, 0, 0
+		}
+		return numCondRange, 0, lo, hi
+	}
+	want, valid := parseDurationSpec(q)
+	if !valid {
+		return numCondInvalid, 0, 0, 0
+	}
+	return numCondEq, opCode("="), int64(want), 0
+}
+
+func opCode(op string) int8 {
+	switch op {
+	case ">=":
+		return 1
+	case "<=":
+		return 2
+	case ">":
+		return 3
+	case "<":
+		return 4
+	}
+	return 0
+}
+
+// evalNum applies a compiled numeric condition to have.
+func evalNum(kind, op int8, lo, hi, have int64) bool {
+	switch kind {
+	case numCondInvalid:
+		return false
+	case numCondRange:
+		return have >= lo && have <= hi
+	}
+	switch op {
+	case 1:
+		return have >= lo
+	case 2:
+		return have <= lo
+	case 3:
+		return have > lo
+	case 4:
+		return have < lo
+	}
+	return have == lo
+}
+
+// match evaluates one compiled token against t.
+func (c *matchCond) match(t Track, plays int) bool {
+	var hit bool
+	switch c.field {
+	case SearchFieldPlayCount:
+		if plays < 0 {
+			plays = 0
+		}
+		hit = evalNum(c.kind, c.op, c.lo, c.hi, int64(plays))
+	case SearchFieldRating:
+		hit = evalNum(c.kind, c.op, c.lo, c.hi, int64(NormalizeRating(t.Rating)))
+	case SearchFieldYear:
+		if c.kind == numCondString {
+			hit = yearMatches(t.Year, c.term)
+		} else {
+			have := int64(parseTrackYear(t.Year))
+			if have <= 0 {
+				return c.negated
+			}
+			hit = evalNum(c.kind, c.op, c.lo, c.hi, have)
+		}
+	case SearchFieldDuration:
+		have := int64(t.Duration)
+		if have < 0 {
+			have = 0
+		}
+		hit = evalNum(c.kind, c.op, c.lo, c.hi, have)
+	case SearchFieldNone:
+		hit = false
+	default:
+		hit = c.matchText(t)
+	}
+	if c.negated {
+		return !hit
+	}
+	return hit
+}
+
+// matchText evaluates the string-based fields with the pre-parsed ASCII flag.
+func (c *matchCond) matchText(t Track) bool {
+	q := c.term
+	switch c.field {
+	case SearchFieldArtist:
+		return ContainsFoldPre(t.Artist, q, c.ascii) || ContainsFoldPre(t.AlbumArtist, q, c.ascii)
+	case SearchFieldAlbum:
+		return ContainsFoldPre(t.Album, q, c.ascii)
+	case SearchFieldTitle:
+		return ContainsFoldPre(t.DisplayTitle(), q, c.ascii)
+	case SearchFieldFormat:
+		return ContainsFoldPre(t.Format(), q, c.ascii)
+	case SearchFieldGenre:
+		return ContainsFoldPre(t.Genre, q, c.ascii)
+	case SearchFieldPath:
+		return ContainsFoldPre(SanitizeDisplayText(t.Path), q, c.ascii)
+	case SearchFieldTrackNumber:
+		return trackNumberMatches(t.TrackNumber, q)
+	case SearchFieldComment:
+		return ContainsFoldPre(SanitizeDisplayText(t.Comment), q, c.ascii)
+	default:
+		// SearchFieldAny: title (with filename fallback), artist, album
+		// artist and album.
+		if t.Title != "" {
+			if ContainsFoldPre(t.Title, q, c.ascii) {
+				return true
+			}
+		} else if ContainsFoldPre(t.DisplayTitle(), q, c.ascii) {
+			return true
+		}
+		return ContainsFoldPre(t.Artist, q, c.ascii) ||
+			ContainsFoldPre(t.AlbumArtist, q, c.ascii) ||
+			ContainsFoldPre(t.Album, q, c.ascii)
+	}
+}
+
 // TrackMatchesTokensPlays is TrackMatchesTokens with the track's cumulative
 // play count supplied for k: tokens.  plays is ignored by all other tokens.
+// Callers that scan many tracks should hoist NewTrackMatchPlan out of the
+// loop and call MatchPlays instead.
 func TrackMatchesTokensPlays(t Track, tokens []SearchToken, ascii []bool, plays int) bool {
+	if len(tokens) == 0 {
+		return true
+	}
 	if len(ascii) == len(tokens) {
 		for i := range tokens {
 			if !tokens[i].matches(t, ascii[i], plays) {

@@ -24,14 +24,14 @@ func matchLibraryTracks(st *store.Store, query string) ([]library.Track, error) 
 		return nil, err
 	}
 	tokens := library.TokenizeSearch(query)
-	flags := library.TokenASCIIFlags(tokens)
+	plan := library.NewTrackMatchPlan(tokens, library.TokenASCIIFlags(tokens))
 	plays, err := cliSearchPlayCounts(st, query)
 	if err != nil {
 		return nil, err
 	}
 	matched := make([]library.Track, 0)
 	for i := range tracks {
-		if library.TrackMatchesTokensPlays(tracks[i], tokens, flags, plays[tracks[i].ID]) {
+		if plan.MatchPlays(tracks[i], plays[tracks[i].ID]) {
 			matched = append(matched, tracks[i])
 		}
 	}
@@ -109,11 +109,11 @@ func filterTracksByQuery(tracks []library.Track, query string) []library.Track {
 	if len(tokens) == 0 {
 		return tracks
 	}
-	flags := library.TokenASCIIFlags(tokens)
+	plan := library.NewTrackMatchPlan(tokens, library.TokenASCIIFlags(tokens))
 	plays := cliSearchPlayCountsFromCache(query)
 	out := make([]library.Track, 0, len(tracks))
 	for i := range tracks {
-		if library.TrackMatchesTokensPlays(tracks[i], tokens, flags, plays[tracks[i].ID]) {
+		if plan.MatchPlays(tracks[i], plays[tracks[i].ID]) {
 			out = append(out, tracks[i])
 		}
 	}

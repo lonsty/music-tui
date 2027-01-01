@@ -64,12 +64,6 @@ type searchToken = library.SearchToken
 // tokenizeSearch splits raw into AND-ed search tokens.
 func tokenizeSearch(raw string) []searchToken { return library.TokenizeSearch(raw) }
 
-// trackMatchesTokensPlays is trackMatchesTokens with plays supplied for k:
-// play-count tokens.
-func trackMatchesTokensPlays(t library.Track, tokens []searchToken, ascii []bool, plays int) bool {
-	return library.TrackMatchesTokensPlays(t, tokens, ascii, plays)
-}
-
 // tokenASCIIFlags precomputes isASCII for every token term once per scan.
 func tokenASCIIFlags(tokens []searchToken) []bool { return library.TokenASCIIFlags(tokens) }
 
@@ -163,11 +157,11 @@ func selectTrackIndices(tracks []library.Track, raw string, pref formatPreferenc
 // consulted by k: tokens.
 func selectTrackIndicesWithStats(tracks []library.Track, raw string, pref formatPreference, stats map[string]library.PlaySortStats) []int {
 	tokens := tokenizeSearch(raw)
-	flags := tokenASCIIFlags(tokens)
+	plan := library.NewTrackMatchPlan(tokens, tokenASCIIFlags(tokens))
 
 	positions := make([]int, 0, len(tracks))
 	for i := range tracks {
-		if trackMatchesTokensPlays(tracks[i], tokens, flags, searchPlayCount(stats, tracks[i].ID)) {
+		if plan.MatchPlays(tracks[i], searchPlayCount(stats, tracks[i].ID)) {
 			positions = append(positions, i)
 		}
 	}
@@ -186,14 +180,14 @@ func selectDrilldownIndices(tracks []library.Track, ids map[string]bool, raw str
 // play-count map consulted by k: tokens.
 func selectDrilldownIndicesWithStats(tracks []library.Track, ids map[string]bool, raw string, pref formatPreference, stats map[string]library.PlaySortStats) []int {
 	tokens := tokenizeSearch(raw)
-	flags := tokenASCIIFlags(tokens)
+	plan := library.NewTrackMatchPlan(tokens, tokenASCIIFlags(tokens))
 
 	positions := make([]int, 0, len(ids))
 	for i := range tracks {
 		if !ids[tracks[i].ID] {
 			continue
 		}
-		if trackMatchesTokensPlays(tracks[i], tokens, flags, searchPlayCount(stats, tracks[i].ID)) {
+		if plan.MatchPlays(tracks[i], searchPlayCount(stats, tracks[i].ID)) {
 			positions = append(positions, i)
 		}
 	}
