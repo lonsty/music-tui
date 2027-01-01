@@ -7,6 +7,8 @@ import (
 	"github.com/charmbracelet/bubbles/cursor"
 	"github.com/charmbracelet/bubbles/progress"
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/lonsty/music-tui/internal/library"
 	"github.com/lonsty/music-tui/internal/store"
 )
 
@@ -636,7 +638,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case weightedCountsLoadedMsg:
 		if a.playCounts == nil {
-			a.playCounts = make(map[string]int, len(msg.counts))
+			a.playCounts = make(map[string]library.PlaySortStats, len(msg.counts))
 		}
 		// Replace with the fresh snapshot so removed or reset stats are not
 		// retained from an earlier load.

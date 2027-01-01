@@ -54,16 +54,21 @@ func (a *App) cycleSortOrder() tea.Cmd {
 	}
 	a.statusMsg = fmt.Sprintf(T("sort_status"), sortOrderLabel(next))
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
-	if next == library.SortPlayCount {
+	if a.needsPlayCountsFor(next) {
 		return a.cmdLoadPlayCounts()
 	}
 	return nil
 }
 
 // needsPlayCounts reports whether the active local sort order depends on the
-// cumulative play counts map.
+// cumulative play statistics map.
 func (a *App) needsPlayCounts() bool {
-	return a.sortOrder == library.SortPlayCount
+	return a.needsPlayCountsFor(a.sortOrder)
+}
+
+// needsPlayCountsFor reports whether order depends on play statistics.
+func (a *App) needsPlayCountsFor(order library.SortOrder) bool {
+	return order == library.SortPlayCount || order == library.SortLastPlayed
 }
 
 // resyncPlayCountsOrder re-sorts the local library after play counts have
@@ -100,17 +105,14 @@ func (a *App) resyncPlayCountsOrder() {
 }
 
 // sortTracksByOrder orders tracks in place by a shared library sort order
-// and direction, injecting cumulative play counts for library.SortPlayCount.
-// A nil plays map treats every track as unplayed.  Local library, queue
-// overlay and playlist track-level sorts all go through this helper so the
-// three surfaces share identical semantics for every field.
-func sortTracksByOrder(tracks []library.Track, order library.SortOrder, desc bool, plays map[string]int) {
-	if order == library.SortPlayCount {
-		if desc {
-			library.SortTracksWithPlaysDesc(tracks, order, plays)
-		} else {
-			library.SortTracksWithPlays(tracks, order, plays)
-		}
+// and direction, injecting cumulative play statistics for
+// library.SortPlayCount and library.SortLastPlayed.  A nil stats map treats
+// every track as unplayed.  Local library, queue overlay and playlist
+// track-level sorts all go through this helper so the three surfaces share
+// identical semantics for every field.
+func sortTracksByOrder(tracks []library.Track, order library.SortOrder, desc bool, stats map[string]library.PlaySortStats) {
+	if order == library.SortPlayCount || order == library.SortLastPlayed {
+		library.SortTracksWithStats(tracks, order, stats, desc)
 		return
 	}
 	if desc {

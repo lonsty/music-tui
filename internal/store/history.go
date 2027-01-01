@@ -455,23 +455,39 @@ type PlayStatEntry struct {
 // least one recorded play, keyed by track ID.  Tracks never played are absent
 // from the map.
 func (s *Store) TrackPlayCounts() (map[string]int, error) {
-	rows, err := s.db.Query(`SELECT track_id, play_count FROM track_stats WHERE play_count > 0`)
+	stats, err := s.TrackPlayStatsMap()
 	if err != nil {
-		return nil, fmt.Errorf("track play counts: %w", err)
+		return nil, err
+	}
+	counts := make(map[string]int, len(stats))
+	for id, st := range stats {
+		counts[id] = st.Plays
+	}
+	return counts, nil
+}
+
+// TrackPlayStatsMap returns the cumulative play count and last play time of
+// every track with at least one recorded play, keyed by track ID.  Tracks
+// never played are absent from the map.
+func (s *Store) TrackPlayStatsMap() (map[string]library.PlaySortStats, error) {
+	rows, err := s.db.Query(`SELECT track_id, play_count, last_played_at FROM track_stats WHERE play_count > 0`)
+	if err != nil {
+		return nil, fmt.Errorf("track play stats: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	counts := make(map[string]int)
+	stats := make(map[string]library.PlaySortStats)
 	for rows.Next() {
 		var id string
 		var n int
-		if err := rows.Scan(&id, &n); err != nil {
-			return nil, fmt.Errorf("scan track play count: %w", err)
+		var lastNs int64
+		if err := rows.Scan(&id, &n, &lastNs); err != nil {
+			return nil, fmt.Errorf("scan track play stats: %w", err)
 		}
 		if id != "" && n > 0 {
-			counts[id] = n
+			stats[id] = library.PlaySortStats{Plays: n, LastPlayed: lastNs}
 		}
 	}
-	return counts, rows.Err()
+	return stats, rows.Err()
 }
 
 // TopPlayedTracks returns tracks with recorded play statistics ordered by

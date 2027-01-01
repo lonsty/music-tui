@@ -436,6 +436,8 @@ func sortOrderLabel(o library.SortOrder) string {
 		return T("sort_plays")
 	case library.SortRating:
 		return T("sort_rating")
+	case library.SortLastPlayed:
+		return T("sort_last_played")
 	default:
 		return T("sort_artist_album")
 	}

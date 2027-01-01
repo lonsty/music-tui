@@ -760,7 +760,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			a.statusMsg = fmt.Sprintf(T("sort_status"), sortOrderLabel(next))
 		}
 		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
-		if next == library.SortPlayCount && action == actionQueueSort {
+		if a.needsPlayCountsFor(next) && action == actionQueueSort {
 			return a.cmdLoadPlayCounts()
 		}
 	case actionJumpPlaying:

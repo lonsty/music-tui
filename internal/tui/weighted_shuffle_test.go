@@ -15,7 +15,7 @@ func TestWeightedPickExcludesCurrentAndRespectsWeights(t *testing.T) {
 		library.Track{ID: "c", Path: "/m/c.mp3", Title: "C"},
 	)
 	a.playMode = playModeWeighted
-	a.playCounts = map[string]int{"a": 100}
+	a.playCounts = map[string]library.PlaySortStats{"a": {Plays: 100}}
 	// Current track is a: with only b and c eligible, a is never picked.
 	a.currentTrack = &library.Track{ID: "a"}
 	for i := 0; i < 50; i++ {
@@ -133,7 +133,7 @@ func TestWeightedModeLoadsCountsAndPersists(t *testing.T) {
 		t.Fatal("switching to weighted did not request play counts")
 	}
 	a.Update(next())
-	if a.playCounts["t1"] != 3 {
+	if a.playCounts["t1"].Plays != 3 {
 		t.Fatalf("playCounts = %+v, want t1=3", a.playCounts)
 	}
 	if got := a.trackWeight("t1"); got != 4 {

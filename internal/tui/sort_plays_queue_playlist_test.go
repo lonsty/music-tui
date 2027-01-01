@@ -35,7 +35,7 @@ func playsSortTestApp(t *testing.T) (*App, *store.Store) {
 	a.st = st
 	a.W, a.H = 120, 30
 	a.activeTab = tabLocal
-	a.playCounts = map[string]int{"t2": 4, "t1": 1}
+	a.playCounts = map[string]library.PlaySortStats{"t2": {Plays: 4}, "t1": {Plays: 1}}
 	return a, st
 }
 
@@ -117,7 +117,7 @@ func TestStatsClearInvalidatesPlayCountsForPlaysSort(t *testing.T) {
 	}
 	// Simulate the empty snapshot the reload would return.
 	a.playCounts = nil
-	_, cmd := a.Update(weightedCountsLoadedMsg{counts: map[string]int{}})
+	_, cmd := a.Update(weightedCountsLoadedMsg{counts: map[string]library.PlaySortStats{}})
 	if cmd != nil {
 		t.Fatal("no reload expected from weightedCountsLoadedMsg")
 	}

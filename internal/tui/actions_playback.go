@@ -276,7 +276,7 @@ var weightedRandIntn = rand.Intn
 // + 2 per star of its 0..5 rating.
 func (a *App) trackWeight(id string) int {
 	w := 1
-	if n := a.playCounts[id]; n > 0 {
+	if n := a.playCounts[id].Plays; n > 0 {
 		w += n
 	}
 	if a.favoriteSetReady {
@@ -352,7 +352,9 @@ func (a *App) weightedNextPos(curID string) int {
 
 // weightedCountsLoadedMsg carries cumulative play counts loaded for the
 // weighted shuffle mode.
-type weightedCountsLoadedMsg struct{ counts map[string]int }
+type weightedCountsLoadedMsg struct {
+	counts map[string]library.PlaySortStats
+}
 
 // cmdLoadPlayCounts loads cumulative play counts from the store for the
 // weighted shuffle weight.
@@ -361,7 +363,7 @@ func (a *App) cmdLoadPlayCounts() tea.Cmd {
 		if a.st == nil {
 			return weightedCountsLoadedMsg{}
 		}
-		counts, err := a.st.TrackPlayCounts()
+		counts, err := a.st.TrackPlayStatsMap()
 		if err != nil {
 			return weightedCountsLoadedMsg{}
 		}

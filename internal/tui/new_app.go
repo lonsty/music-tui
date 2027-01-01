@@ -58,9 +58,9 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 	// Cumulative play counts drive the SortPlayCount library order and the
 	// weighted shuffle mode; load them once at startup for an immediate
 	// correct first frame.
-	var initialPlayCounts map[string]int
+	var initialPlayCounts map[string]library.PlaySortStats
 	if st != nil {
-		if counts, err := st.TrackPlayCounts(); err == nil {
+		if counts, err := st.TrackPlayStatsMap(); err == nil {
 			initialPlayCounts = counts
 		}
 	}

@@ -459,7 +459,7 @@ func (a *App) playlistTrackCtx() TrackListContext {
 				}
 				a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 				reorder := a.cmdReorderPlaylist(pl.ID, target)
-				if next == library.SortPlayCount && action == actionPlaylistSort {
+				if a.needsPlayCountsFor(next) && action == actionPlaylistSort {
 					return true, tea.Batch(reorder, a.cmdLoadPlayCounts())
 				}
 				return true, reorder

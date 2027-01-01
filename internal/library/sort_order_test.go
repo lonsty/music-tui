@@ -138,8 +138,11 @@ func TestSortGenreOrderAndMissingLast(t *testing.T) {
 	if NextSortOrder(SortPlayCount) != SortRating {
 		t.Fatalf("NextSortOrder(SortPlayCount) = %v, want SortRating", NextSortOrder(SortPlayCount))
 	}
-	if NextSortOrder(SortRating) != SortArtistAlbum {
-		t.Fatalf("NextSortOrder(SortRating) = %v, want SortArtistAlbum", NextSortOrder(SortRating))
+	if NextSortOrder(SortRating) != SortLastPlayed {
+		t.Fatalf("NextSortOrder(SortRating) = %v, want SortLastPlayed", NextSortOrder(SortRating))
+	}
+	if NextSortOrder(SortLastPlayed) != SortArtistAlbum {
+		t.Fatalf("NextSortOrder(SortLastPlayed) = %v, want SortArtistAlbum", NextSortOrder(SortLastPlayed))
 	}
 	tracks := []Track{
 		{ID: "a", Title: "Alpha", Artist: "A", Genre: "rock"},

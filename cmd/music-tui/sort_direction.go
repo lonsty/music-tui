@@ -24,32 +24,32 @@ func reverseIfSortDesc[T any](s []T) {
 	}
 }
 
-// cachedPlayCounts holds the play counts loaded once per invocation after
-// the database is opened; only populated when --sort-by is "plays".
-var cachedPlayCounts map[string]int
+// cachedPlayCounts holds the play statistics loaded once per invocation after
+// the database is opened; only populated when --sort-by is "plays" or
+// "last_played".
+var cachedPlayCounts map[string]library.PlaySortStats
 
-// primePlayCounts loads the cumulative play counts for sortByField == "plays"
-// once the database is open, so every sortTracksByField call in the mode uses
-// the same snapshot without re-querying.
+// primePlayCounts loads the cumulative play statistics for sortByField
+// "plays" or "last_played" once the database is open, so every
+// sortTracksByField call in the mode uses the same snapshot without
+// re-querying.
 func primePlayCounts(st *store.Store) {
 	cachedPlayCounts = nil
-	if strings.TrimSpace(sortByField) != "plays" || st == nil {
+	field := strings.TrimSpace(sortByField)
+	if (field != "plays" && field != "last_played") || st == nil {
 		return
 	}
-	if counts, err := st.TrackPlayCounts(); err == nil {
+	if counts, err := st.TrackPlayStatsMap(); err == nil {
 		cachedPlayCounts = counts
 	}
 }
 
 // sortTracksWithPlays sorts tracks in place by order, injecting the loaded
-// play counts for library.SortPlayCount and applying --sort-desc with the
-// field-aware semantics (unplayed tracks stay last when reversed).
-func sortTracksWithPlays(tracks []library.Track, order library.SortOrder, plays map[string]int) {
-	if sortDesc {
-		library.SortTracksWithPlaysDesc(tracks, order, plays)
-		return
-	}
-	library.SortTracksWithPlays(tracks, order, plays)
+// play statistics for library.SortPlayCount and library.SortLastPlayed and
+// applying --sort-desc with the field-aware semantics (unplayed tracks stay
+// last when reversed).
+func sortTracksWithPlays(tracks []library.Track, order library.SortOrder, plays map[string]library.PlaySortStats) {
+	library.SortTracksWithStats(tracks, order, plays, sortDesc)
 }
 
 // sortCLITracks sorts tracks in place by the named sort field using the
@@ -60,8 +60,8 @@ func sortCLITracks(tracks []library.Track, field string) {
 		return
 	}
 	order := library.ParseSortOrder(field)
-	var plays map[string]int
-	if order == library.SortPlayCount {
+	var plays map[string]library.PlaySortStats
+	if order == library.SortPlayCount || order == library.SortLastPlayed {
 		plays = cachedPlayCounts
 	}
 	sortTracksWithPlays(tracks, order, plays)

@@ -19,7 +19,7 @@ func TestSortOrderLabelPlays(t *testing.T) {
 
 func TestCycleToPlayCountSortsByPlayCounts(t *testing.T) {
 	a := sortTestApp()
-	a.playCounts = map[string]int{"t1": 2, "t2": 7}
+	a.playCounts = map[string]library.PlaySortStats{"t1": {Plays: 2}, "t2": {Plays: 7}}
 	a.sortOrder = library.SortGenre
 	cmd := a.cycleSortOrder()
 	if a.sortOrder != library.SortPlayCount {
@@ -40,7 +40,7 @@ func TestCycleToPlayCountSortsByPlayCounts(t *testing.T) {
 	// test app without a store it is empty, then a snapshot with t1=9 and t2
 	// dropped to 0 arrives.
 	_, _ = a.Update(cmd())
-	_, _ = a.Update(weightedCountsLoadedMsg{counts: map[string]int{"t1": 9}})
+	_, _ = a.Update(weightedCountsLoadedMsg{counts: map[string]library.PlaySortStats{"t1": {Plays: 9}}})
 	// t1 now has 9; t2 is unplayed and sorts last together with t3 in default
 	// artist order (A before B).
 	if got := strings.Join(localIDs(a), ","); got != "t1,t2,t3" {
@@ -53,7 +53,7 @@ func TestCycleToPlayCountSortsByPlayCounts(t *testing.T) {
 
 func TestPlayCountSortDescKeepsUnplayedLast(t *testing.T) {
 	a := sortTestApp()
-	a.playCounts = map[string]int{"t1": 2, "t2": 7}
+	a.playCounts = map[string]library.PlaySortStats{"t1": {Plays: 2}, "t2": {Plays: 7}}
 	a.sortOrder = library.SortPlayCount
 	a.toggleSortDesc()
 	// Reversed: t1 (2) before t2 (7); unplayed t3 stays last.
@@ -93,7 +93,7 @@ func TestResyncPlayCountsKeepsCursorTrack(t *testing.T) {
 	a.sortOrder = library.SortPlayCount
 	a.cursorPos = 0 // t2 (apple, artist A)
 	prev := a.cursorTrack().ID
-	a.playCounts = map[string]int{"t1": 5}
+	a.playCounts = map[string]library.PlaySortStats{"t1": {Plays: 5}}
 	a.resyncPlayCountsOrder()
 	if a.cursorTrack().ID != prev {
 		t.Fatalf("cursor moved from %s to %s", prev, a.cursorTrack().ID)

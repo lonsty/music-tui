@@ -1212,8 +1212,8 @@ func applyLimit(tracks []library.Track, limit int) []library.Track {
 func sortTracksByField(tracks []library.Track, sortBy string) {
 	if field := strings.TrimSpace(sortBy); field != "" {
 		order := library.ParseSortOrder(field)
-		var plays map[string]int
-		if order == library.SortPlayCount {
+		var plays map[string]library.PlaySortStats
+		if order == library.SortPlayCount || order == library.SortLastPlayed {
 			plays = cachedPlayCounts
 		}
 		sortTracksWithPlays(tracks, order, plays)

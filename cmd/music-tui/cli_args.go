@@ -2322,7 +2322,7 @@ func escapeFishDesc(desc string) string {
 // flags; each slice is sorted and duplicates removed.
 var completionValueFlags = map[string][]string{
 	"completion":    {"bash", "fish", "zsh"},
-	"sort-by":       {"added", "album", "albums", "artist", "artist_album", "duration", "format", "genre", "id", "key", "name", "offset", "path", "plays", "rating", "title", "tracks", "value", "year"},
+	"sort-by":       {"added", "album", "albums", "artist", "artist_album", "duration", "format", "genre", "id", "key", "last_played", "name", "offset", "path", "plays", "rating", "title", "tracks", "value", "year"},
 	"sort-by-field": {"album", "artist", "duration", "format", "genre", "rating", "title", "year"},
 }
 

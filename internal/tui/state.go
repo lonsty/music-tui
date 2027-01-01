@@ -88,9 +88,10 @@ type LibraryState struct {
 	posByIdentity bool           // filteredIdxs is the identity table; filteredPos uses trackPos
 	trackPosByID  map[string]int // Track.ID → position in tracks (O(1) lookup)
 	shuffleIDs    []string       // Track.ID values in shuffled order (random play mode)
-	// playCounts holds cumulative play counts used to weight the weighted
-	// shuffle mode; loaded asynchronously when that mode is selected.
-	playCounts map[string]int
+	// playCounts holds cumulative play statistics used to weight the
+	// weighted shuffle mode and to sort by play count or last play; loaded
+	// asynchronously when needed.
+	playCounts map[string]library.PlaySortStats
 	cursorPos  int               // position in filteredIdxs of the cursor-selected track
 	formatPref formatPreference  // active format-display preference
 	sortOrder  library.SortOrder // active local library sort order
