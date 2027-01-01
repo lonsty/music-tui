@@ -432,6 +432,7 @@ func playlistTrackJSONFrom(tr *library.Track) playlistTrackJSON {
 		Path:     tr.Path,
 		Duration: tr.Duration.Milliseconds(),
 		Format:   jsonTrackFormat(tr),
+		Rating:   store.NormalizeRating(tr.Rating),
 	}
 }
 
@@ -1342,6 +1343,7 @@ type playlistTrackJSON struct {
 	Path     string `json:"path"`
 	Duration int64  `json:"duration_ms"`
 	Format   string `json:"format"`
+	Rating   int    `json:"rating"`
 }
 
 // runPlaylistTracksJSON prints the named playlist's tracks as a JSON array in

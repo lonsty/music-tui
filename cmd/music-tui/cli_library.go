@@ -43,6 +43,7 @@ type searchJSONTrack struct {
 	Path     string `json:"path"`
 	Duration int64  `json:"duration_ms"`
 	Format   string `json:"format"`
+	Rating   int    `json:"rating"`
 }
 
 // runSearchJSON prints the tracks matching query (same semantics and order as
@@ -66,6 +67,7 @@ func runSearchJSON(st *store.Store, query, sortBy string, limit int, stdout, std
 			Path:     tr.Path,
 			Duration: tr.Duration.Milliseconds(),
 			Format:   jsonTrackFormat(tr),
+			Rating:   store.NormalizeRating(tr.Rating),
 		})
 	}
 	data, err := json.MarshalIndent(out, "", "  ")

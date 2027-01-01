@@ -513,6 +513,7 @@ type historyJSONEntry struct {
 	Path     string  `json:"path"`
 	Duration int64   `json:"duration_ms"`
 	Format   string  `json:"format"`
+	Rating   int     `json:"rating"`
 	PlayedAt *string `json:"played_at"`
 }
 
@@ -524,6 +525,7 @@ type topPlayedJSONEntry struct {
 	Path         string  `json:"path"`
 	Duration     int64   `json:"duration_ms"`
 	Format       string  `json:"format"`
+	Rating       int     `json:"rating"`
 	PlayCount    int     `json:"play_count"`
 	LastPlayedAt *string `json:"last_played_at"`
 }
@@ -554,6 +556,7 @@ func runHistoryJSON(st *store.Store, query, sortField string, limit, days int, s
 			Path:     tr.Path,
 			Duration: tr.Duration.Milliseconds(),
 			Format:   jsonTrackFormat(tr),
+			Rating:   store.NormalizeRating(tr.Rating),
 			PlayedAt: jsonTimePtr(entries[i].PlayedAt),
 		})
 	}
@@ -589,6 +592,7 @@ func runTopPlayedJSON(st *store.Store, query, sortField string, limit, days int,
 			Path:         tr.Path,
 			Duration:     tr.Duration.Milliseconds(),
 			Format:       jsonTrackFormat(tr),
+			Rating:       store.NormalizeRating(tr.Rating),
 			PlayCount:    entries[i].PlayCount,
 			LastPlayedAt: jsonTimePtr(entries[i].LastPlayedAt),
 		})
@@ -707,6 +711,7 @@ type sessionJSONTrack struct {
 	Artist string `json:"artist"`
 	Title  string `json:"title"`
 	Path   string `json:"path"`
+	Rating int    `json:"rating"`
 }
 
 // sessionSummary is the resolved playback session printed by --session and
@@ -822,6 +827,7 @@ func runSessionInfoJSON(st *store.Store, stdout, stderr io.Writer) int {
 			Artist: cliTrackArtist(sum.Track),
 			Title:  sum.Track.DisplayTitle(),
 			Path:   sum.Track.Path,
+			Rating: store.NormalizeRating(sum.Track.Rating),
 		}
 	}
 	data, err := json.MarshalIndent(res, "", "  ")

@@ -713,9 +713,10 @@ pkill xbindkeys; xbindkeys
 | `--sync-json [目录]` | 同上，输出 `{added, updated, deleted, error}` JSON |
 | `--search <查询>` / `--search-json <查询>` | 按与 TUI 相同的搜索语义匹配曲库，打印 `艺术家<TAB>标题<TAB>路径` 与 `Matched N tracks` / JSON 数组；配合 `--export-out` 导出 M3U（支持 `--dry-run`）；可用 `--sort-by <字段>` 排序、`--limit <N>` 截断 |
 | `--search-queue <查询>` | 把匹配曲目追加到持久化队列（跳过已排队 ID），打印 `Queued N tracks`；支持 `--dry-run`；可用 `--sort-by <字段>` 排序、`--limit <N>` 截断后再入队 |
-| `--search-json <查询>` | 同上查询，输出 JSON 数组（含 `album` 字段） |
+| `--search-json <查询>` | 同上查询，输出 JSON 数组（含 `album` 与 `rating` 评分字段，未评分为 0） |
 | `--track-info <路径>` | 打印单曲完整元数据（标签、格式、时长、大小、音频属性、评分、统计、时间戳；含 `Rating: N/5` 评分、`First played` 首播时间、`Recent plays` 最近 5 次播放时间与 `Playlists` 所属歌单） |
 | `--track-info-json <路径>` | 同上，输出单个 JSON 对象（含 `rating`、`first_played_at`、`recent_plays` 与 `playlists` 数组） |
+| 曲目 JSON 的 `rating` 字段 | 全部曲目级 JSON 输出——`--search-json`、`--list-tracks-json`、`--playlist-tracks-json`、`--list-favorites-json`、`--playlist-diff-json`、`--queue-json`（仅存在于曲库的条目）、`--history-json`、`--top-played-json`、`--missing-files-json`、`--duplicate-report-json`（成员）、`--play-log-json` 与 `--session-json` 的 `last_track`——的每个曲目对象均含整数 `rating`（0–5，未评分为 0，越界值按 0–5 截断）；`--queue-json` 的缺失条目与 `last_track: null` 保持不变 |
 | `--list-tracks` / `--list-tracks-json` | 按曲库默认顺序列出全部曲目（`艺术家<TAB>标题<TAB>路径` 加 `<N> tracks` / JSON 数组）；可用 `--query <查询>` 过滤、`--sort-by <字段>` 排序、`--limit <N>` 截断；`--list-tracks --export-out <路径>` 导出 M3U（支持 `--absolute` 与 `--dry-run`） |
 | `--list-albums` / `--list-albums-json` | 按与 TUI 专辑视图相同的分组键聚合曲库：文本每组 `艺术家<TAB>专辑<TAB>曲目数<TAB>总时长毫秒<TAB>最佳格式` 并输出 `<N> albums`；JSON 数组字段 `artist`、`album`、`tracks`、`duration_ms`、`best_format`（空曲库 `[]`）；可用 `--query <查询>` 过滤分组字段、`--sort-by artist|album|tracks|duration` 排序（`tracks`/`duration` 降序）、`--limit <N>` 截断，只读 |
 | `--list-artists` / `--list-artists-json` | 按曲目艺术家（回退专辑艺术家）聚合：文本每组 `艺术家<TAB>专辑数<TAB>曲目数<TAB>总时长毫秒` 并输出 `<N> artists`；JSON 数组字段 `artist`、`albums`、`tracks`、`duration_ms`（空曲库 `[]`）；默认按艺术家名升序，可用 `--query <查询>` 过滤艺术家名或成员专辑名、`--sort-by name|albums|tracks|duration` 排序（`albums`/`tracks`/`duration` 降序）、`--limit <N>` 截断，只读 |

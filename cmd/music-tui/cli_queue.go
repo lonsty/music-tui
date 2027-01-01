@@ -1089,6 +1089,7 @@ type queueJSONTrack struct {
 	Path     string `json:"path"`
 	Duration int64  `json:"duration_ms"`
 	Format   string `json:"format"`
+	Rating   int    `json:"rating"`
 	Missing  bool   `json:"missing"`
 }
 
@@ -1125,6 +1126,7 @@ func runQueueJSON(st *store.Store, query, sortBy string, limit int, stdout, stde
 			Path:     tr.Path,
 			Duration: tr.Duration.Milliseconds(),
 			Format:   jsonTrackFormat(tr),
+			Rating:   store.NormalizeRating(tr.Rating),
 		})
 	}
 	data, err := json.MarshalIndent(out, "", "  ")

@@ -250,6 +250,7 @@ type missingFileJSON struct {
 	Path     string `json:"path"`
 	Format   string `json:"format"`
 	Duration int64  `json:"duration_ms"`
+	Rating   int    `json:"rating"`
 }
 
 // runMissingFilesJSON prints the missing files as a JSON array ([] when none).
@@ -273,6 +274,7 @@ func runMissingFilesJSON(st *store.Store, query, sortBy string, limit int, stdou
 			Path:     tr.Path,
 			Format:   jsonTrackFormat(tr),
 			Duration: tr.Duration.Milliseconds(),
+			Rating:   store.NormalizeRating(tr.Rating),
 		})
 	}
 	data, err := json.MarshalIndent(out, "", "  ")
@@ -412,6 +414,7 @@ type duplicateReportJSONTrack struct {
 	Format   string `json:"format"`
 	Duration int64  `json:"duration_ms"`
 	Size     int64  `json:"size_bytes"`
+	Rating   int    `json:"rating"`
 }
 
 // duplicateReportJSONGroup is one duplicate group in JSON output.
@@ -454,6 +457,7 @@ func runDuplicateReportJSON(st *store.Store, query, sortBy string, limit int, st
 				Format:   jsonTrackFormat(tr),
 				Duration: tr.Duration.Milliseconds(),
 				Size:     tr.Size,
+				Rating:   store.NormalizeRating(tr.Rating),
 			})
 		}
 		out = append(out, item)
@@ -818,6 +822,7 @@ type playLogJSONEntry struct {
 	Path     string  `json:"path"`
 	Duration int64   `json:"duration_ms"`
 	Format   string  `json:"format"`
+	Rating   int     `json:"rating"`
 	PlayedAt *string `json:"played_at"`
 }
 
@@ -859,6 +864,7 @@ func runPlayLogJSON(st *store.Store, query string, limit, days int, stdout, stde
 			Path:     tr.Path,
 			Duration: tr.Duration.Milliseconds(),
 			Format:   jsonTrackFormat(tr),
+			Rating:   store.NormalizeRating(tr.Rating),
 			PlayedAt: jsonTimePtr(entries[i].PlayedAt),
 		})
 	}
