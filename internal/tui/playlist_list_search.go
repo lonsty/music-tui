@@ -111,6 +111,7 @@ func (a *App) rebuildPlaylistListFilter(wantID string) {
 func (a *App) togglePlaylistListMissingFilter() {
 	selectedID := a.currentPlaylist().ID
 	a.plListMissingOnly = !a.plListMissingOnly
+	a.saveSetting(store.KeyPlaylistListMissingOnly, sortDescValue(a.plListMissingOnly))
 	a.rebuildPlaylistListFilter(selectedID)
 	a.syncPlaylistRowMarquee()
 	if a.plListMissingOnly {
@@ -129,6 +130,7 @@ func (a *App) clearPlaylistListMissingFilter() {
 	}
 	selectedID := a.currentPlaylist().ID
 	a.plListMissingOnly = false
+	a.saveSetting(store.KeyPlaylistListMissingOnly, sortDescValue(false))
 	a.rebuildPlaylistListFilter(selectedID)
 	a.syncPlaylistRowMarquee()
 }
@@ -230,7 +232,10 @@ func playlistNameMatches(name, raw string) bool {
 func (a *App) clearPlaylistListSearch() {
 	a.plListFiltered = nil
 	a.plListQuery = ""
-	a.plListMissingOnly = false
+	if a.plListMissingOnly {
+		a.plListMissingOnly = false
+		a.saveSetting(store.KeyPlaylistListMissingOnly, sortDescValue(false))
+	}
 	a.searchInput.SetValue("")
 	a.searchInput.Blur()
 	a.listCursor = a.plListAnchor
