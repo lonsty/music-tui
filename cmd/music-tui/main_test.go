@@ -860,7 +860,7 @@ func TestRunStatsPrintsSummary(t *testing.T) {
 	if code := runStats(st, &out, &errOut); code != 0 {
 		t.Fatalf("code = %d stderr = %q", code, errOut.String())
 	}
-	want := "Tracks: 3\nTotal duration: 2:02:03\nFormats: FLAC 1, MP3 2\nPlaylists: 1\nPlay history entries: 2\nFavorites: 0\nPlay log entries: 2\n"
+	want := "Tracks: 3\nTotal size: \nTotal duration: 2:02:03\nFormats: FLAC 1, MP3 2\nPlaylists: 1\nPlay history entries: 2\nFavorites: 0\nPlay log entries: 2\nRated: 0/3\nRating distribution: 5★ 0, 4★ 0, 3★ 0, 2★ 0, 1★ 0, 0★ 3\n"
 	if out.String() != want {
 		t.Fatalf("stats = %q, want %q", out.String(), want)
 	}
@@ -874,7 +874,7 @@ func TestRunStatsPrintsSummary(t *testing.T) {
 	if code := runStats(st2, &out, &errOut); code != 0 {
 		t.Fatalf("empty code = %d", code)
 	}
-	if !strings.Contains(out.String(), "Tracks: 0\nTotal duration: 0:00:00\nFormats: -\n") {
+	if !strings.Contains(out.String(), "Tracks: 0\nTotal size: \nTotal duration: 0:00:00\nFormats: -\n") || !strings.Contains(out.String(), "Rated: 0/0\nRating distribution: 5★ 0, 4★ 0, 3★ 0, 2★ 0, 1★ 0, 0★ 0\n") {
 		t.Fatalf("empty stats = %q", out.String())
 	}
 }

@@ -76,6 +76,7 @@ func TestRunListeningStats(t *testing.T) {
 	want := strings.Join([]string{
 		"Total plays: 3",
 		"Total listening time: 0:08:00",
+		"Tracks listened: 2",
 		"Busiest day: 2026-12-30",
 		"Current streak: 0 days",
 		"Longest streak: 2 days",
@@ -117,7 +118,7 @@ func TestRunListeningStats(t *testing.T) {
 	if code := runListeningStats(empty, "", 0, 0, &out, &errOut); code != 0 {
 		t.Fatalf("empty code=%d stderr=%q", code, errOut.String())
 	}
-	if !strings.Contains(out.String(), "Total plays: 0") || !strings.Contains(out.String(), "Busiest day: -") || !strings.Contains(out.String(), "Current streak: 0 days") || !strings.Contains(out.String(), "Longest streak: 0 days") {
+	if !strings.Contains(out.String(), "Total plays: 0") || !strings.Contains(out.String(), "Tracks listened: 0") || !strings.Contains(out.String(), "Busiest day: -") || !strings.Contains(out.String(), "Current streak: 0 days") || !strings.Contains(out.String(), "Longest streak: 0 days") {
 		t.Fatalf("empty stdout = %q", out.String())
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -527,26 +528,52 @@ func runStats(st *store.Store, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stderr, "music-tui: stats: %v\n", err)
 		return 1
 	}
+	var totalSize int64
+	for i := range tracks {
+		totalSize += tracks[i].Size
+	}
+	dist, rated := ratingDistribution(tracks)
 	_, _ = fmt.Fprintf(stdout, "Tracks: %d\n", len(tracks))
+	_, _ = fmt.Fprintf(stdout, "Total size: %s\n", library.FormatFileSize(totalSize))
 	_, _ = fmt.Fprintf(stdout, "Total duration: %s\n", formatTotalDuration(total))
 	_, _ = fmt.Fprintf(stdout, "Formats: %s\n", formatLine)
 	_, _ = fmt.Fprintf(stdout, "Playlists: %d\n", playlists)
 	_, _ = fmt.Fprintf(stdout, "Play history entries: %d\n", history)
 	_, _ = fmt.Fprintf(stdout, "Favorites: %d\n", favorites)
 	_, _ = fmt.Fprintf(stdout, "Play log entries: %d\n", playLog)
+	_, _ = fmt.Fprintf(stdout, "Rated: %d/%d\n", rated, len(tracks))
+	_, _ = fmt.Fprintf(stdout, "Rating distribution: 5★ %d, 4★ %d, 3★ %d, 2★ %d, 1★ %d, 0★ %d\n",
+		dist[5], dist[4], dist[3], dist[2], dist[1], dist[0])
 	return 0
+}
+
+// ratingDistribution counts library tracks per star rating bucket (0..5,
+// out-of-range ratings clamped) and how many tracks are rated above 0.
+func ratingDistribution(tracks []library.Track) ([library.MaxRating + 1]int, int) {
+	var dist [library.MaxRating + 1]int
+	rated := 0
+	for i := range tracks {
+		r := store.NormalizeRating(tracks[i].Rating)
+		dist[r]++
+		if r > 0 {
+			rated++
+		}
+	}
+	return dist, rated
 }
 
 // statsJSONResult is the machine-readable shape printed by --stats-json.
 type statsJSONResult struct {
-	Tracks          int            `json:"tracks"`
-	TotalDurationMs int64          `json:"total_duration_ms"`
-	TotalSizeBytes  int64          `json:"total_size_bytes"`
-	Formats         map[string]int `json:"formats"`
-	Playlists       int            `json:"playlists"`
-	HistoryEntries  int            `json:"history_entries"`
-	Favorites       int            `json:"favorites"`
-	PlayLogEntries  int            `json:"play_log_entries"`
+	Tracks             int            `json:"tracks"`
+	TotalDurationMs    int64          `json:"total_duration_ms"`
+	TotalSizeBytes     int64          `json:"total_size_bytes"`
+	Formats            map[string]int `json:"formats"`
+	Playlists          int            `json:"playlists"`
+	HistoryEntries     int            `json:"history_entries"`
+	Favorites          int            `json:"favorites"`
+	PlayLogEntries     int            `json:"play_log_entries"`
+	Rated              int            `json:"rated"`
+	RatingDistribution map[string]int `json:"rating_distribution"`
 }
 
 // runStatsJSON prints library statistics as a single JSON object.
@@ -596,6 +623,12 @@ func runStatsJSON(st *store.Store, stdout, stderr io.Writer) int {
 		return 1
 	}
 	res.PlayLogEntries = playLog
+	dist, rated := ratingDistribution(tracks)
+	res.Rated = rated
+	res.RatingDistribution = make(map[string]int, len(dist))
+	for r := library.MaxRating; r >= 0; r-- {
+		res.RatingDistribution[strconv.Itoa(r)] = dist[r]
+	}
 	data, err := json.MarshalIndent(res, "", "  ")
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "music-tui: stats: %v\n", err)
@@ -890,6 +923,7 @@ func runListeningStats(st *store.Store, query string, limit, days int, stdout, s
 	}
 	_, _ = fmt.Fprintf(stdout, "Total plays: %d\n", res.TotalPlays)
 	_, _ = fmt.Fprintf(stdout, "Total listening time: %s\n", formatTotalDuration(time.Duration(res.TotalDurationMs)*time.Millisecond))
+	_, _ = fmt.Fprintf(stdout, "Tracks listened: %d\n", listenedTrackCount(st, query, days))
 	_, _ = fmt.Fprintf(stdout, "Busiest day: %s\n", busiest)
 	_, _ = fmt.Fprintf(stdout, "Current streak: %s\n", store.ListenStreakLabel(res.CurrentStreak))
 	_, _ = fmt.Fprintf(stdout, "Longest streak: %s\n", store.ListenStreakLabel(res.LongestStreak))
@@ -930,13 +964,38 @@ func runListeningStatsJSON(st *store.Store, query string, limit, days int, stdou
 		_, _ = fmt.Fprintf(stderr, "music-tui: listening stats: %v\n", err)
 		return 1
 	}
-	data, err := json.MarshalIndent(res, "", "  ")
+	out := listeningStatsJSONOut{
+		ListeningStats: res,
+		TracksListened: listenedTrackCount(st, query, days),
+	}
+	data, err := json.MarshalIndent(out, "", "  ")
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "music-tui: listening stats: %v\n", err)
 		return 1
 	}
 	_, _ = stdout.Write(append(data, '\n'))
 	return 0
+}
+
+// listeningStatsJSONOut is the JSON shape printed by --listening-stats-json:
+// the shared listening-stats payload plus the distinct-track count.
+type listeningStatsJSONOut struct {
+	store.ListeningStats
+	TracksListened int `json:"tracks_listened"`
+}
+
+// listenedTrackCount returns the number of distinct library tracks that
+// appear in the play log under query and the days window.
+func listenedTrackCount(st *store.Store, query string, days int) int {
+	rows, err := loadListeningStatsRows(st, days)
+	if err != nil {
+		return 0
+	}
+	tracks, err := st.AllTracks()
+	if err != nil {
+		return 0
+	}
+	return len(store.ListeningStatsTracks(rows, tracks, query))
 }
 
 // dbOrphansResult is the JSON shape printed by --db-orphans-json.
