@@ -940,6 +940,9 @@ func (a *App) removeListeningStatsPlayLogFor(ids []string, label string) tea.Cmd
 // search input.
 func (a *App) handleListeningStatsSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
+	case actionSearchHistPrev, actionSearchHistNext, actionSearchHistDelete:
+		a.handleSearchHistoryAction(action)
+		return nil
 	case actionSearchPlay:
 		return a.handleListeningStatsAction(actionListeningStatsPlaySel, msg)
 	case actionSearchCancel:

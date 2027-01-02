@@ -663,6 +663,9 @@ func (a *App) jumpDuplicatesToPlaying() {
 // search input.
 func (a *App) handleDuplicatesSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
+	case actionSearchHistPrev, actionSearchHistNext, actionSearchHistDelete:
+		a.handleSearchHistoryAction(action)
+		return nil
 	case actionSearchPlay:
 		return a.handleDuplicatesAction(actionDuplicatesPlaySel, msg)
 	case actionSearchCancel:

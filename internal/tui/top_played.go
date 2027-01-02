@@ -610,6 +610,9 @@ func (a *App) topPlayedCursorTrack() *library.Track {
 // input.
 func (a *App) handleTopPlayedSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
+	case actionSearchHistPrev, actionSearchHistNext, actionSearchHistDelete:
+		a.handleSearchHistoryAction(action)
+		return nil
 	case actionSearchPlay:
 		return a.handleTopPlayedAction(actionTopPlayedPlaySel, msg)
 	case actionSearchCancel:

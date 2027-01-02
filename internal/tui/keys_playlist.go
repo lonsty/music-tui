@@ -1103,6 +1103,9 @@ func (a *App) clampOvlPlCursor() {
 // cursor, and all other keys go to the shared text input.
 func (a *App) handleAddToPlaylistSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
+	case actionSearchHistPrev, actionSearchHistNext, actionSearchHistDelete:
+		a.handleSearchHistoryAction(action)
+		return nil
 	case actionSearchPlay:
 		return a.confirmAddToPlaylist()
 	case actionSearchCancel:

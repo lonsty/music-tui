@@ -155,6 +155,20 @@ func (a *App) handleSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	return a.forwardToInput(msg, []Scope{scopeInputSearch})
 }
 
+// handleSearchHistoryAction handles the shared query-history keys (Ctrl+P /
+// Ctrl+N / Ctrl+X) for any search input scope.  Callers match the three
+// actions up front so recalled queries re-run their own scope filter.
+func (a *App) handleSearchHistoryAction(action ActionID) {
+	switch action {
+	case actionSearchHistPrev:
+		a.searchHistoryStep(true)
+	case actionSearchHistNext:
+		a.searchHistoryStep(false)
+	case actionSearchHistDelete:
+		a.deleteSelectedSearchHistory()
+	}
+}
+
 // searchHistoryLimit caps the per-session search history ring.
 const searchHistoryLimit = 50
 
@@ -252,6 +266,9 @@ func (a *App) searchHistoryStep(older bool) {
 // never touch the Local library view.
 func (a *App) handlePlaylistSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
+	case actionSearchHistPrev, actionSearchHistNext, actionSearchHistDelete:
+		a.handleSearchHistoryAction(action)
+		return nil
 	case actionSearchPlay:
 		// Close the input but keep the filter applied; play the selected row
 		// through the playlist context so playback follows the playlist order.
@@ -317,6 +334,9 @@ func (a *App) handlePlaylistSearchAction(action ActionID, msg tea.KeyMsg) tea.Cm
 // playlists and never touch the Local library view.
 func (a *App) handlePlaylistListSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
+	case actionSearchHistPrev, actionSearchHistNext, actionSearchHistDelete:
+		a.handleSearchHistoryAction(action)
+		return nil
 	case actionSearchPlay:
 		// Close the input but keep the filter applied; the selected playlist
 		// is opened through the list-level open action.
@@ -394,6 +414,9 @@ func (a *App) handlePlaylistListSearchAction(action ActionID, msg tea.KeyMsg) te
 // to the shared text input.
 func (a *App) handleQueueSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
+	case actionSearchHistPrev, actionSearchHistNext, actionSearchHistDelete:
+		a.handleSearchHistoryAction(action)
+		return nil
 	case actionSearchPlay:
 		return a.playSelectedQueueItem()
 	case actionSearchCancel:
@@ -451,6 +474,9 @@ func (a *App) handleQueueSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 // the shared text input.
 func (a *App) handleRecentSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
+	case actionSearchHistPrev, actionSearchHistNext, actionSearchHistDelete:
+		a.handleSearchHistoryAction(action)
+		return nil
 	case actionSearchPlay:
 		return a.handleRecentAction(actionReplayPlaySel, msg)
 	case actionSearchCancel:

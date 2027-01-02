@@ -32,6 +32,9 @@ func (a *App) enterHelpSearch() {
 // the shared text input.
 func (a *App) handleHelpSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
+	case actionSearchHistPrev, actionSearchHistNext, actionSearchHistDelete:
+		a.handleSearchHistoryAction(action)
+		return nil
 	case actionSearchPlay:
 		a.activeOvl = overlayHelp
 		a.helpQuery = strings.TrimSpace(a.searchInput.Value())
@@ -64,6 +67,9 @@ func (a *App) enterSettingsSearch() {
 // clears the filter, and all other keys go to the shared text input.
 func (a *App) handleSettingsSearchAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
+	case actionSearchHistPrev, actionSearchHistNext, actionSearchHistDelete:
+		a.handleSearchHistoryAction(action)
+		return nil
 	case actionSearchPlay:
 		a.activeOvl = overlaySettings
 		a.settingsQuery = strings.TrimSpace(a.searchInput.Value())
