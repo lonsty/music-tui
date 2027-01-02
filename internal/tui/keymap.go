@@ -210,6 +210,7 @@ const (
 	actionDuplicatesSort              ActionID = "duplicates.sort"
 	actionDuplicatesSortDesc          ActionID = "duplicates.sort_desc"
 	actionDuplicatesSavePlaylist      ActionID = "duplicates.save_playlist"
+	actionDuplicatesRemoveDuplicates  ActionID = "duplicates.remove_duplicates"
 	actionListeningStatsClose         ActionID = "listening_stats.close"
 	actionListeningStatsPlaySel       ActionID = "listening_stats.play_selected"
 	actionListeningStatsQAppend       ActionID = "listening_stats.queue_append"
@@ -668,6 +669,8 @@ var keyBindings = []Binding{
 	b(actionDuplicatesUndoSort, []string{"u"}, "u", "u", "hint_undo", "action_duplicates_undo_sort", groupObject, 40,
 		allScopes(scopeOverlayDuplicates)),
 	b(actionDuplicatesSort, []string{"o"}, "o", "o", "hint_sort", "action_duplicates_sort", groupObject, 40,
+		allScopes(scopeOverlayDuplicates)),
+	b(actionDuplicatesRemoveDuplicates, []string{"X"}, "X", "X", "hint_remove_duplicates", "action_duplicates_remove_duplicates", groupObject, 37,
 		allScopes(scopeOverlayDuplicates)),
 	b(actionListeningStatsPlaySel, []string{"enter"}, "Enter", "Enter", "hint_play", "action_listening_stats_play_selected", groupPrimary, 90,
 		allScopes(scopeOverlayListeningStats)),

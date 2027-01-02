@@ -152,6 +152,186 @@ func (a *App) duplicatesGroupVisibleWithPlan(gidx int, plan *library.TrackMatchP
 	return true
 }
 
+// duplicatesRemoveConfirmWindow is how long the first X press arms the
+// remove-duplicates confirmation before it expires.
+const duplicatesRemoveConfirmWindow = 5 * time.Second
+
+// duplicatesRemoveArmed reports whether the remove-duplicates confirmation is
+// still active (a first X was pressed within the confirmation window).
+func (a *App) duplicatesRemoveArmed(now time.Time) bool {
+	return !a.dupRemoveArmedAt.IsZero() && now.Sub(a.dupRemoveArmedAt) <= duplicatesRemoveConfirmWindow
+}
+
+// clearDuplicatesRemoveConfirm cancels any pending remove-duplicates
+// confirmation.
+func (a *App) clearDuplicatesRemoveConfirm() {
+	a.dupRemoveArmedAt = time.Time{}
+}
+
+// duplicatesRemovableIDs returns the IDs of the non-best copies of every
+// currently displayed duplicate group (honouring search, favorites-only and
+// sort order).  Groups are always at least two-member groups; the best member
+// (BestIndex) of each is kept.  The result is de-duplicated and preserves
+// group and member order.
+func (a *App) duplicatesRemovableIDs() []string {
+	seen := make(map[string]struct{})
+	var ids []string
+	for pos := 0; pos < a.duplicatesViewLen(); pos++ {
+		gidx := a.duplicatesIndexOf(pos)
+		if gidx < 0 || gidx >= len(a.dupGroups) {
+			continue
+		}
+		g := a.dupGroups[gidx]
+		if len(g.Tracks) < 2 {
+			continue
+		}
+		for i := range g.Tracks {
+			if i == g.BestIndex {
+				continue
+			}
+			id := g.Tracks[i].ID
+			if id == "" {
+				continue
+			}
+			if _, dup := seen[id]; dup {
+				continue
+			}
+			seen[id] = struct{}{}
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// handleDuplicatesRemoveDuplicates implements the two-step X confirmation:
+// the first press arms the confirmation and reports how many copies would be
+// removed; a second press within the window removes them.  With nothing to
+// remove it shows a localized notice and does not arm.
+func (a *App) handleDuplicatesRemoveDuplicates() tea.Cmd {
+	now := time.Now()
+	ids := a.duplicatesRemovableIDs()
+	if len(ids) == 0 {
+		a.clearDuplicatesRemoveConfirm()
+		a.statusMsg = T("duplicates_remove_none")
+		a.statusMsgExpiry = now.Add(statusMsgDuration)
+		return nil
+	}
+	if a.duplicatesRemoveArmed(now) {
+		a.clearDuplicatesRemoveConfirm()
+		a.statusMsg = fmt.Sprintf(T("duplicates_remove_confirm"), len(ids))
+		a.statusMsgExpiry = now.Add(statusMsgDuration)
+		return a.cmdRemoveDuplicateTracks(ids)
+	}
+	a.dupRemoveArmedAt = now
+	a.statusMsg = fmt.Sprintf(T("duplicates_remove_confirm"), len(ids))
+	a.statusMsgExpiry = now.Add(statusMsgDuration)
+	return nil
+}
+
+// duplicatesRemovedMsg reports the outcome of removing duplicate copies.
+type duplicatesRemovedMsg struct {
+	ids     []string
+	removed int
+	err     error
+}
+
+// cmdRemoveDuplicateTracks deletes the given track IDs from the store along
+// with their orphan references and reports the deleted row count back via
+// duplicatesRemovedMsg.
+func (a *App) cmdRemoveDuplicateTracks(ids []string) tea.Cmd {
+	if a.st == nil || len(ids) == 0 {
+		return nil
+	}
+	st := a.st
+	cp := append([]string(nil), ids...)
+	return func() tea.Msg {
+		n, err := st.DeleteTracksByID(cp)
+		return duplicatesRemovedMsg{ids: cp, removed: n, err: err}
+	}
+}
+
+// applyDuplicatesRemoved reconciles in-memory state after duplicate copies
+// were deleted from the store: the library slice, tracking indexes, current
+// track (stopping playback when the playing track was removed), queue and
+// skip markers, and the duplicate report itself.
+func (a *App) applyDuplicatesRemoved(msg duplicatesRemovedMsg) tea.Cmd {
+	if msg.err != nil {
+		a.statusMsg = fmt.Sprintf(T("duplicates_remove_error"), msg.err.Error())
+		a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+		return nil
+	}
+	gone := make(map[string]struct{}, len(msg.ids))
+	for _, id := range msg.ids {
+		gone[id] = struct{}{}
+	}
+	kept := a.tracks[:0]
+	for i := range a.tracks {
+		if _, drop := gone[a.tracks[i].ID]; drop {
+			continue
+		}
+		kept = append(kept, a.tracks[i])
+	}
+	a.tracks = kept
+	a.rebuildTrackPos()
+	a.groupsDirty = true
+	a.applyFilter()
+	a.rebuildShuffleIDs()
+	// Queue: drop removed IDs while preserving the order of survivors.
+	if len(a.ids) > 0 {
+		q := a.ids[:0]
+		for _, id := range a.ids {
+			if _, drop := gone[id]; drop {
+				continue
+			}
+			q = append(q, id)
+		}
+		a.ids = q
+		a.pruneSkipped()
+		a.persistQueue()
+		a.refreshQueueFilter()
+		a.clampQueueCursor()
+	}
+	// Playing track: stop when it was one of the removed copies.
+	titleChanged := false
+	if a.currentTrack != nil {
+		if _, drop := gone[a.currentTrack.ID]; drop {
+			a.stopPlayer()
+			a.currentTrack = nil
+			a.isFavorite = false
+			a.clearLyricsState()
+			a.resetChipState()
+			a.syncMarquees()
+			titleChanged = true
+		}
+	}
+	// Duplicate report: recompute groups and display layer, clamp cursor.
+	a.dupGroups = library.DuplicateGroups(a.tracks)
+	a.rebuildDuplicatesDisplay()
+	a.clampDuplicatesCursor()
+	a.keepDuplicatesCursorVisible()
+	a.statusMsg = fmt.Sprintf(T("duplicates_removed"), msg.removed)
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+	var cmds []tea.Cmd
+	if a.st != nil {
+		cmds = append(cmds, a.cmdLoadFavoritesSet())
+		if a.needsPlayCounts() {
+			cmds = append(cmds, a.cmdLoadPlayCounts())
+		}
+	}
+	if titleChanged {
+		if wt := a.windowTitleCmd(); wt != nil {
+			cmds = append(cmds, wt)
+		}
+	}
+	if len(cmds) == 0 {
+		return nil
+	}
+	if len(cmds) == 1 {
+		return cmds[0]
+	}
+	return tea.Batch(cmds...)
+}
+
 // duplicatesBestQuality returns the library format-quality rank of the best
 // member of group gidx (0 when the group is empty).
 func (a *App) duplicatesBestQuality(gidx int) int {
@@ -436,6 +616,7 @@ func (a *App) keepDuplicatesCursorVisible() {
 func (a *App) openDuplicatesOverlay() {
 	a.dupGroups = library.DuplicateGroups(a.tracks)
 	a.dupLoaded = true
+	a.dupRemoveArmedAt = time.Time{}
 	a.activeOvl = overlayDuplicates
 	a.ovlScrollRow = 0
 	a.dupCursor = 0
@@ -459,6 +640,11 @@ func (a *App) handleDuplicatesKey(msg tea.KeyMsg) tea.Cmd {
 
 // handleDuplicatesAction handles duplicate-report overlay actions.
 func (a *App) handleDuplicatesAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
+	// Any action other than the confirming X cancels a pending remove
+	// confirmation (Esc, navigation, sorting, filtering, ...).
+	if action != actionDuplicatesRemoveDuplicates && !a.dupRemoveArmedAt.IsZero() {
+		a.dupRemoveArmedAt = time.Time{}
+	}
 	switch action {
 	case actionDuplicatesClose, actionCancel:
 		a.closeOverlay()
@@ -562,6 +748,8 @@ func (a *App) handleDuplicatesAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.handleDuplicatesSortDesc()
 	case actionDuplicatesUndoSort:
 		a.undoDuplicatesSort()
+	case actionDuplicatesRemoveDuplicates:
+		return a.handleDuplicatesRemoveDuplicates()
 	case actionFavoritesOnly:
 		a.toggleDuplicatesFavoritesOnly()
 	}

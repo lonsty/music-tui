@@ -775,6 +775,82 @@ func (s *Store) PruneMissing(existingPaths map[string]struct{}) (int, error) {
 	return deleted, nil
 }
 
+// DeleteTracksByID removes the library rows for ids in one transaction and
+// then deletes every orphan reference (playlist rows, history, stats, play
+// log, resume positions and per-track lyrics offsets).  It returns the number
+// of deleted track rows; an empty id list is a no-op.
+func (s *Store) DeleteTracksByID(ids []string) (int, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	seen := make(map[string]struct{}, len(ids))
+	uniq := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if id == "" {
+			continue
+		}
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		uniq = append(uniq, id)
+	}
+	if len(uniq) == 0 {
+		return 0, nil
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return 0, fmt.Errorf("delete tracks begin: %w", err)
+	}
+	deleted := 0
+	const batchSize = 500
+	stmt := deleteTracksByIDSQL(batchSize)
+	for i := 0; i < len(uniq); i += batchSize {
+		end := i + batchSize
+		if end > len(uniq) {
+			end = len(uniq)
+		}
+		args := make([]any, end-i)
+		for j := i; j < end; j++ {
+			args[j-i] = uniq[j]
+		}
+		var res sql.Result
+		if n := end - i; n == batchSize {
+			res, err = tx.Exec(stmt, args...)
+		} else {
+			res, err = tx.Exec(deleteTracksByIDSQL(n), args...)
+		}
+		if err != nil {
+			_ = tx.Rollback()
+			return 0, fmt.Errorf("delete tracks: %w", err)
+		}
+		affected, _ := res.RowsAffected()
+		deleted += int(affected)
+	}
+	for _, st := range orphanDeleteStatements() {
+		if _, err := tx.Exec(st.sql, st.args...); err != nil {
+			_ = tx.Rollback()
+			return 0, fmt.Errorf("delete track references: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("delete tracks commit: %w", err)
+	}
+	return deleted, nil
+}
+
+// deleteTracksByIDSQL returns a DELETE statement for n track IDs built from a
+// cached statement for the common batch size.
+func deleteTracksByIDSQL(n int) string {
+	if n == 500 {
+		return deleteTracksByIDIn500
+	}
+	placeholders := strings.Repeat("?,", n)
+	return "DELETE FROM tracks WHERE id IN (" + placeholders[:len(placeholders)-1] + ")"
+}
+
+var deleteTracksByIDIn500 = "DELETE FROM tracks WHERE id IN (" + strings.TrimSuffix(strings.Repeat("?,", 500), ",") + ")"
+
 // OrphanReport counts rows in tables keyed by track ID that point at tracks
 // no longer present in the library.
 type OrphanReport struct {

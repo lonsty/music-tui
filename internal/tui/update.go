@@ -137,6 +137,9 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return a, nil
 
+	case duplicatesRemovedMsg:
+		return a, a.applyDuplicatesRemoved(msg)
+
 	case playResultMsg:
 		if msg.err != nil {
 			// Automatic advancement skips bad tracks: try the next candidate

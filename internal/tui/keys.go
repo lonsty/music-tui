@@ -131,7 +131,9 @@ func (a *App) closeOverlay() {
 		a.tpFavoritesOnly = false
 		a.tpFiltered = nil
 	case overlayDuplicates, overlayDuplicatesSearch:
-		// Filter and query are transient; the sort preference persists.
+		// Filter, query and any pending remove confirmation are transient;
+		// the sort preference persists.
+		a.dupRemoveArmedAt = time.Time{}
 		a.dupOrder = nil
 		a.dupFiltered = nil
 		a.dupSortUndo = nil

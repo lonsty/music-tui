@@ -686,6 +686,9 @@ type DuplicatesState struct {
 	// dupFavoritesOnly keeps only duplicate groups with a favorite member
 	// (F, session-only; cleared when the overlay closes).
 	dupFavoritesOnly bool
+	// dupRemoveArmedAt is when the first X of the remove-duplicates
+	// confirmation was pressed; zero when the confirmation is not active.
+	dupRemoveArmedAt time.Time
 }
 
 // ListeningStatsState holds the aggregated play-log statistics shown by the
