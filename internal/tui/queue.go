@@ -101,11 +101,27 @@ func (a *App) appendVisibleToQueue(ctx TrackListContext) {
 	if n <= 0 {
 		return
 	}
-	snap := a.captureQueueUndo(undoQueueEnqueueOp)
-	seen := make(map[string]struct{}, n)
-	added := 0
+	ids := make([]string, 0, n)
 	for pos := 0; pos < n; pos++ {
-		id := ctx.TrackAt(pos).ID
+		ids = append(ids, ctx.TrackAt(pos).ID)
+	}
+	a.appendVisibleIDsToQueue(ids)
+}
+
+// appendVisibleIDsToQueue appends every ID in ids (in display order) to the
+// tail of the play queue, skipping empty IDs, IDs repeated inside ids and
+// tracks already queued.  It records one 5-second undo snapshot for the whole
+// batch and reports the number of newly queued tracks; a batch that adds
+// nothing leaves the queue and any pending undo snapshot untouched and
+// reports the duplicate notice.
+func (a *App) appendVisibleIDsToQueue(ids []string) {
+	if len(ids) == 0 {
+		return
+	}
+	snap := a.captureQueueUndo(undoQueueEnqueueOp)
+	seen := make(map[string]struct{}, len(ids))
+	added := 0
+	for _, id := range ids {
 		if id == "" {
 			continue
 		}
@@ -125,6 +141,24 @@ func (a *App) appendVisibleToQueue(ctx TrackListContext) {
 	a.commitQueueUndo(snap)
 	a.statusMsg = fmt.Sprintf(T("queue_added_many"), added)
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+}
+
+// appendVisibleTracksToQueue appends the tracks (in display order) to the
+// queue, skipping tracks that no longer exist in the library (snapshots such
+// as play history or statistics may reference removed tracks).
+func (a *App) appendVisibleTracksToQueue(tracks []library.Track) {
+	if len(tracks) == 0 {
+		return
+	}
+	ids := make([]string, 0, len(tracks))
+	for i := range tracks {
+		id := tracks[i].ID
+		if id == "" || a.findTrackByID(id) == nil {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	a.appendVisibleIDsToQueue(ids)
 }
 
 // enqueueTrackFeedback inserts track into the play queue (front for "play

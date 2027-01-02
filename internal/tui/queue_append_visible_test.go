@@ -157,9 +157,21 @@ func TestAppendVisibleEmptyListNoop(t *testing.T) {
 
 func TestAppendVisibleKeymapScope(t *testing.T) {
 	a, _, _ := queueVisibleTestApp(t, "Alpha")
-	// Queue overlay does not resolve A to queue.append_visible.
+	// Queue overlay does not resolve A to queue.append_visible (its visible
+	// entries are already queued), while the history/stats overlay search
+	// input scopes keep A as plain text input.
 	a.activeOvl = overlayQueue
 	if action, ok := registry.Resolve(a.activeScopes(), runeMsg("A"), a); ok && action == actionQueueAppendVisible {
 		t.Fatal("queue overlay should not resolve A to queue.append_visible")
+	}
+	for _, ovl := range []overlay{overlayRecentSearch, overlayTopPlayedSearch, overlayDuplicatesSearch, overlayListeningStatsSearch} {
+		a.activeOvl = ovl
+		if action, ok := registry.Resolve(a.activeScopes(), runeMsg("A"), a); ok && action == actionQueueAppendVisible {
+			t.Fatalf("overlay %v search scope resolved A to queue.append_visible", ovl)
+		}
+	}
+	a.activeOvl = overlayHelp
+	if action, ok := registry.Resolve(a.activeScopes(), runeMsg("A"), a); ok && action == actionQueueAppendVisible {
+		t.Fatal("help overlay should not resolve A to queue.append_visible")
 	}
 }

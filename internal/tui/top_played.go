@@ -467,6 +467,8 @@ func (a *App) handleTopPlayedAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			}
 			a.keepTopPlayedCursorVisible()
 		}
+	case actionQueueAppendVisible:
+		a.appendVisibleTracksToQueue(a.topPlayedDisplayedTracks())
 	case actionTopPlayedExport:
 		return a.cmdExportTracks(T("top_played_title"), a.topPlayedDisplayedTracks())
 	case actionTopPlayedSavePlaylist:

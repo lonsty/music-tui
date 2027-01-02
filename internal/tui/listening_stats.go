@@ -438,6 +438,9 @@ func (a *App) handleListeningStatsAction(action ActionID, msg tea.KeyMsg) tea.Cm
 			return nil
 		}
 		a.enqueueTrackFeedback(*track, action == actionListeningStatsQInsert)
+	case actionQueueAppendVisible:
+		tracks := store.ListeningStatsTracksWithPlays(a.listeningStatsVisibleRows(), a.listeningStatsFilteredTracks(), a.lsQuery, a.playCountLookupForQuery(a.lsQuery))
+		a.appendVisibleTracksToQueue(tracks)
 	case actionListeningStatsExport:
 		if grp, ok := a.listeningStatsCursorGroup(); ok {
 			return a.cmdExportTracks(listeningStatsGroupExportName(grp), a.listeningStatsGroupTracks(grp))

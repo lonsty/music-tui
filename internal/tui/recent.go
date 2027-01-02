@@ -536,6 +536,8 @@ func (a *App) handleRecentAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			}
 			a.keepRecentCursorVisible()
 		}
+	case actionQueueAppendVisible:
+		a.appendVisibleTracksToQueue(a.recentDisplayedTracks())
 	case actionReplayExport:
 		return a.cmdExportTracks(T("recent_title"), a.recentDisplayedTracks())
 	case actionReplaySavePlaylist:

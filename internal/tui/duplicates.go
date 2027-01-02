@@ -738,6 +738,8 @@ func (a *App) handleDuplicatesAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		return a.openAddToPlaylistOverlay([]string{best.ID})
 	case actionJumpPlaying:
 		a.jumpDuplicatesToPlaying()
+	case actionQueueAppendVisible:
+		a.appendVisibleTracksToQueue(a.duplicatesBestTracks())
 	case actionDuplicatesExportM3U:
 		return a.cmdExportTracks(T("duplicates_title"), a.duplicatesBestTracks())
 	case actionDuplicatesExportAllM3U:
