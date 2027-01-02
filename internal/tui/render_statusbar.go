@@ -278,69 +278,37 @@ func (a *App) renderStatusBar() string {
 
 	var sb strings.Builder
 	sb.Grow(prefixW + total + 64)
+	rec := statusChipRecorder{a: a}
 	if tc {
 		writeStyledOpen(&sb, overlay0, "", false)
 	}
 	sb.WriteByte(' ')
-	if tc {
-		writeChip(&sb, blue, surface0, true, stateLabelText)
-	} else {
-		sb.WriteString(stateLabelText)
-	}
-	if retroText != "" {
-		if tc {
-			sb.WriteString("  ")
-			writeChip(&sb, blue, surface0, true, retroText)
-		} else {
-			sb.WriteString("  ")
-			sb.WriteString(retroText)
+	rec.relX = 1
+	writeBadge := func(action ActionID, text string) {
+		if text == "" {
+			return
 		}
-	}
-	if chipText != "" {
-		if tc {
+		if rec.relX > 1 {
 			sb.WriteString("  ")
-			writeChip(&sb, blue, surface0, true, chipText)
-		} else {
-			sb.WriteString("  ")
-			sb.WriteString(chipText)
+			rec.relX += 2
 		}
-	}
-	if queueText != "" {
+		start := rec.relX
 		if tc {
-			sb.WriteString("  ")
-			writeChip(&sb, blue, surface0, true, queueText)
+			writeChip(&sb, blue, surface0, true, text)
 		} else {
-			sb.WriteString("  ")
-			sb.WriteString(queueText)
+			sb.WriteString(text)
 		}
+		w := strWidth(text)
+		rec.record(action, start, w)
+		rec.relX += w
 	}
-	if offsetText != "" {
-		if tc {
-			sb.WriteString("  ")
-			writeChip(&sb, blue, surface0, true, offsetText)
-		} else {
-			sb.WriteString("  ")
-			sb.WriteString(offsetText)
-		}
-	}
-	if sleepText != "" {
-		if tc {
-			sb.WriteString("  ")
-			writeChip(&sb, blue, surface0, true, sleepText)
-		} else {
-			sb.WriteString("  ")
-			sb.WriteString(sleepText)
-		}
-	}
-	if speedText != "" {
-		if tc {
-			sb.WriteString("  ")
-			writeChip(&sb, blue, surface0, true, speedText)
-		} else {
-			sb.WriteString("  ")
-			sb.WriteString(speedText)
-		}
-	}
+	writeBadge(actionPause, stateLabelText)
+	writeBadge(actionLofiDown, retroText)
+	writeBadge(actionChip, chipText)
+	writeBadge(actionQueueOpen, queueText)
+	writeBadge(actionResetLyricsOffset, offsetText)
+	writeBadge(actionSleepCancel, sleepText)
+	writeBadge(actionSpeedReset, speedText)
 	if msgText != "" {
 		if tc {
 			sb.WriteString(" ")
@@ -351,6 +319,7 @@ func (a *App) renderStatusBar() string {
 		}
 	}
 	sb.WriteString("  ")
+	rec.publish()
 	for _, h := range kept {
 		if tc {
 			writeChip(&sb, subtext1, surface0, true, " ", h.key, " ")
@@ -462,6 +431,29 @@ func (a *App) renderStatusBarQuantized(displayState audio.State) string {
 		total -= hintWidth(kept[len(kept)-1])
 		kept = kept[:len(kept)-1]
 	}
+
+	// Record the clickable badge rectangles on the quantised path too: the
+	// prefix is written chip-by-chip below so the relative columns match
+	// the final line exactly.
+	rec := statusChipRecorder{a: a}
+	relX := 1
+	writeQuantChip := func(action ActionID, chip string) {
+		if chip == "" {
+			return
+		}
+		text := chip[2:]
+		w := strWidth(text)
+		rec.record(action, relX, w)
+		relX += 2 + w
+	}
+	writeQuantChip(actionPause, stateChipStr)
+	writeQuantChip(actionLofiDown, retroChip)
+	writeQuantChip(actionChip, chipChip)
+	writeQuantChip(actionQueueOpen, queueChip)
+	writeQuantChip(actionResetLyricsOffset, offsetChip)
+	writeQuantChip(actionSleepCancel, sleepChip)
+	writeQuantChip(actionSpeedReset, speedChip)
+	rec.publish()
 
 	var sb strings.Builder
 	for _, h := range kept {

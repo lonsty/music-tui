@@ -97,6 +97,10 @@ type App struct {
 	// footer chips for the most recent frame.
 	frameFooterHits []footerChipHit
 
+	// frameStatusHits records the terminal rectangles of clickable status-bar
+	// badges for the most recent frame.
+	frameStatusHits []statusChipHit
+
 	// controlBarRel is the pending panel-relative geometry of the clickable
 	// player control icons recorded while a player panel builds its content.
 	controlBarRel controlBarRel

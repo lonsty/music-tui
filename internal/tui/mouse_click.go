@@ -100,6 +100,62 @@ type footerChipHit struct {
 	y      int // terminal row
 }
 
+// statusChipHit is one clickable status-bar badge in terminal cell
+// coordinates for the most recent frame.
+type statusChipHit struct {
+	action ActionID
+	x0, x1 int // inclusive terminal columns
+	y      int // terminal row
+}
+
+// statusChipRecorder collects clickable badge spans while a status bar is
+// written, tracking the relative column from the status line start.  The
+// spans are published to frameStatusHits on the last terminal row once the
+// status bar is complete.
+type statusChipRecorder struct {
+	a     *App
+	relX  int
+	spans []statusChipRel
+}
+
+// statusChipRel is one clickable status-bar badge in columns relative to the
+// status-bar line start.
+type statusChipRel struct {
+	action ActionID
+	x0, x1 int // inclusive relative columns
+}
+
+// record registers a badge occupying width columns starting at the given
+// relative column.
+func (r *statusChipRecorder) record(action ActionID, start, width int) {
+	if action == "" || width <= 0 {
+		return
+	}
+	r.spans = append(r.spans, statusChipRel{action: action, x0: start, x1: start + width - 1})
+}
+
+// publish converts the collected relative spans to terminal coordinates on
+// the bottom status-bar row and appends them to frameStatusHits.
+func (r *statusChipRecorder) publish() {
+	if len(r.spans) == 0 || r.a.H <= 0 || r.a.W <= 0 {
+		return
+	}
+	y := r.a.H - 1
+	for _, sp := range r.spans {
+		x0, x1 := sp.x0, sp.x1
+		if x0 < 0 {
+			x0 = 0
+		}
+		if x1 >= r.a.W {
+			x1 = r.a.W - 1
+		}
+		if x1 < x0 {
+			continue
+		}
+		r.a.frameStatusHits = append(r.a.frameStatusHits, statusChipHit{action: sp.action, x0: x0, x1: x1, y: y})
+	}
+}
+
 // recordFooterChipHit appends one terminal-coordinate footer chip hit.
 func (a *App) recordFooterChipHit(action ActionID, x0, x1, y int) {
 	if action == "" || x1 < x0 || y < 0 {
@@ -314,11 +370,28 @@ func (a *App) handleControlBarClick(x, y int) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// handleLeftClick runs the action of a footer chip under (x, y), else moves
-// the cursor to the data row under (x, y) when the last frame's recorded hit
-// region covers the point.  Clicks on chrome (headers, dividers, non-chip
-// footers, borders) or outside the focused surface are ignored.  Returns a
-// command when the click triggers playback or runs a command action.
+// handleStatusChipClick runs the action of the status-bar badge under
+// (x, y), when the most recent frame recorded one.  Badges map to the same
+// actions as their keyboard shortcuts through the shared global handler.
+func (a *App) handleStatusChipClick(x, y int) (tea.Cmd, bool) {
+	for _, h := range a.frameStatusHits {
+		if y != h.y || x < h.x0 || x > h.x1 {
+			continue
+		}
+		if cmd, handled := a.globalAction(h.action, tea.KeyMsg{}); handled {
+			return cmd, true
+		}
+		return nil, true
+	}
+	return nil, false
+}
+
+// handleLeftClick runs the action of a footer chip, status-bar badge or
+// player control icon under (x, y); otherwise it moves the cursor to the data
+// row under (x, y) when the last frame's recorded hit region covers the
+// point.  Clicks on chrome (headers, dividers, non-chip footers, borders) or
+// outside the focused surface are ignored.  Returns a command when the click
+// triggers playback or runs a command action.
 func (a *App) handleLeftClick(x, y int) tea.Cmd {
 	if cmd := a.handleSeekBarClick(x, y); cmd != nil {
 		return cmd
@@ -338,6 +411,8 @@ func (a *App) handleLeftClick(x, y int) tea.Cmd {
 		if cmd, ok := a.handleFooterChipClick(x, y); ok {
 			return cmd
 		}
+	} else if cmd, ok := a.handleStatusChipClick(x, y); ok {
+		return cmd
 	}
 	h := a.frameHit
 	if !h.valid || h.kind == hitNone {
