@@ -164,10 +164,11 @@ func topPlayedSortLabel(o topPlayedSortOrder) string {
 	}
 }
 
-// overlaySortChip renders an overlay title sort chip: the localized field
-// label plus the ↓ suffix when descending, dimmed like the window chip.
-// Ascii terminals get plain text without SGR sequences.
-func overlaySortChip(label string, desc bool) string {
+// sortFieldChip renders a list or overlay header sort chip: the localized
+// field label plus the ↓ suffix when descending, dimmed like the window chip.
+// Ascii terminals get plain text without SGR sequences.  Callers return ""
+// for the default ascending order.
+func sortFieldChip(label string, desc bool) string {
 	if desc {
 		label += " " + T("sort_desc_suffix")
 	}
@@ -175,6 +176,11 @@ func overlaySortChip(label string, desc bool) string {
 		return "  " + label
 	}
 	return ansiStyled("  "+label, subtext0, "", true)
+}
+
+// overlaySortChip renders an overlay title sort chip with the shared style.
+func overlaySortChip(label string, desc bool) string {
+	return sortFieldChip(label, desc)
 }
 
 // recentOverlaySortChip returns the recent-overlay title chip for a

@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/lonsty/music-tui/internal/library"
 )
 
 // searchFilterChip returns the header chip showing the active search filter
@@ -55,6 +57,47 @@ func (a *App) overlayFavoritesOnlyChip(on bool) string {
 		return ""
 	}
 	return ansiStyled("  "+T("favorites_only_chip"), yellow, "", true) + " " + a.renderChip(actionFavoritesOnly)
+}
+
+// localSortChip returns the Local library track list header sort chip for a
+// non-default sort field or descending direction, or "" for the default
+// artist/album ascending order.
+func (a *App) localSortChip() string {
+	if a.sortOrder == library.SortArtistAlbum && !a.sortDesc {
+		return ""
+	}
+	return sortFieldChip(sortOrderLabel(a.sortOrder), a.sortDesc)
+}
+
+// playlistSortChip returns the playlist track-level header sort chip for a
+// non-default sort field or descending direction, or "" for the default.
+func (a *App) playlistSortChip() string {
+	if a.plSortOrder == library.SortArtistAlbum && !a.plSortDesc {
+		return ""
+	}
+	return sortFieldChip(sortOrderLabel(a.plSortOrder), a.plSortDesc)
+}
+
+// playlistListSortChip returns the playlist list header sort chip for a
+// chosen field or descending order, or "" for the default ascending order.
+func (a *App) playlistListSortChip() string {
+	if a.plListSort == playlistListSortDefault && !a.plListSortDesc {
+		return ""
+	}
+	return sortFieldChip(playlistListSortLabel(a.plListSort), a.plListSortDesc)
+}
+
+// playlistOverlaySortChip returns the add-to-playlist overlay title sort chip
+// (or the reverse chip while ovlSortRev is active), or "" when the overlay
+// uses the default ascending order.
+func (a *App) playlistOverlaySortChip() string {
+	if a.ovlSortOrder == playlistListSortDefault && !a.ovlSortDesc && !a.ovlSortRev {
+		return ""
+	}
+	if a.ovlSortRev {
+		return sortFieldChip(T("hint_reverse"), false)
+	}
+	return sortFieldChip(playlistListSortLabel(a.ovlSortOrder), a.ovlSortDesc)
 }
 
 // renderSharedTrackList renders a track-list panel using the supplied
@@ -148,6 +191,17 @@ func (a *App) renderSharedTrackList(ctx TrackListContext, innerW, innerH int) st
 			}
 			if ctx.ShowAddedWindowChip {
 				filterChip += a.addedWindowChip()
+			}
+		}
+		// Sort chip: shown only when the active sort is non-default or
+		// descending and the header has width budget for it; a narrow header
+		// drops the chip instead of overflowing or wrapping.
+		if ctx.SortChip != nil && !searchActive {
+			if chip := ctx.SortChip(); chip != "" {
+				baseW := strWidth(title) + countW + durW + strWidth(filterChip) + strWidth(ctx.HeaderRight())
+				if baseW+strWidth(chip) <= innerW {
+					filterChip += chip
+				}
 			}
 		}
 

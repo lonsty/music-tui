@@ -66,6 +66,10 @@ type TrackListContext struct {
 	// ShowAddedWindowChip makes the header show the recently-added window
 	// chip when a Local library window is active.
 	ShowAddedWindowChip bool
+	// SortChip returns the header sort chip for a non-default sort field or
+	// descending order, or "" for the default ascending order.  It is called
+	// once per frame so it always reflects the live sort state.
+	SortChip func() string
 
 	// ── Action callbacks ──────────────────────────────────────────────────────
 

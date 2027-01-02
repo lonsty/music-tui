@@ -91,6 +91,12 @@ func (a *App) renderPlaylistListLevel(innerW, innerH int) string {
 		if a.plListMissingOnly {
 			filterChip += ansiStyled("  "+T("playlist_missing_only_chip"), yellow, "", true) + " " + a.renderChip(actionPlaylistListFilterMissing)
 		}
+		if chip := a.playlistListSortChip(); chip != "" {
+			baseW := strWidth(iconWithSpace(iconPlaylist())) + strWidth(T("playlist_header")) + strWidth(filterChip)
+			if baseW+strWidth(chip) <= innerW {
+				filterChip += chip
+			}
+		}
 		headerWritten := false
 		if profile == "TrueColor" || profile == "Ascii" {
 			titleIcon := iconWithSpace(iconPlaylist())

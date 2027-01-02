@@ -45,6 +45,7 @@ func (a *App) playlistTrackCtx() TrackListContext {
 		UseMarquee:        true,
 		ShowSearchBar:     true,
 		ShowFavoritesChip: true,
+		SortChip:          a.playlistSortChip,
 
 		// ── Key callbacks ─────────────────────────────────────────────────
 		OnEnter: func(a *App, pos int) tea.Cmd {
