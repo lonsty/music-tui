@@ -716,6 +716,16 @@ func main() {
 		_ = st.Close()
 		os.Exit(code)
 	}
+	if cli.dedupeQueue {
+		code := runDedupeQueue(st, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
+	if cli.queuePruneDuplicates {
+		code := runQueuePruneDuplicates(st, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
 	if cli.queuePrune {
 		code := runQueuePrune(st, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()

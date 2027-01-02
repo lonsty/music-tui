@@ -3345,7 +3345,7 @@ func TestHelpIsGroupedAndComplete(t *testing.T) {
 		"--import-backup", "--dedupe-playlist", "--dedupe-all-playlists", "--get-setting", "--set-setting",
 		"--save-queue-playlist", "--create-playlist", "--clear-lyrics-cache", "--lyrics-cache-info", "--queue-remove", "--queue-remove-playlist", "--queue-remove-search",
 		"--favorite", "--favorite-search", "--favorite-playlist", "--unfavorite-playlist", "--favorite-group", "--unfavorite-search", "--unfavorite", "--list-favorites", "--list-favorites-json", "--clear-favorites",
-		"--queue-prune", "--queue-missing-last", "--queue-move", "--queue-insert", "--queue-insert-search", "--to-index", "--queue-reverse",
+		"--queue-prune", "--queue-prune-duplicates", "--queue-missing-last", "--queue-move", "--queue-insert", "--queue-insert-search", "--to-index", "--queue-reverse",
 		"--list-lyrics-offsets", "--list-lyrics-offsets-json", "--search-json", "--sort-by-field", "--sort-desc", "--dry-run", "--sort-queue", "--queue-playlist", "--queue-playlist-insert", "--queue-playlist-next", "--missing-files", "--missing-files-json", "--prune-missing", "--prune-duplicates", "--duplicate-report", "--duplicate-report-json", "--duplicate-report-m3u-all", "--cover-cache-info", "--clear-cover-cache", "--paths", "--paths-json", "--session", "--session-json", "--limit", "--check-db", "--check-db-json", "--db-orphans", "--db-orphans-json", "--prune-orphans", "--vacuum-db", "--scrobble-export", "--scrobble-export-json", "--completion", "--playlist-add-search", "--playlist-remove-search", "--query", "--absolute", "--csv", "--playlist-diff-json", "--shuffle-queue", "--reverse-playlist", "--lyrics-export", "--lyrics-export-json", "--move-playlist", "--to-position", "--dedupe-queue", "--remove-history", "--remove-history-search", "--remove-history-playlist", "--remove-stats-playlist", "--remove-play-log-playlist", "--remove-search-history", "--remove-stats", "--remove-stats-search", "--remove-play-log", "--remove-play-log-search", "--move-playlist-track",
 	}
 	for _, f := range flags {
@@ -3377,6 +3377,7 @@ func TestHelpIsGroupedAndComplete(t *testing.T) {
 		"--listening-stats-export-albums":  "  Library:",
 		"--listening-stats-export-genres":  "  Library:",
 		"--prune-duplicates":               "  Library:",
+		"--queue-prune-duplicates":         "  Play queue:",
 		"--export-backup":                  "  Settings & data:",
 	} {
 		if got := sectionOf(flag); got != want {

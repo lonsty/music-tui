@@ -876,6 +876,7 @@ pkill xbindkeys; xbindkeys
 | `--queue-reverse` | 反转队列顺序（支持 `--dry-run`） |
 | `--shuffle-queue` | 随机重排持久化队列（含缺失条目，Fisher-Yates；支持 `--dry-run`） |
 | `--dedupe-queue` | 移除持久化队列中的重复条目（保留首次出现顺序，含悬空 ID；支持 `--dry-run`） |
+| `--queue-prune-duplicates` | 移除持久化队列中同一歌曲身份（与 `--duplicate-report` 相同的小写艺术家 / 专辑 / 标题）的各组中除音质最高条目外的副本（同音质取队列中最先出现者）；悬空 ID 与不重复条目保持原位，并清理 `queue_skipped` 中被删 ID 的跳过标记（支持 `--dry-run` 只打印 `Would remove N duplicate tracks from the queue`） |
 | `--queue-playlist <名称>` | 把歌单曲目按顺序追加到队列末尾，跳过已在队列的曲目（支持 `--dry-run`；可配合 `--query <查询>` 只入队匹配曲目，`--sort-by <字段>` 排序、`--limit <N>` 截断） |
 | `--queue-playlist-insert <名称> --to-index <下标>` | 按歌单顺序取曲目（可用 `--query <查询>` 过滤、`--sort-by <字段>` 排序与 `--limit <N>` 截断），跳过已在队列中的曲目，插入持久化队列的 0 起始下标（越界夹紧到 `[0, 队列长度]`），打印 `Inserted N tracks into the queue at position <下标+1>`；支持 `--dry-run` 仅打印 `Would insert ...` 预览；未知歌单退出 1，缺少名称或 `--to-index`、下标为负或与其他队列写模式组合时退出 2 |
 | `--queue-playlist-next <名称>` | 把歌单曲目中尚未入队的曲目按顺序插入队头（下一批播放；支持 `--dry-run`；可配合 `--query <查询>` 只入队匹配曲目，`--sort-by <字段>` 排序、`--limit <N>` 截断） |

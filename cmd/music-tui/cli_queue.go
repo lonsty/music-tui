@@ -619,6 +619,85 @@ func runDedupeQueue(st *store.Store, dryRun bool, stdout, stderr io.Writer) int 
 	return 0
 }
 
+// runQueuePruneDuplicates removes the non-best copies of every duplicate
+// song identity from the persisted play queue.  Queue entries that resolve to
+// library tracks are grouped by library.DuplicateIdentity; groups with two or
+// more entries keep the highest-quality entry (the earliest one on ties) and
+// drop the rest.  Dangling IDs and unique entries keep their original
+// positions.  Skip markers of removed entries are dropped from
+// queue_skipped.  With dryRun it only prints how many entries would go.
+func runQueuePruneDuplicates(st *store.Store, dryRun bool, stdout, stderr io.Writer) int {
+	ids, byID, err := queueTrackEntries(st)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: queue prune duplicates: %v\n", err)
+		return 1
+	}
+	type dupMember struct {
+		pos     int
+		quality int
+		id      string
+	}
+	members := make(map[string][]dupMember)
+	for pos, id := range ids {
+		tr, ok := byID[id]
+		if !ok {
+			continue
+		}
+		key := library.DuplicateIdentity(tr)
+		members[key] = append(members[key], dupMember{pos: pos, quality: library.QualityOf(tr.Format()), id: id})
+	}
+	dropPos := make(map[int]struct{})
+	dropID := make(map[string]struct{})
+	for _, group := range members {
+		if len(group) < 2 {
+			continue
+		}
+		best := 0
+		for i := 1; i < len(group); i++ {
+			if group[i].quality > group[best].quality {
+				best = i
+			}
+		}
+		for i, m := range group {
+			if i == best {
+				continue
+			}
+			dropPos[m.pos] = struct{}{}
+			dropID[m.id] = struct{}{}
+		}
+	}
+	removed := len(dropPos)
+	if dryRun {
+		_, _ = fmt.Fprintf(stdout, "Would remove %d duplicate tracks from the queue\n", removed)
+		return 0
+	}
+	if removed == 0 {
+		_, _ = fmt.Fprintf(stdout, "Removed 0 duplicate tracks from the queue\n")
+		return 0
+	}
+	kept := make([]string, 0, len(ids)-removed)
+	for pos, id := range ids {
+		if _, drop := dropPos[pos]; drop {
+			continue
+		}
+		kept = append(kept, id)
+	}
+	if err := saveQueueIDs(st, kept); err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: save queue: %v\n", err)
+		return 1
+	}
+	if raw, err := st.GetSetting(store.KeyQueueSkipped); err == nil {
+		if next, changed := pruneQueueSkippedRaw(raw, dropID); changed {
+			if err := st.SetSetting(store.KeyQueueSkipped, next); err != nil {
+				_, _ = fmt.Fprintf(stderr, "music-tui: save queue: %v\n", err)
+				return 1
+			}
+		}
+	}
+	_, _ = fmt.Fprintf(stdout, "Removed %d duplicate tracks from the queue\n", len(ids)-len(kept))
+	return 0
+}
+
 // runQueuePrune removes queued IDs that no longer exist in the library while
 // keeping the remaining entries in order.
 func runQueuePrune(st *store.Store, dryRun bool, stdout, stderr io.Writer) int {
