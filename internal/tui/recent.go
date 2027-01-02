@@ -329,16 +329,6 @@ func (a *App) recentSearchScope() bool {
 	return a.activeOvl == overlayRecentSearch
 }
 
-// recentMatches reports whether the history track at real index idx matches
-// the raw search query using the shared library search semantics (field
-// prefixes and the default title / artist / album-artist / album match).
-func (a *App) recentMatches(idx int, raw string) bool {
-	if idx < 0 || idx >= len(a.recentTracks) {
-		return false
-	}
-	return a.matchTrackQueryInStats(a.recentTracks[idx], raw)
-}
-
 // rebuildRecentFiltered recomputes rFiltered from the windowed base using the
 // active search query and favorites-only filter, keeping the cursor on the
 // previously selected real entry when it still passes.  When neither filter is
@@ -354,12 +344,16 @@ func (a *App) rebuildRecentFiltered() {
 		prevReal = a.rFiltered[a.recentCursor]
 	}
 	base := a.recentBaseIndices()
+	var plan *library.TrackMatchPlan
+	if a.rQuery != "" {
+		plan = compileTrackQuery(a.rQuery)
+	}
 	idxs := make([]int, 0, len(base))
 	for _, i := range base {
 		if a.rFavoritesOnly && !a.favoriteID(a.recentTracks[i].ID) {
 			continue
 		}
-		if a.rQuery != "" && !a.recentMatches(i, a.rQuery) {
+		if a.rQuery != "" && !a.planMatchesTrack(plan, a.recentTracks[i]) {
 			continue
 		}
 		idxs = append(idxs, i)

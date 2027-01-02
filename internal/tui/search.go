@@ -72,9 +72,27 @@ func tokenASCIIFlags(tokens []searchToken) []bool { return library.TokenASCIIFla
 func matchTrackQuery(t library.Track, raw string) bool { return library.MatchTrackQuery(t, raw) }
 
 // matchTrackQueryInStats matches t against raw using the loaded play-count
-// map so k: tokens work everywhere in the TUI.
+// map so k: tokens work everywhere in the TUI.  Single-track callers compile
+// raw on demand; scanning loops hoist compileTrackQuery out of the loop.
 func (a *App) matchTrackQueryInStats(t library.Track, raw string) bool {
-	return library.MatchTrackQueryPlays(t, raw, searchPlayCount(a.playCounts, t.ID))
+	return a.planMatchesTrack(compileTrackQuery(raw), t)
+}
+
+// compileTrackQuery compiles raw once for scanning many candidate tracks.
+// A nil plan matches every track (empty query); otherwise the plan is built
+// with the same tokenisation and ASCII flags as selectTrackIndicesWithStats.
+func compileTrackQuery(raw string) *library.TrackMatchPlan {
+	tokens := tokenizeSearch(raw)
+	if len(tokens) == 0 {
+		return nil
+	}
+	return library.NewTrackMatchPlan(tokens, tokenASCIIFlags(tokens))
+}
+
+// planMatchesTrack reports whether t satisfies a compiled plan with plays
+// consulted by k: tokens.  A nil plan matches every track.
+func (a *App) planMatchesTrack(plan *library.TrackMatchPlan, t library.Track) bool {
+	return plan.MatchPlays(t, searchPlayCount(a.playCounts, t.ID))
 }
 
 // ensurePlayCountsForQuery lazily loads the play-count snapshot when a k:

@@ -264,17 +264,25 @@ func (a *App) queueFilterVisible() bool {
 	return a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly
 }
 
-// queueEntryVisible reports whether the queue entry id passes the active
-// query and hide-skipped filter.
-func (a *App) queueEntryVisible(id string) bool {
+// queueEntryVisibleWithPlan reports whether the queue entry id passes the
+// active query and hide-skipped filter.  plan is a pre-compiled query plan
+// shared across a whole filter rebuild (nil compiles the active query on
+// demand when it is non-empty).
+func (a *App) queueEntryVisibleWithPlan(id string, plan *library.TrackMatchPlan) bool {
 	if a.qHideSkipped && a.isQueueSkipped(id) {
 		return false
 	}
 	if a.qFavoritesOnly && !a.favoriteID(id) {
 		return false
 	}
-	if a.qQuery != "" && !a.queueMatches(id, a.qQuery) {
-		return false
+	if a.qQuery != "" {
+		if plan == nil {
+			plan = compileTrackQuery(a.qQuery)
+		}
+		pos := a.trackPos(id)
+		if pos < 0 || pos >= len(a.tracks) || !a.planMatchesTrack(plan, a.tracks[pos]) {
+			return false
+		}
 	}
 	return true
 }
@@ -295,9 +303,13 @@ func (a *App) rebuildQueueVisibleFilter() {
 		a.clampQueueCursor()
 		return
 	}
+	var plan *library.TrackMatchPlan
+	if a.qQuery != "" {
+		plan = compileTrackQuery(a.qQuery)
+	}
 	idxs := make([]int, 0, len(a.ids))
 	for i, id := range a.ids {
-		if a.queueEntryVisible(id) {
+		if a.queueEntryVisibleWithPlan(id, plan) {
 			idxs = append(idxs, i)
 		}
 	}

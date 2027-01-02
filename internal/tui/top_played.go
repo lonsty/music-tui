@@ -216,12 +216,16 @@ func (a *App) rebuildTopPlayedFiltered() {
 		prevReal = a.tpFiltered[a.tpCursor]
 	}
 	base := a.topPlayedBaseIndices()
+	var plan *library.TrackMatchPlan
+	if a.tpQuery != "" {
+		plan = compileTrackQuery(a.tpQuery)
+	}
 	idxs := make([]int, 0, len(base))
 	for _, i := range base {
 		if a.tpFavoritesOnly && !a.favoriteID(a.tpEntries[i].Track.ID) {
 			continue
 		}
-		if a.tpQuery != "" && !a.topPlayedMatches(i, a.tpQuery) {
+		if a.tpQuery != "" && !a.planMatchesTrack(plan, a.tpEntries[i].Track) {
 			continue
 		}
 		idxs = append(idxs, i)
@@ -313,15 +317,6 @@ func (a *App) topPlayedFilterVisible() bool {
 // drives the top-played overlay filter.
 func (a *App) topPlayedSearchScope() bool {
 	return a.activeOvl == overlayTopPlayedSearch
-}
-
-// topPlayedMatches reports whether the entry at real index idx matches the
-// raw query using the shared library search semantics.
-func (a *App) topPlayedMatches(idx int, raw string) bool {
-	if idx < 0 || idx >= len(a.tpEntries) {
-		return false
-	}
-	return a.matchTrackQueryInStats(a.tpEntries[idx].Track, raw)
 }
 
 // applyTopPlayedFilter rebuilds tpFiltered from the shared search input and

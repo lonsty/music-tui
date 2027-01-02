@@ -92,9 +92,13 @@ func (a *App) rebuildDuplicatesDisplay() {
 		a.dupFiltered = nil
 		return
 	}
+	var plan *library.TrackMatchPlan
+	if a.dupQuery != "" {
+		plan = compileTrackQuery(a.dupQuery)
+	}
 	idxs := make([]int, 0, len(order))
 	for _, gidx := range order {
-		if a.duplicatesGroupVisible(gidx) {
+		if a.duplicatesGroupVisibleWithPlan(gidx, plan) {
 			idxs = append(idxs, gidx)
 		}
 	}
@@ -118,11 +122,32 @@ func (a *App) duplicatesGroupFavorite(gidx int) bool {
 // duplicatesGroupVisible reports whether group gidx passes the active search
 // query and favorites-only filter.
 func (a *App) duplicatesGroupVisible(gidx int) bool {
+	return a.duplicatesGroupVisibleWithPlan(gidx, nil)
+}
+
+// duplicatesGroupVisibleWithPlan is duplicatesGroupVisible with a
+// pre-compiled query plan shared across one display rebuild.
+func (a *App) duplicatesGroupVisibleWithPlan(gidx int, plan *library.TrackMatchPlan) bool {
 	if a.dupFavoritesOnly && !a.duplicatesGroupFavorite(gidx) {
 		return false
 	}
-	if a.dupQuery != "" && !a.duplicatesGroupMatches(gidx, a.dupQuery) {
-		return false
+	if a.dupQuery != "" {
+		if plan == nil {
+			plan = compileTrackQuery(a.dupQuery)
+		}
+		if gidx < 0 || gidx >= len(a.dupGroups) {
+			return false
+		}
+		hit := false
+		for i := range a.dupGroups[gidx].Tracks {
+			if a.planMatchesTrack(plan, a.dupGroups[gidx].Tracks[i]) {
+				hit = true
+				break
+			}
+		}
+		if !hit {
+			return false
+		}
 	}
 	return true
 }
@@ -138,20 +163,6 @@ func (a *App) duplicatesBestQuality(gidx int) int {
 		return 0
 	}
 	return library.QualityOf(g.Tracks[g.BestIndex].Format())
-}
-
-// duplicatesGroupMatches reports whether group gidx has any member matching
-// raw.
-func (a *App) duplicatesGroupMatches(gidx int, raw string) bool {
-	if gidx < 0 || gidx >= len(a.dupGroups) {
-		return false
-	}
-	for i := range a.dupGroups[gidx].Tracks {
-		if a.matchTrackQueryInStats(a.dupGroups[gidx].Tracks[i], raw) {
-			return true
-		}
-	}
-	return false
 }
 
 // duplicatesAt returns the group at displayed position pos.
