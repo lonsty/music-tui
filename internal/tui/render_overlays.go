@@ -1331,6 +1331,7 @@ func (a *App) renderQueueOverlay() string {
 	} else {
 		var queueTitle string
 		hiddenChip := ""
+		sortChip := ""
 		{
 			var b strings.Builder
 			if writeOverlayTitleRow(&b, iconWithSpace(iconQueue()), T("queue_title")) {
@@ -1359,6 +1360,12 @@ func (a *App) renderQueueOverlay() string {
 				label := fmt.Sprintf(T("queue_total_duration"), totalLabel)
 				if prefixW+2+strWidth(label) <= innerW {
 					queueTitle += a.renderQueueTotalLabel(label)
+					prefixW += 2 + strWidth(label)
+				}
+			}
+			if a.qQuery == "" {
+				if c := a.queueSortChip(); c != "" && prefixW+strWidth(c) <= innerW {
+					sortChip = c
 				}
 			}
 		}
@@ -1366,6 +1373,7 @@ func (a *App) renderQueueOverlay() string {
 			queueTitle += a.searchFilterChip(a.qQuery)
 		}
 		queueTitle += hiddenChip
+		queueTitle += sortChip
 		titleRows = []string{queueTitle, div}
 	}
 

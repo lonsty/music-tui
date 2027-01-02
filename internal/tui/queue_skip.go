@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
+	"github.com/lonsty/music-tui/internal/library"
 	"github.com/lonsty/music-tui/internal/store"
 )
 
@@ -94,6 +95,24 @@ func (a *App) queueHiddenCount() int {
 		}
 	}
 	return n
+}
+
+// queueSortChip renders the queue overlay title chip shown while the queue is
+// sorted by a non-default field or in descending order: the localized field
+// label plus the ↓ suffix for descending, following the duplicate and
+// playlist overlays.  Returns "" for the default ascending artist/album order.
+func (a *App) queueSortChip() string {
+	if a.queueSortOrder == library.SortArtistAlbum && !a.queueSortDesc {
+		return ""
+	}
+	label := sortOrderLabel(a.queueSortOrder)
+	if a.queueSortDesc {
+		label += " " + T("sort_desc_suffix")
+	}
+	if lipgloss.ColorProfile().Name() == "Ascii" {
+		return "  " + label
+	}
+	return ansiStyled("  "+label, overlay0, "", false)
 }
 
 // queueHideSkippedChip renders the title chip shown while the queue overlay's
