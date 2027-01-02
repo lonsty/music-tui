@@ -308,6 +308,11 @@ func main() {
 		_ = st.Close()
 		os.Exit(code)
 	}
+	if cli.pruneDuplicates {
+		code := runPruneDuplicates(st, cli.exportQuery, cli.sortBy, cli.historyLimit, cli.dryRun, os.Stdout, os.Stderr)
+		_ = st.Close()
+		os.Exit(code)
+	}
 	if cli.duplicateReportM3U != "" && (cli.duplicateReport || cli.duplicateReportJSON) {
 		code := runDuplicateReportM3U(st, cli.duplicateReportM3U, cli.exportQuery, cli.sortBy, cli.historyLimit, cli.absoluteExport, cli.csvExport, cli.dryRun, os.Stdout, os.Stderr)
 		_ = st.Close()

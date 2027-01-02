@@ -325,6 +325,136 @@ func runPruneMissing(st *store.Store, dryRun bool, stdout, stderr io.Writer) int
 	return 0
 }
 
+// pruneDuplicateIDs returns the IDs of the non-best copies of every group in
+// groups, skipping the best member (BestIndex) of each group.  The result is
+// de-duplicated and keeps group and member order.
+func pruneDuplicateIDs(groups []duplicateTrackGroup) []string {
+	seen := make(map[string]struct{})
+	var ids []string
+	for i := range groups {
+		g := &groups[i]
+		if len(g.Tracks) < 2 {
+			continue
+		}
+		for j := range g.Tracks {
+			if j == g.BestIndex {
+				continue
+			}
+			id := g.Tracks[j].ID
+			if id == "" {
+				continue
+			}
+			if _, dup := seen[id]; dup {
+				continue
+			}
+			seen[id] = struct{}{}
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// pruneQueuedIDs returns ids with every ID in drop removed, preserving order,
+// and reports how many entries were removed.
+func pruneQueuedIDs(ids []string, drop map[string]struct{}) ([]string, int) {
+	kept := make([]string, 0, len(ids))
+	removed := 0
+	for _, id := range ids {
+		if _, gone := drop[id]; gone {
+			removed++
+			continue
+		}
+		kept = append(kept, id)
+	}
+	return kept, removed
+}
+
+// pruneQueueSkippedRaw removes every ID in drop from the JSON array stored in
+// the queue_skipped setting, preserving the remaining order.  It returns the
+// new encoded value ("" when no markers remain) and whether it changed.
+func pruneQueueSkippedRaw(raw string, drop map[string]struct{}) (string, bool) {
+	if raw == "" || len(drop) == 0 {
+		return raw, false
+	}
+	var ids []string
+	if err := json.Unmarshal([]byte(raw), &ids); err != nil {
+		return raw, false
+	}
+	kept := make([]string, 0, len(ids))
+	changed := false
+	for _, id := range ids {
+		if _, gone := drop[id]; gone {
+			changed = true
+			continue
+		}
+		kept = append(kept, id)
+	}
+	if !changed {
+		return raw, false
+	}
+	if len(kept) == 0 {
+		return "", true
+	}
+	b, err := json.Marshal(kept)
+	if err != nil {
+		return raw, false
+	}
+	return string(b), true
+}
+
+// runPruneDuplicates removes the non-best copies of every displayed duplicate
+// group (honouring query, sort-by and limit like --duplicate-report), deleting
+// the track rows with their playlist, history, stats, play-log, resume and
+// lyrics-offset references, then dropping the removed IDs from the persisted
+// play queue and skip markers.  With dryRun it only prints how many copies
+// would be removed.
+func runPruneDuplicates(st *store.Store, query, sortBy string, limit int, dryRun bool, stdout, stderr io.Writer) int {
+	groups, err := collectDuplicateGroups(st)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: prune duplicates: %v\n", err)
+		return 1
+	}
+	groups = filterDuplicateGroups(groups, query)
+	groups = sortDuplicateGroups(groups, sortBy)
+	groups = applyLimitGroups(groups, limit)
+	ids := pruneDuplicateIDs(groups)
+	if dryRun {
+		_, _ = fmt.Fprintf(stdout, "Would remove %d duplicate tracks\n", len(ids))
+		return 0
+	}
+	if len(ids) == 0 {
+		_, _ = fmt.Fprintf(stdout, "Removed 0 duplicate tracks\n")
+		return 0
+	}
+	drop := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		drop[id] = struct{}{}
+	}
+	removed, err := st.DeleteTracksByID(ids)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "music-tui: prune duplicates: %v\n", err)
+		return 1
+	}
+	if raw, err := st.GetSetting(store.KeyQueueIDs); err == nil {
+		if kept, n := pruneQueuedIDs(parseQueueIDs(raw), drop); n > 0 {
+			if err := saveQueueIDs(st, kept); err != nil {
+				_, _ = fmt.Fprintf(stderr, "music-tui: save queue: %v\n", err)
+				return 1
+			}
+		}
+	}
+	if raw, err := st.GetSetting(store.KeyQueueSkipped); err == nil {
+		if next, changed := pruneQueueSkippedRaw(raw, drop); changed {
+			if err := st.SetSetting(store.KeyQueueSkipped, next); err != nil {
+				_, _ = fmt.Fprintf(stderr, "music-tui: save queue: %v\n", err)
+				return 1
+			}
+		}
+	}
+	_, _ = fmt.Fprintf(stdout, "Removed %d duplicate tracks\n", removed)
+	return 0
+}
+
 // runDuplicateReportM3U writes the best-format member of every duplicate
 // group (after query and limit) as an M3U file at outPath.  With dryRun it
 // prints the preview line and writes nothing.
