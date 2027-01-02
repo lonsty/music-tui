@@ -318,6 +318,7 @@ func TestMouseClickRecentTopPlayedAndDuplicatesOverlays(t *testing.T) {
 
 func TestMouseClickListeningStatsOverlay(t *testing.T) {
 	a := clickTestApp(4)
+	a.H = 30 // tall enough that the "Top artists" heading row is visible
 	busy := "2026-01-01"
 	a.lsStats = store.ListeningStats{
 		TotalPlays:      9,
@@ -352,7 +353,7 @@ func TestMouseClickListeningStatsOverlay(t *testing.T) {
 		t.Fatalf("lsCursor changed after summary click: %d", a.lsCursor)
 	}
 	// Section heading ("Top artists") is not selectable.
-	headingRow := headerRows + 2 + 1 // after both top tracks: heading
+	headingRow := headerRows + 2 // after both top tracks: heading
 	click(a, x, a.frameHit.rowTop+headingRow)
 	if a.lsCursor != 1 {
 		t.Fatalf("lsCursor changed after heading click: %d", a.lsCursor)

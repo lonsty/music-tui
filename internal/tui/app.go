@@ -90,6 +90,13 @@ type App struct {
 	// of the mini lyrics panel for the most recent frame.
 	frameLyrics hitRegion
 
+	// footerChipRel collects the chip spans of each footer row rendered in the
+	// current frame; the overlay box renderer converts them to frame coordinates.
+	footerChipRel []footerChipRel
+	// frameFooterHits records the terminal rectangles of clickable overlay
+	// footer chips for the most recent frame.
+	frameFooterHits []footerChipHit
+
 	// lyricsRel is the pending panel-relative lyric-line geometry recorded
 	// while the mini lyrics panel builds its content.
 	lyricsRel lyricsHitRel

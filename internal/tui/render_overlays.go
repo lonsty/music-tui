@@ -122,6 +122,13 @@ func (a *App) renderFooterChips(s Scope) string {
 	var sb strings.Builder
 	sb.Grow(16 + len(hints)*28)
 	sb.WriteString("  ")
+	col := 2
+	var chips []footerChipSpan
+	addSpan := func(h keyHint) {
+		w := 2 + strWidth(h.key) + 1 + strWidth(h.label)
+		chips = append(chips, footerChipSpan{action: h.action, x0: col, x1: col + w - 1})
+		col += w + 2
+	}
 	if profile == "TrueColor" || profile == "Ascii" {
 		tc := profile == "TrueColor"
 		for _, h := range hints {
@@ -141,14 +148,24 @@ func (a *App) renderFooterChips(s Scope) string {
 			if tc {
 				sb.WriteString("\x1b[0m")
 			}
+			addSpan(h)
 		}
-		return sb.String()
+		out := sb.String()
+		if len(chips) > 0 {
+			a.footerChipRel = append(a.footerChipRel, footerChipRel{raw: out, plain: ansi.Strip(out), chips: chips})
+		}
+		return out
 	}
 	for _, h := range hints {
 		writeStyled(&sb, lavender, "", true, "❮", h.key, "❯")
 		writeStyled(&sb, overlay0, "", false, " ", h.label, "  ")
+		addSpan(h)
 	}
-	return sb.String()
+	out := sb.String()
+	if len(chips) > 0 {
+		a.footerChipRel = append(a.footerChipRel, footerChipRel{raw: out, plain: ansi.Strip(out), chips: chips})
+	}
+	return out
 }
 
 // renderChip renders one registry chip for inline hints.
@@ -1237,17 +1254,27 @@ func (a *App) renderScrollableOverlayLazy(titleRows []string, total int, rowAt f
 	// fits inside a.W, centring is padding each box line with left/right
 	// spaces and surrounding it with blank lines — write that directly.
 	if boxW > 0 && boxW <= a.W {
+		// The centred box geometry shared by hit regions and footer chips.
+		boxRows := nRows + 4 // border(2) + vertical padding(2)
+		gap := (a.H - topPad) - boxRows
+		top := topPad
+		if gap > 0 {
+			top += gap / 2
+		}
+		left := (a.W - boxW) / 2
 		// Record the visible data-row rectangle for left-click hit testing
 		// using the same centred-box geometry centerBoxDirect applies.
 		if kind := a.overlayHitKind(); kind != hitNone {
-			boxRows := nRows + 4 // border(2) + vertical padding(2)
-			gap := (a.H - topPad) - boxRows
-			top := topPad
-			if gap > 0 {
-				top += gap / 2
-			}
-			left := (a.W - boxW) / 2
 			a.setHitRegion(kind, left+3, left+boxW-4, top+2+len(titleRows), offset, end-offset, total)
+		}
+		// Record clickable footer chip rectangles for title/hint rows.
+		if len(a.footerChipRel) > 0 {
+			for i, r := range titleRows {
+				a.attachFooterRowHits(r, innerW, top, left, i)
+			}
+			for i, r := range hintRows {
+				a.attachFooterRowHits(r, innerW, top, left, len(titleRows)+(end-offset)+i)
+			}
 		}
 		// centerBoxDirect pads every line to exactly a.W columns, so the
 		// caller can skip the terminal-width clip pass.
@@ -1256,6 +1283,46 @@ func (a *App) renderScrollableOverlayLazy(titleRows []string, total int, rowAt f
 	}
 	return strings.Repeat("\n", topPad) +
 		centerBlock(box, a.W, a.H-topPad)
+}
+
+// attachFooterRowHits converts the pending footer chip spans of one rendered
+// overlay row to terminal coordinates.  row is the row text passed to the box
+// renderer (possibly clipped to innerW); rowIndex is its index among the box
+// rows including title rows, so the box's first content row is rowIndex 0 at
+// terminal row top+2.
+func (a *App) attachFooterRowHits(row string, innerW, top, left, rowIndex int) {
+	if len(a.footerChipRel) == 0 || !strings.Contains(row, "❮") {
+		return
+	}
+	plainRow := ansi.Strip(row)
+	rowW := strWidth(plainRow)
+	if rowW > innerW {
+		rowW = innerW
+	}
+	for i := range a.footerChipRel {
+		rel := &a.footerChipRel[i]
+		if rel.used {
+			continue
+		}
+		if plainRow != rel.plain {
+			continue
+		}
+		// rowW is the visible row width after clipping to innerW.  Chips that
+		// start past the visible width are dropped and chips cut by the clip
+		// end at the last visible column.
+		for _, c := range rel.chips {
+			if c.x0 >= rowW {
+				continue
+			}
+			x1 := c.x1
+			if x1 >= rowW {
+				x1 = rowW - 1
+			}
+			a.recordFooterChipHit(c.action, left+3+c.x0, left+3+x1, top+2+rowIndex)
+		}
+		rel.used = true
+		return
+	}
 }
 
 // ── Queue overlay ─────────────────────────────────────────────────────────────

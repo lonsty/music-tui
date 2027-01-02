@@ -75,6 +75,81 @@ type seekBarHit struct {
 	y     int // terminal row of the bar
 }
 
+// footerChipSpan is one clickable key-hint chip of an overlay footer row,
+// recorded in columns relative to the start of the rendered footer string.
+type footerChipSpan struct {
+	action ActionID
+	x0, x1 int // inclusive relative display columns
+}
+
+// footerChipRel is a rendered overlay footer row together with the clickable
+// spans of its chips.  The renderer that draws the footer queues it pending;
+// the overlay box renderer converts the spans to terminal of the centred box.
+type footerChipRel struct {
+	raw   string
+	plain string // ANSI-stripped raw text for row matching
+	chips []footerChipSpan
+	used  bool
+}
+
+// footerChipHit is one clickable overlay footer chip in terminal cell
+// coordinates for the most recent frame.
+type footerChipHit struct {
+	action ActionID
+	x0, x1 int // inclusive terminal columns
+	y      int // terminal row
+}
+
+// recordFooterChipHit appends one terminal-coordinate footer chip hit.
+func (a *App) recordFooterChipHit(action ActionID, x0, x1, y int) {
+	if action == "" || x1 < x0 || y < 0 {
+		return
+	}
+	a.frameFooterHits = append(a.frameFooterHits, footerChipHit{action: action, x0: x0, x1: x1, y: y})
+}
+
+// footerChipAction resolves the action a clicked footer chip runs.  Purely
+// illustrative chips (the help/info scroll hint and close-key hint) map to
+// the equivalent concrete action; every registry footer chip runs its own
+// action through the same keyboard dispatch path.
+func footerChipAction(action ActionID) ActionID {
+	switch action {
+	case actionOverlayScroll:
+		return actionNavDown
+	case actionHelpClose, actionInfoClose:
+		return actionCancel
+	}
+	return action
+}
+
+// handleFooterChipClick runs the action of the footer chip under (x, y), when
+// the most recent frame recorded one.  The action goes through the same
+// global-then-scope dispatch as a keyboard press in the active scope.
+func (a *App) handleFooterChipClick(x, y int) (tea.Cmd, bool) {
+	for _, h := range a.frameFooterHits {
+		if y != h.y || x < h.x0 || x > h.x1 {
+			continue
+		}
+		action := footerChipAction(h.action)
+		msg := tea.KeyMsg{}
+		if cmd, handled := a.globalAction(action, msg); handled {
+			return cmd, true
+		}
+		scopes := a.activeScopes()
+		if len(scopes) == 0 {
+			return nil, true
+		}
+		if isInputScope(scopes[0]) {
+			if a.activeOvl == overlaySettingsSearch {
+				return a.handleSettingsSearchAction(action, msg), true
+			}
+			return a.handleInputAction(action, msg, scopes[0]), true
+		}
+		return a.dispatchAction(action, msg), true
+	}
+	return nil, false
+}
+
 // resetLyricsHit clears the pending mini-lyrics hit geometry at the start of
 // a panel build.
 func (a *App) resetLyricsHit() { a.lyricsRel = lyricsHitRel{} }
@@ -221,21 +296,26 @@ func (a *App) handleSeekBarClick(x, y int) tea.Cmd {
 	return a.cmdSeekTo(target)
 }
 
-// handleLeftClick moves the cursor to the data row under (x, y) when the last
-// frame's recorded hit region covers the point.  Clicks on chrome (headers,
-// dividers, footers, borders) or outside the focused surface are ignored.
-// Returns a command when the click triggers playback (progress-bar seek or
-// fullscreen lyric seek).
+// handleLeftClick runs the action of a footer chip under (x, y), else moves
+// the cursor to the data row under (x, y) when the last frame's recorded hit
+// region covers the point.  Clicks on chrome (headers, dividers, non-chip
+// footers, borders) or outside the focused surface are ignored.  Returns a
+// command when the click triggers playback or runs a command action.
 func (a *App) handleLeftClick(x, y int) tea.Cmd {
 	if cmd := a.handleSeekBarClick(x, y); cmd != nil {
 		return cmd
 	}
-	if cmd, ok := a.handleTabBarClick(x, y); ok {
-		return cmd
-	}
 	if a.activeOvl == overlayNone {
+		if cmd, ok := a.handleTabBarClick(x, y); ok {
+			return cmd
+		}
 		if line, ok := a.miniLyricsHitPoint(x, y); ok {
 			return a.handleLyricLineClick(line)
+		}
+	}
+	if a.activeOvl != overlayNone {
+		if cmd, ok := a.handleFooterChipClick(x, y); ok {
+			return cmd
 		}
 	}
 	h := a.frameHit
