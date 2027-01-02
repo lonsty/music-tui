@@ -91,10 +91,29 @@ func (a *App) renderPlaylistListLevel(innerW, innerH int) string {
 		if a.plListMissingOnly {
 			filterChip += ansiStyled("  "+T("playlist_missing_only_chip"), yellow, "", true) + " " + a.renderChip(actionPlaylistListFilterMissing)
 		}
+		sortChipPrefixW := 0
+		sortChipW := 0
 		if chip := a.playlistListSortChip(); chip != "" {
 			baseW := strWidth(iconWithSpace(iconPlaylist())) + strWidth(T("playlist_header")) + strWidth(filterChip)
 			if baseW+strWidth(chip) <= innerW {
+				sortChipPrefixW = baseW
+				sortChipW = strWidth(chip)
 				filterChip += chip
+			}
+		}
+		if sortChipW > 0 && innerW > 0 {
+			relX0 := sortChipPrefixW + 2
+			relX1 := sortChipPrefixW + sortChipW - 1
+			if relX1 >= innerW {
+				relX1 = innerW - 1
+			}
+			if relX1 >= relX0 {
+				a.frameSortHits = append(a.frameSortHits, sortChipHit{
+					action: actionPlaylistListSort,
+					x0:     borderW/2 + relX0,
+					x1:     borderW/2 + relX1,
+					y:      topPad + tabBarH + borderH/2,
+				})
 			}
 		}
 		headerWritten := false

@@ -52,6 +52,7 @@ func (a *App) localTrackListCtx() TrackListContext {
 		ShowFavoritesChip:   true,
 		ShowAddedWindowChip: true,
 		SortChip:            a.localSortChip,
+		SortAction:          actionCycleSort,
 
 		// ── Key callbacks ─────────────────────────────────────────────────
 		OnEnter: func(a *App, pos int) tea.Cmd {

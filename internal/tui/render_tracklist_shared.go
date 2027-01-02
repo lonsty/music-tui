@@ -196,12 +196,34 @@ func (a *App) renderSharedTrackList(ctx TrackListContext, innerW, innerH int) st
 		// Sort chip: shown only when the active sort is non-default or
 		// descending and the header has width budget for it; a narrow header
 		// drops the chip instead of overflowing or wrapping.
+		sortChipPrefixW := 0
+		sortChipW := 0
 		if ctx.SortChip != nil && !searchActive {
 			if chip := ctx.SortChip(); chip != "" {
 				baseW := strWidth(title) + countW + durW + strWidth(filterChip) + strWidth(ctx.HeaderRight())
 				if baseW+strWidth(chip) <= innerW {
+					sortChipPrefixW = strWidth(title) + countW + durW + strWidth(filterChip)
+					sortChipW = strWidth(chip)
 					filterChip += chip
 				}
+			}
+		}
+		if ctx.SortAction != "" && sortChipW > 0 && !searchActive && innerW > 0 {
+			// Sort chips render as two leading spaces + label; the clickable
+			// span covers the label only (after the leading spaces) and is
+			// clipped to the visible content width.
+			relX0 := sortChipPrefixW + 2
+			relX1 := sortChipPrefixW + sortChipW - 1
+			if relX1 >= innerW {
+				relX1 = innerW - 1
+			}
+			if relX1 >= relX0 {
+				a.frameSortHits = append(a.frameSortHits, sortChipHit{
+					action: ctx.SortAction,
+					x0:     borderW/2 + relX0,
+					x1:     borderW/2 + relX1,
+					y:      topPad + tabBarH + borderH/2,
+				})
 			}
 		}
 

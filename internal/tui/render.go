@@ -736,6 +736,8 @@ func (a *App) renderUnclippedWidthSafe() (string, bool) {
 	a.footerChipRel = a.footerChipRel[:0]
 	a.frameFooterHits = a.frameFooterHits[:0]
 	a.frameStatusHits = a.frameStatusHits[:0]
+	a.sortChipRel = a.sortChipRel[:0]
+	a.frameSortHits = a.frameSortHits[:0]
 	a.frameWidthSafe = false
 	a.bodyWidthKnown = false
 	a.frameLeftPanel = panelBlock{}

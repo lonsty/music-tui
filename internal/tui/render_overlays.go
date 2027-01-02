@@ -1267,6 +1267,30 @@ func (a *App) renderScrollableOverlayLazy(titleRows []string, total int, rowAt f
 		if kind := a.overlayHitKind(); kind != hitNone {
 			a.setHitRegion(kind, left+3, left+boxW-4, top+2+len(titleRows), offset, end-offset, total)
 		}
+		// Record clickable sort-chip rectangles on title rows.  Spans beyond
+		// the visible content width are dropped or clipped, like footer chips.
+		if len(a.sortChipRel) > 0 {
+			contentW := boxW - 6
+			for _, rel := range a.sortChipRel {
+				if rel.row < 0 || rel.row >= len(titleRows) {
+					continue
+				}
+				x1 := rel.x1
+				if rel.x0 >= contentW {
+					continue
+				}
+				if x1 >= contentW {
+					x1 = contentW - 1
+				}
+				a.frameSortHits = append(a.frameSortHits, sortChipHit{
+					action: rel.action,
+					x0:     left + 3 + rel.x0,
+					x1:     left + 3 + x1,
+					y:      top + 2 + rel.row,
+				})
+			}
+			a.sortChipRel = a.sortChipRel[:0]
+		}
 		// Record clickable footer chip rectangles for title/hint rows.
 		if len(a.footerChipRel) > 0 {
 			for i, r := range titleRows {
@@ -1436,6 +1460,7 @@ func (a *App) renderQueueOverlay() string {
 			if a.qQuery == "" {
 				if c := a.queueSortChip(); c != "" && prefixW+strWidth(c) <= innerW {
 					sortChip = c
+					a.recordOverlaySortChip(actionQueueSort, 0, prefixW+2, prefixW+strWidth(c)-1)
 				}
 			}
 		}
@@ -1751,6 +1776,8 @@ func (a *App) renderRecentOverlay() string {
 			recentTitle += windowChip(a.recentDays)
 		}
 		if chip := a.recentOverlaySortChip(); chip != "" && strWidth(recentTitle)+strWidth(chip) <= innerW {
+			base := strWidth(recentTitle)
+			a.recordOverlaySortChip(actionReplaySort, 0, base+2, base+strWidth(chip)-1)
 			recentTitle += chip
 		}
 		titleRows = []string{recentTitle, div}
@@ -2003,7 +2030,11 @@ func (a *App) renderAddToPlaylistOverlay() string {
 	if a.ovlPlQuery != "" {
 		addTitle += a.searchFilterChip(a.ovlPlQuery)
 	}
-	addTitle += a.playlistOverlaySortChip()
+	if chip := a.playlistOverlaySortChip(); chip != "" {
+		base := strWidth(addTitle)
+		a.recordOverlaySortChip(actionPlaylistListSort, 0, base+2, base+strWidth(chip)-1)
+		addTitle += chip
+	}
 	titleRows := []string{addTitle, div}
 
 	total := a.ovlPlaylistViewLen()
@@ -2272,6 +2303,8 @@ func (a *App) renderTopPlayedOverlay() string {
 			title += windowChip(a.tpDays)
 		}
 		if chip := a.topPlayedOverlaySortChip(); chip != "" && strWidth(title)+strWidth(chip) <= innerW {
+			base := strWidth(title)
+			a.recordOverlaySortChip(actionTopPlayedSort, 0, base+2, base+strWidth(chip)-1)
 			title += chip
 		}
 		titleRows = []string{title, div}
@@ -2490,6 +2523,8 @@ func (a *App) renderDuplicatesOverlay() string {
 			if a.dupSortDesc {
 				chip += " " + T("sort_desc_suffix")
 			}
+			base := strWidth(title)
+			a.recordOverlaySortChip(actionDuplicatesSort, 0, base+2, base+2+strWidth(chip)-1)
 			title += ansiStyled("  "+chip, subtext0, "", true)
 		}
 		titleRows = []string{title, div}

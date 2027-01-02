@@ -108,6 +108,22 @@ type statusChipHit struct {
 	y      int // terminal row
 }
 
+// sortChipHit is one clickable sort-field chip (list header or overlay title
+// row) in terminal cell coordinates for the most recent frame.
+type sortChipHit struct {
+	action ActionID
+	x0, x1 int // inclusive terminal columns
+	y      int // terminal row
+}
+
+// sortChipRel is one sort-chip span in columns relative to the start of an
+// overlay title row; converted to terminal coordinates by the overlay box.
+type sortChipRel struct {
+	action ActionID
+	row    int // title row index in the titleRows slice
+	x0, x1 int // inclusive relative display columns
+}
+
 // statusChipRecorder collects clickable badge spans while a status bar is
 // written, tracking the relative column from the status line start.  The
 // spans are published to frameStatusHits on the last terminal row once the
@@ -154,6 +170,59 @@ func (r *statusChipRecorder) publish() {
 		}
 		r.a.frameStatusHits = append(r.a.frameStatusHits, statusChipHit{action: sp.action, x0: x0, x1: x1, y: y})
 	}
+}
+
+// sortChipDescAction returns the descending-toggle action equivalent to a
+// sort-chip click action, or the action itself when it has no counterpart.
+func sortChipDescAction(action ActionID) ActionID {
+	switch action {
+	case actionCycleSort:
+		return actionCycleSortDesc
+	case actionPlaylistSort:
+		return actionPlaylistSortDesc
+	case actionPlaylistListSort:
+		return actionPlaylistListSortDesc
+	case actionQueueSort:
+		return actionQueueSortDesc
+	case actionReplaySort:
+		return actionReplaySortDesc
+	case actionTopPlayedSort:
+		return actionTopPlayedSortDesc
+	case actionDuplicatesSort:
+		return actionDuplicatesSortDesc
+	}
+	return action
+}
+
+// handleSortChipClick runs the action of the sort chip under (x, y): left
+// clicks run the field-cycle action, right clicks its descending toggle.  The
+// action goes through the same global-then-scope dispatch as a keyboard press
+// in the top scope.
+func (a *App) handleSortChipClick(x, y int, primary bool) (tea.Cmd, bool) {
+	for _, h := range a.frameSortHits {
+		if y != h.y || x < h.x0 || x > h.x1 {
+			continue
+		}
+		action := h.action
+		if !primary {
+			action = sortChipDescAction(action)
+		}
+		msg := tea.KeyMsg{}
+		if cmd, handled := a.globalAction(action, msg); handled {
+			return cmd, true
+		}
+		return a.dispatchAction(action, msg), true
+	}
+	return nil, false
+}
+
+// recordOverlaySortChip queues a sort-chip span for overlay title row `row`,
+// given its inclusive display columns relative to the start of that row.
+func (a *App) recordOverlaySortChip(action ActionID, row, x0, x1 int) {
+	if action == "" || x1 < x0 || row < 0 {
+		return
+	}
+	a.sortChipRel = append(a.sortChipRel, sortChipRel{action: action, row: row, x0: x0, x1: x1})
 }
 
 // recordFooterChipHit appends one terminal-coordinate footer chip hit.
@@ -406,6 +475,9 @@ func (a *App) handleLeftClick(x, y int) tea.Cmd {
 		if line, ok := a.miniLyricsHitPoint(x, y); ok {
 			return a.handleLyricLineClick(line)
 		}
+	}
+	if cmd, ok := a.handleSortChipClick(x, y, true); ok {
+		return cmd
 	}
 	if a.activeOvl != overlayNone {
 		if cmd, ok := a.handleFooterChipClick(x, y); ok {
@@ -687,6 +759,13 @@ func (a *App) handleMouse(msg tea.MouseMsg) tea.Cmd {
 	case tea.MouseButtonLeft:
 		if msg.Action == tea.MouseActionPress {
 			return a.handleLeftClick(msg.X, msg.Y)
+		}
+		return nil
+	case tea.MouseButtonRight:
+		if msg.Action == tea.MouseActionPress {
+			if cmd, ok := a.handleSortChipClick(msg.X, msg.Y, false); ok {
+				return cmd
+			}
 		}
 		return nil
 	default:

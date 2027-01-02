@@ -70,6 +70,9 @@ type TrackListContext struct {
 	// descending order, or "" for the default ascending order.  It is called
 	// once per frame so it always reflects the live sort state.
 	SortChip func() string
+	// SortAction is the action a click (or right click for its descending
+	// counterpart) on the header sort chip runs; empty disables the hit.
+	SortAction ActionID
 
 	// ── Action callbacks ──────────────────────────────────────────────────────
 

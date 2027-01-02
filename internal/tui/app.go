@@ -101,6 +101,14 @@ type App struct {
 	// badges for the most recent frame.
 	frameStatusHits []statusChipHit
 
+	// sortChipRel collects sort-chip spans of overlay title rows rendered in
+	// the current frame (relative to the start of each title row); the
+	// overlay box renderer converts them to terminal coordinates.
+	sortChipRel []sortChipRel
+	// frameSortHits records the terminal rectangles of clickable sort chips
+	// for the most recent frame.
+	frameSortHits []sortChipHit
+
 	// controlBarRel is the pending panel-relative geometry of the clickable
 	// player control icons recorded while a player panel builds its content.
 	controlBarRel controlBarRel
