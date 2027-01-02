@@ -53,6 +53,118 @@ func TestParseLRC_MetadataTags(t *testing.T) {
 	}
 }
 
+func TestParseLRC_OffsetTagPositiveMovesEarlier(t *testing.T) {
+	content := "[ar:Artist]\n[offset:+500]\n[00:01.00]Intro\n[00:02.00]Verse\n"
+	lines := parseLRCString(t, content)
+	want := []Line{
+		{Time: 500 * time.Millisecond, Text: "Intro"},
+		{Time: 1500 * time.Millisecond, Text: "Verse"},
+	}
+	assertLines(t, want, lines)
+}
+
+func TestParseLRC_OffsetTagNegativeDelays(t *testing.T) {
+	content := "[offset:-1500]\n[00:01.00]Intro\n[00:03.00]Chorus\n"
+	lines := parseLRCString(t, content)
+	want := []Line{
+		{Time: 2500 * time.Millisecond, Text: "Intro"},
+		{Time: 4500 * time.Millisecond, Text: "Chorus"},
+	}
+	assertLines(t, want, lines)
+}
+
+func TestParseLRC_OffsetTagPositiveClampsAtZero(t *testing.T) {
+	content := "[offset:+1500]\n[00:01.00]Intro\n[00:03.00]Chorus\n"
+	lines := parseLRCString(t, content)
+	want := []Line{
+		{Time: 0, Text: "Intro"},
+		{Time: 1500 * time.Millisecond, Text: "Chorus"},
+	}
+	assertLines(t, want, lines)
+}
+
+func TestParseLRC_OffsetTagZeroAndSpacingAndCase(t *testing.T) {
+	content := "[ OFFSET: +250 ]\n[00:02.00]Line\n"
+	lines := parseLRCString(t, content)
+	want := []Line{{Time: 1750 * time.Millisecond, Text: "Line"}}
+	assertLines(t, want, lines)
+
+	zero := parseLRCString(t, "[offset:0]\n[00:02.00]Line\n")
+	assertLines(t, []Line{{Time: 2 * time.Second, Text: "Line"}}, zero)
+
+	unsigned := parseLRCString(t, "[offset:300]\n[00:01.00]Line\n")
+	assertLines(t, []Line{{Time: 700 * time.Millisecond, Text: "Line"}}, unsigned)
+}
+
+func TestParseLRC_OffsetTagAppliesToAllVariants(t *testing.T) {
+	// Multi-stamp lines share the shift.
+	multi := parseLRCString(t, "[offset:+200]\n[00:10.00][00:05.00]Chorus\n")
+	assertLines(t, []Line{
+		{Time: 4800 * time.Millisecond, Text: "Chorus"},
+		{Time: 9800 * time.Millisecond, Text: "Chorus"},
+	}, multi)
+
+	// QQ word-by-word keeps its first-stamp timing, shifted.
+	qq := parseLRCString(t, "[offset:+100]\n[00:29.264]故[00:29.654]事[00:30.046]的\n")
+	assertLines(t, []Line{{Time: 29*time.Second + 164*time.Millisecond, Text: "故事的"}}, qq)
+
+	// Enhanced LRC word tags are still stripped after shifting.
+	enh := parseLRCString(t, "[offset:-500]\n[00:10.00]<00:10.00>Hello <00:10.50>world\n")
+	assertLines(t, []Line{{Time: 10*time.Second + 500*time.Millisecond, Text: "Hello world"}}, enh)
+}
+
+func TestParseLRC_OffsetTagLastValidWinsAndInvalidIgnored(t *testing.T) {
+	// No valid value at all: parsed as zero, the tag emits no text line.
+	lines := parseLRCString(t, "[offset:abc]\n[00:02.00]Line\n")
+	assertLines(t, []Line{{Time: 2 * time.Second, Text: "Line"}}, lines)
+
+	// Invalid tag after a valid one acts as zero (the last tag wins).
+	lines = parseLRCString(t, "[offset:+500]\n[offset:+ ]\n[00:02.00]Line\n")
+	assertLines(t, []Line{{Time: 2 * time.Second, Text: "Line"}}, lines)
+
+	// An empty value is an offset line with zero shift.
+	lines = parseLRCString(t, "[offset:+500]\n[offset:]\n[00:02.00]Line\n")
+	assertLines(t, []Line{{Time: 2 * time.Second, Text: "Line"}}, lines)
+
+	// An unterminated bracket line is not an offset tag and keeps the
+	// previous offset.
+	lines = parseLRCString(t, "[offset:+500]\n[offset:+\n[00:02.00]Line\n")
+	assertLines(t, []Line{{Time: 1500 * time.Millisecond, Text: "Line"}}, lines)
+
+	// Two valid tags: the later one wins.
+	lines = parseLRCString(t, "[offset:+500]\n[offset:-100]\n[00:02.00]Line\n")
+	assertLines(t, []Line{{Time: 2*time.Second + 100*time.Millisecond, Text: "Line"}}, lines)
+}
+
+func TestParseLRC_OffsetTagTrailingTextNotTreatedAsTag(t *testing.T) {
+	// A timed line is never treated as an offset tag, even when its text
+	// contains an "[offset:...]" bracket (existing bracket-tag stripping
+	// drops the inline bracket, but the time is not shifted).
+	lines := parseLRCString(t, "[00:02.00]Sing [offset:+500]\n[00:03.00]Next\n")
+	if len(lines) != 2 || lines[0].Time != 2*time.Second || lines[0].Text != "Sing" || lines[1].Time != 3*time.Second {
+		t.Fatalf("lines = %v", lines)
+	}
+	// Trailing text after an offset tag disqualifies the line as a tag too.
+	got, ok := lrcOffsetLine("[offset:+500] extra")
+	if ok || got != 0 {
+		t.Fatalf("lrcOffsetLine with trailing text = (%d, %v), want (0, false)", got, ok)
+	}
+}
+
+func TestParseLRC_OffsetTagDoesNotAffectPlainOrEmpty(t *testing.T) {
+	plain := parseLRCString(t, "[offset:+500]\nPlain one\nPlain two\n")
+	assertLines(t, []Line{{Text: "Plain one"}, {Text: "Plain two"}}, plain)
+
+	if got := parseLRCString(t, "[offset:+500]\n"); got != nil {
+		t.Fatalf("offset-only LRC = %v, want nil", got)
+	}
+}
+
+func TestParseLRC_OffsetClampsAllToZero(t *testing.T) {
+	lines := parseLRCString(t, "[offset:+2000]\n[00:01.00]First\n[00:02.00]Second\n")
+	assertLines(t, []Line{{Time: 0, Text: "First"}, {Time: 0, Text: "Second"}}, lines)
+}
+
 func TestParseLRC_EnhancedWordTags(t *testing.T) {
 	// Enhanced LRC — word tags stripped, only line text retained.
 	content := "[00:10.00]<00:10.00>Hello <00:10.50>world\n"

@@ -74,6 +74,84 @@ func TestParseLRCReaderMetadataOnlyAndEmpty(t *testing.T) {
 	}
 }
 
+func TestParseLRCOffsetMsEdgeCases(t *testing.T) {
+	tests := []struct {
+		in   string
+		want int64
+		ok   bool
+	}{
+		{"0", 0, true},
+		{"+0", 0, true},
+		{"-0", 0, true},
+		{"500", 500, true},
+		{"+500", 500, true},
+		{"-500", -500, true},
+		{" 250 ", 250, true},
+		{"+0075", 75, true},
+		{"86400000", 86400000, true},
+		{"999999999999", 86400000, true},
+		{"-999999999999", -86400000, true},
+		{"", 0, false},
+		{"+", 0, false},
+		{"-", 0, false},
+		{"abc", 0, false},
+		{"1.5", 0, false},
+		{"+5x", 0, false},
+		{"--5", 0, false},
+		{"++5", 0, false},
+	}
+	for _, tt := range tests {
+		got, ok := parseLRCOffsetMs(tt.in)
+		if ok != tt.ok || got != tt.want {
+			t.Errorf("parseLRCOffsetMs(%q) = (%d, %v), want (%d, %v)", tt.in, got, ok, tt.want, tt.ok)
+		}
+	}
+}
+
+func TestLRCOffsetLineEdgeCases(t *testing.T) {
+	tests := []struct {
+		in   string
+		want int64
+		ok   bool
+	}{
+		{"[offset:+500]", 500, true},
+		{"[offset:-500]", -500, true},
+		{"[OFFSET:250]", 250, true},
+		{"[ offset: 250 ]", 250, true},
+		{"[offset:bad]", 0, true},
+		{"[offset:]", 0, true},
+		{"[offset:+500]text", 0, false},
+		{"[offset:+500][00:01.00]text", 0, false},
+		{"[ar:Artist]", 0, false},
+		{"[offset:+500", 0, false},
+		{"[", 0, false},
+		{"", 0, false},
+		{"offset:+500]", 0, false},
+	}
+	for _, tt := range tests {
+		got, ok := lrcOffsetLine(tt.in)
+		if ok != tt.ok || got != tt.want {
+			t.Errorf("lrcOffsetLine(%q) = (%d, %v), want (%d, %v)", tt.in, got, ok, tt.want, tt.ok)
+		}
+	}
+}
+
+func TestParseLRCReaderOffsetTagWithCRLF(t *testing.T) {
+	content := "[offset:+250]\r\n[00:01.00]One\r\n[00:02.00]Two\r\n"
+	lines := ParseLRCString(content)
+	if len(lines) != 2 || lines[0].Time != 750*time.Millisecond || lines[1].Time != 1750*time.Millisecond {
+		t.Fatalf("lines = %v", lines)
+	}
+}
+
+func TestParseSRTIgnoresOffsetTag(t *testing.T) {
+	content := "1\n00:00:01,000 --> 00:00:02,000\nLine\n\n"
+	lines := parseSRTString(t, content)
+	if len(lines) != 1 || lines[0].Time != time.Second {
+		t.Fatalf("lines = %v", lines)
+	}
+}
+
 func TestParseLRCLineMalformedBracket(t *testing.T) {
 	lines, plain := parseLRCLine("[unclosed bracket text")
 	if len(lines) != 0 {

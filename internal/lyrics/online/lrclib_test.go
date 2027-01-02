@@ -302,3 +302,23 @@ func TestLrcLibProvider_Fetch_Timeout(t *testing.T) {
 		t.Fatal("expected timeout error")
 	}
 }
+
+func TestLrcLibProvider_Fetch_AppliesSyncedOffsetTag(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(lrcLibResponse{
+			TrackName:    "Hello",
+			ArtistName:   "Adele",
+			SyncedLyrics: "[offset:-250]\n[00:01.00]Hello\n[00:02.00]World\n",
+		})
+	}))
+	defer srv.Close()
+	withTestBase(t, srv.URL+"/api")
+
+	lines, err := NewLrcLibProvider().Fetch(context.Background(), library.Track{Title: "Hello", Artist: "Adele"})
+	if err != nil {
+		t.Fatalf("Fetch error: %v", err)
+	}
+	if len(lines) != 2 || lines[0].Time != 1250*time.Millisecond || lines[1].Time != 2250*time.Millisecond {
+		t.Fatalf("lines = %v", lines)
+	}
+}

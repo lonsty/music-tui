@@ -176,3 +176,34 @@ func TestRunExportAllLyricsQueryLimitAndCollision(t *testing.T) {
 		t.Fatalf("neg: code=%d stderr=%q", code, errOut.String())
 	}
 }
+
+func TestRunExportAllLyricsAppliesOffsetTag(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "e.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	dir := t.TempDir()
+	audio := filepath.Join(dir, "song.mp3")
+	if err := os.WriteFile(audio, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "song.lrc"), []byte("[offset:-500]\n[00:01.00]One\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.UpsertTrack(library.Track{ID: "s1", Path: audio, Title: "Song", Artist: "A"}, 1); err != nil {
+		t.Fatal(err)
+	}
+	outDir := filepath.Join(t.TempDir(), "lyr")
+	var out, errOut bytes.Buffer
+	if code := runExportAllLyrics(st, outDir, "", 0, false, &out, &errOut); code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, errOut.String())
+	}
+	got, err := os.ReadFile(filepath.Join(outDir, "A - Song.lrc"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "[00:01.50] One\n" {
+		t.Fatalf("lrc = %q", got)
+	}
+}

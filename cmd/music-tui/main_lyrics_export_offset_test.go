@@ -120,3 +120,27 @@ func TestLyricsExportOffsetPlainLyricsUnchanged(t *testing.T) {
 		t.Fatalf("json = %q", out.String())
 	}
 }
+
+func TestLyricsExportAppliesLRCFileOffsetTag(t *testing.T) {
+	st, audio := lyricsOffsetExportStore(t, "[offset:+500]\n[00:01.00]Hello\n[00:02.50]World\n")
+	var out, errOut bytes.Buffer
+	if code := runLyricsExport(st, audio, false, &out, &errOut); code != 0 || out.String() != "[00:00.50] Hello\n[00:02.00] World\n2 lines\n" {
+		t.Fatalf("file offset tag: code=%d out=%q err=%q", code, out.String(), errOut.String())
+	}
+	// The per-track saved offset stacks on top of the file's own tag
+	// (positive saved offset delays lyrics).
+	if err := st.SetSetting(store.KeyLyricsOffsetPrefix+"t1", "250"); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	if code := runLyricsExport(st, audio, true, &out, &errOut); code != 0 {
+		t.Fatalf("json code=%d err=%q", code, errOut.String())
+	}
+	var res lyricsExportJSON
+	if err := json.Unmarshal(out.Bytes(), &res); err != nil {
+		t.Fatal(err)
+	}
+	if res.OffsetMs != 250 || len(res.Lines) != 2 || res.Lines[0].TimeMS != 750 || res.Lines[1].TimeMS != 2250 {
+		t.Fatalf("json res = %+v", res)
+	}
+}

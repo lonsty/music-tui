@@ -121,7 +121,9 @@ func PlainTextToLines(s string) []Line {
 //  2. Multi-stamp LRC:    [mm:ss.xx][mm:ss.xx]text  — same text at multiple times
 //  3. QQ word-by-word:    [mm:ss.xxx]字[mm:ss.xxx]字… — merged into one line
 //  4. Enhanced LRC:       <mm:ss.xx> word tags stripped, treated as standard
-//  5. Metadata tags:      [ar:…] [ti:…] silently ignored
+//  5. Metadata tags:      [ar:…] [ti:…] silently ignored; [offset:±ms]
+//     shifts every timestamp (positive moves lyrics earlier, negative later,
+//     results clamp at zero; the last valid tag wins)
 //  6. Plain-text:         no timestamps → lines returned with Time=0
 func parseLRC(f *os.File) ([]Line, error) {
 	return parseLRCReader(f)
@@ -131,6 +133,7 @@ func parseLRC(f *os.File) ([]Line, error) {
 func parseLRCReader(r io.Reader) ([]Line, error) {
 	var timed []Line
 	var plainLines []string
+	var offsetMs int64
 
 	scanner := bufio.NewScanner(r)
 	first := true
@@ -150,6 +153,13 @@ func parseLRCReader(r io.Reader) ([]Line, error) {
 			continue
 		}
 
+		if ms, ok := lrcOffsetLine(raw); ok {
+			// [offset:±ms] metadata line: remembered (last one wins) and
+			// not treated as a lyric line.
+			offsetMs = ms
+			continue
+		}
+
 		line, plain := parseLRCLine(raw)
 		if plain != "" {
 			// Line had no valid timestamps — treat as plain text.
@@ -165,6 +175,9 @@ func parseLRCReader(r io.Reader) ([]Line, error) {
 		sort.Slice(timed, func(i, j int) bool {
 			return timed[i].Time < timed[j].Time
 		})
+		if offsetMs != 0 {
+			applyLRCOffset(timed, offsetMs)
+		}
 		return timed, nil
 	}
 
@@ -178,6 +191,91 @@ func parseLRCReader(r io.Reader) ([]Line, error) {
 	}
 
 	return nil, nil // file was effectively empty
+}
+
+// lrcMaxOffsetMs caps the magnitude of an [offset:] tag at 24 hours so the
+// shifted timestamps can never overflow time.Duration.
+const lrcMaxOffsetMs = 24 * 60 * 60 * 1000
+
+// applyLRCOffset shifts every timed line by an LRC [offset:±ms] value.
+// Following the LRC convention a positive value makes lyrics appear sooner
+// (timestamps move earlier); a negative value delays them.  Timestamps that
+// would become negative clamp to zero.  The shift is monotonic, so a list
+// sorted before the call stays sorted afterwards.
+func applyLRCOffset(lines []Line, offsetMs int64) {
+	shift := time.Duration(-offsetMs) * time.Millisecond
+	for i := range lines {
+		if t := lines[i].Time + shift; t < 0 {
+			lines[i].Time = 0
+		} else {
+			lines[i].Time = t
+		}
+	}
+}
+
+// lrcOffsetLine reports whether raw (a trimmed line that starts with "[") is
+// a standalone [offset:<ms>] metadata tag and returns its value.  The tag
+// name is matched case-insensitively, the value tolerates surrounding
+// spaces, and nothing may follow the closing "]".  A malformed value still
+// counts as an offset line with ms=0 (overriding earlier valid tags) so the
+// last tag always wins and the line is never shown as lyric text.
+func lrcOffsetLine(raw string) (ms int64, ok bool) {
+	if len(raw) < 2 || raw[0] != '[' {
+		return 0, false
+	}
+	end := strings.IndexByte(raw, ']')
+	if end < 0 || strings.TrimSpace(raw[end+1:]) != "" {
+		return 0, false
+	}
+	tag := strings.TrimSpace(raw[1:end])
+	const prefix = "offset:"
+	if len(tag) < len(prefix) || !strings.EqualFold(tag[:len(prefix)], prefix) {
+		return 0, false
+	}
+	ms, valid := parseLRCOffsetMs(tag[len(prefix):])
+	if !valid {
+		return 0, true
+	}
+	return ms, true
+}
+
+// parseLRCOffsetMs parses the value of an LRC [offset:] tag: an optional
+// leading "+" or "-" followed by ASCII digits (milliseconds).  Empty values,
+// a bare sign, fractional values or any other characters report ok=false.
+// Magnitudes above lrcMaxOffsetMs clamp to that bound.
+func parseLRCOffsetMs(s string) (int64, bool) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0, false
+	}
+	neg := false
+	switch s[0] {
+	case '+':
+		s = s[1:]
+	case '-':
+		neg = true
+		s = s[1:]
+	}
+	if s == "" {
+		return 0, false
+	}
+	var ms int64
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < '0' || c > '9' {
+			return 0, false
+		}
+		if ms < lrcMaxOffsetMs {
+			ms = ms*10 + int64(c-'0')
+			if ms > lrcMaxOffsetMs {
+				ms = lrcMaxOffsetMs
+			}
+		}
+	}
+	if neg {
+		ms = -ms
+	}
+	return ms, true
 }
 
 // stripUTF8BOM removes a leading UTF-8 byte-order mark from s.  Only the
