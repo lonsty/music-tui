@@ -544,7 +544,7 @@ func (a *App) playlistTrackCtx() TrackListContext {
 		},
 
 		EmptyMsg:   "playlist_tracks_empty",
-		EmptyHints: []ActionID{actionPlaylistAddTrack},
+		EmptyHints: []ActionID{actionPlaylistAddTrack, actionReload},
 	}
 	return a.cachedPlaylistCtx
 }

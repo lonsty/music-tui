@@ -127,18 +127,23 @@ func (a *App) trackListEmptyText(ctx TrackListContext, searchQuery string) strin
 		emptyKey = "no_tracks_hint"
 	}
 	emptyText := T(emptyKey)
-	if len(ctx.EmptyHints) > 0 {
-		var chips []string
-		for _, action := range ctx.EmptyHints {
-			if bd, ok := registry.bindingFor(action); ok {
-				chips = append(chips, "❮"+bd.ShortKey+"❯ "+T(bd.LabelKey))
-			}
-		}
-		if len(chips) > 0 {
-			emptyText += "\n" + strings.Join(chips, "  ")
-		}
+	if chips := a.emptyHintChipsLine(ctx.EmptyHints...); chips != "" {
+		emptyText += "\n" + chips
 	}
 	return emptyText
+}
+
+// emptyHintChipsLine joins the registry-generated key chips of the given
+// actions with two spaces.  Unknown actions are skipped; an empty list
+// of usable bindings yields "" so callers can omit the line.
+func (a *App) emptyHintChipsLine(actions ...ActionID) string {
+	var chips []string
+	for _, action := range actions {
+		if bd, ok := registry.bindingFor(action); ok {
+			chips = append(chips, "❮"+bd.ShortKey+"❯ "+T(bd.LabelKey))
+		}
+	}
+	return strings.Join(chips, "  ")
 }
 
 // renderSharedTrackList renders a track-list panel using the supplied

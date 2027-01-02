@@ -127,8 +127,11 @@ func (a *App) renderGroupList(innerW, innerH int) string {
 			}
 			sb.WriteString(centerEmptyLines(lines, innerW, maxRows))
 		} else {
-			empty := ansiStyled(T("no_tracks_hint"), overlay0, "", false)
-			sb.WriteString(centerBlock(empty, innerW, maxRows))
+			lines := []string{T("no_tracks_hint")}
+			if chips := a.emptyHintChipsLine(actionReload, actionSettingsOpen); chips != "" {
+				lines = append(lines, chips)
+			}
+			sb.WriteString(centerEmptyLines(lines, innerW, maxRows))
 		}
 		return a.renderLeftPanel(strings.TrimRight(sb.String(), "\n"), innerW, innerH)
 	}

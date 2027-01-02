@@ -1271,7 +1271,7 @@ MUST 省略该行且不改变既有字段顺序与滚动行为。
 SHALL 显示本地化的筛选空态标题，列出当前生效的筛选标签，并显示由键位注册表
 生成的 `library.clear_filter` 清除提示（`Esc`）；SHALL NOT 显示通用空库文案
 `no_tracks_hint` 或直接提示去设置重载。没有生效筛选且曲库为空时 SHALL 保持原
-`no_tracks_hint` 空态与设置提示。清除提示触发后 SHALL 清除对应筛选并恢复列表。
+`no_tracks_hint` 空态，并由键位注册表生成 `Ctrl+R` 重载曲库与设置提示 chip。清除提示触发后 SHALL 清除对应筛选并恢复列表。
 
 #### Scenario: 本地曲目列表仅收藏无结果
 
@@ -1291,6 +1291,12 @@ SHALL 显示本地化的筛选空态标题，列出当前生效的筛选标签�
 
 - **WHEN** 下钻曲目列表或专辑/艺术家/曲风分组视图因仅收藏或最近添加筛选为空
 - **THEN** 显示相同的筛选空态标题、生效筛选标签与 `library.clear_filter` 提示
+
+#### Scenario: 空库显示重载与设置提示
+
+- **WHEN** 曲库没有任何曲目且没有生效筛选，本地曲目列表或分组视图为空
+- **THEN** 空态显示 `no_tracks_hint`
+- **AND** 下方显示 `global.reload` 重载 chip 与设置 chip
 
 #### Scenario: 空库无过滤保持原空态
 

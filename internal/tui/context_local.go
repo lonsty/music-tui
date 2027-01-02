@@ -86,7 +86,7 @@ func (a *App) localTrackListCtx() TrackListContext {
 			return a.cursorTrack()
 		},
 
-		EmptyHints: []ActionID{actionSettingsOpen},
+		EmptyHints: []ActionID{actionReload, actionSettingsOpen},
 	}
 	return a.cachedLocalCtx
 }
