@@ -56,6 +56,7 @@ func (a *App) renderFullPlayerBlock() panelBlock {
 	innerH := a.fullBodyH()
 
 	a.resetSeekBar()
+	a.resetControlBar()
 	var content string
 	if a.currentTrack == nil {
 		content = centerBlock(centerLines(T("no_track_selected"), innerW, subtext0, false), innerW, innerH)
@@ -65,6 +66,7 @@ func (a *App) renderFullPlayerBlock() panelBlock {
 	block := renderPanelBorderBlock(content, innerW, innerH)
 	// The fullscreen player panel occupies the top-left corner of the frame.
 	a.commitSeekBar(0, topPad)
+	a.commitControlBar(0, topPad)
 	return block
 }
 
@@ -161,6 +163,7 @@ func (a *App) buildFullPlayerContentDirect(w, h int, parts []string, textW int, 
 	writeSpaces(&content, w)
 	content.WriteByte('\n')
 	writeControlParts(&content, parts, textW, w)
+	a.setControlBar(rows+8+ratingExtra, rows+belowRows, w, textW, 0, h, parts)
 	return centerBlock(content.String(), w, h)
 }
 
@@ -249,6 +252,14 @@ func (a *App) buildFullPlayerContentLegacy(w, h int) string {
 	parts = append(parts, "", barLine, timeLine, "", controls)
 	coverLines := strings.Count(coverLine, "\n") + 1
 	a.setSeekBar(coverLines+5+ratingExtra, coverLines+belowRows, a.progressBar.Width, w, h)
+	{
+		cparts, nParts := a.controlBarParts()
+		textW := 0
+		for _, p := range cparts[:nParts] {
+			textW += strWidth(p)
+		}
+		a.setControlBar(coverLines+8+ratingExtra, coverLines+belowRows, w, textW, 0, h, cparts[:nParts])
+	}
 	block := joinVerticalCenter(parts...)
 
 	return centerBlock(block, w, h)

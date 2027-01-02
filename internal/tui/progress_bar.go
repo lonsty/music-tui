@@ -246,3 +246,141 @@ func (a *App) commitSeekBar(panelLeft, panelTop int) {
 	}
 	a.frameSeek = seekBarHit{valid: true, x0: x0, x1: x1, y: row}
 }
+
+// controlBarSpan is one clickable control icon of the player control bar,
+// recorded in columns relative to the start of the rendered control row.
+type controlBarSpan struct {
+	action ActionID
+	x0, x1 int // inclusive relative display columns
+}
+
+// controlBarRel is the position of the player control bar inside the inner
+// content area of the player panel being built.  Builders write
+// panel-relative geometry; the panel wrapper commits it to terminal
+// coordinates once the panel origin is known.  It mirrors seekBarRel and
+// uses the same vertical centring.
+type controlBarRel struct {
+	valid    bool
+	relRow   int // inner-content row (0-based) of the control bar
+	total    int // total inner-content rows of the panel before vertical centring
+	outerW   int // inner content width the control row is centred in
+	rowW     int // display width of the rendered control row
+	extraPad int // extra left offset beyond (outerW-rowW)/2 (join width diff)
+	spans    [6]controlBarSpan
+	nSpans   int
+	innerH   int // inner content height used for vertical centring
+}
+
+// playerControlHit is one clickable player control icon in terminal cell
+// coordinates for the most recent frame.
+type playerControlHit struct {
+	action ActionID
+	x0, x1 int // inclusive terminal columns
+	y      int // terminal row
+}
+
+// resetControlBar clears the pending control-bar hit geometry at the start of
+// a panel build.
+func (a *App) resetControlBar() { a.controlBarRel = controlBarRel{} }
+
+// controlBarSpans returns the clickable icon spans for the current control
+// bar parts.  Only icons that are actually rendered are included: the heart
+// span is present only when the heart fragment is non-empty.
+func controlBarSpans(parts []string) ([6]controlBarSpan, int) {
+	var spans [6]controlBarSpan
+	// (fragment index, action) in control-bar order.
+	type item struct {
+		idx    int
+		action ActionID
+	}
+	items := []item{
+		{0, actionPrev},
+		{2, actionPause},
+		{4, actionNext},
+		{6, actionMode},
+		{8, actionMute},
+		{12, actionLike},
+	}
+	col := 0
+	n := 0
+	for i, p := range parts {
+		w := strWidth(p)
+		for _, it := range items {
+			if it.idx != i || w <= 0 {
+				continue
+			}
+			// A styled fragment carries SGR sequences around the icon; its
+			// display width is the icon width.
+			spans[n] = controlBarSpan{action: it.action, x0: col, x1: col + w - 1}
+			n++
+		}
+		col += w
+	}
+	return spans, n
+}
+
+// setControlBar records where the control bar of the panel being built sits
+// and the clickable spans of its icons, relative to the panel inner content.
+func (a *App) setControlBar(relRow, total, outerW, rowW, extraPad, innerH int, parts []string) {
+	if outerW <= 0 || total <= 0 || relRow < 0 || relRow >= total {
+		a.controlBarRel = controlBarRel{}
+		return
+	}
+	spans, n := controlBarSpans(parts)
+	if n == 0 || rowW <= 0 || rowW > outerW {
+		// The row wraps when wider than the panel; no reliable single-row geometry.
+		a.controlBarRel = controlBarRel{}
+		return
+	}
+	a.controlBarRel = controlBarRel{
+		valid:    true,
+		relRow:   relRow,
+		total:    total,
+		outerW:   outerW,
+		rowW:     rowW,
+		extraPad: extraPad,
+		spans:    spans,
+		nSpans:   n,
+		innerH:   innerH,
+	}
+}
+
+// commitControlBar converts the pending panel-relative control-bar geometry
+// to terminal coordinates given the panel's outer origin (panelLeft, panelTop)
+// and appends the icon rectangles to frameControls.  No-op when no valid
+// geometry is pending, the terminal size is unknown, or the panel is
+// horizontally clipped out of the terminal.
+func (a *App) commitControlBar(panelLeft, panelTop int) {
+	rel := a.controlBarRel
+	if !rel.valid || a.W <= 0 || a.H <= 0 {
+		return
+	}
+	topOffset := 0
+	if gap := rel.innerH - rel.total; gap > 0 {
+		topOffset = gap - (gap+1)/2
+	}
+	row := panelTop + 1 + topOffset + rel.relRow
+	if row < 0 || row >= a.H {
+		return
+	}
+	leftPad := (rel.outerW - rel.rowW) / 2
+	if leftPad < 0 {
+		leftPad = 0
+	}
+	leftPad += rel.extraPad
+	for i := 0; i < rel.nSpans; i++ {
+		sp := rel.spans[i]
+		x0 := panelLeft + 1 + leftPad + sp.x0
+		x1 := panelLeft + 1 + leftPad + sp.x1
+		if x0 < 0 {
+			x0 = 0
+		}
+		if x1 >= a.W {
+			x1 = a.W - 1
+		}
+		if x1 < x0 {
+			continue
+		}
+		a.frameControls = append(a.frameControls, playerControlHit{action: sp.action, x0: x0, x1: x1, y: row})
+	}
+}

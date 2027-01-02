@@ -97,6 +97,13 @@ type App struct {
 	// footer chips for the most recent frame.
 	frameFooterHits []footerChipHit
 
+	// controlBarRel is the pending panel-relative geometry of the clickable
+	// player control icons recorded while a player panel builds its content.
+	controlBarRel controlBarRel
+	// frameControls records the terminal rectangles of the clickable player
+	// control icons for the most recent frame.
+	frameControls []playerControlHit
+
 	// lyricsRel is the pending panel-relative lyric-line geometry recorded
 	// while the mini lyrics panel builds its content.
 	lyricsRel lyricsHitRel

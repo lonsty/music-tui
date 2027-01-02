@@ -30,10 +30,12 @@ func (a *App) renderMiniLyrics() string {
 	innerH := a.panelInnerH()
 
 	a.resetSeekBar()
+	a.resetControlBar()
 	a.resetLyricsHit()
 	content := a.buildMiniLyricsContent(innerW, innerH)
 	out := a.renderRightPanel(content, innerW, innerH)
 	a.commitSeekBar(a.trackListOuterW(), topPad+tabBarH)
+	a.commitControlBar(a.trackListOuterW(), topPad+tabBarH)
 	if a.activeOvl == overlayNone {
 		a.commitLyricsHit(a.trackListOuterW(), topPad+tabBarH)
 	}
@@ -154,6 +156,7 @@ func (a *App) buildMiniLyricsContentDirect(w, h int, parts []string, textW int, 
 	writeSpaces(&content, w)
 	content.WriteByte('\n')
 	writeControlParts(&content, parts, textW, w)
+	a.setControlBar(lyricsH+8, lyricsH+10, w, textW, 0, h, parts)
 	content.WriteByte('\n')
 	writeSpaces(&content, w)
 	return content.String()
@@ -226,6 +229,14 @@ func (a *App) buildMiniLyricsContentLegacy(w, h int) string {
 
 	// Controls
 	controls := a.buildControls(w)
+	{
+		parts, nParts := a.controlBarParts()
+		textW := 0
+		for _, p := range parts[:nParts] {
+			textW += strWidth(p)
+		}
+		a.setControlBar(lyricsH+8, lyricsH+10, w, textW, 0, h, parts[:nParts])
+	}
 
 	return joinVerticalCenter("",
 		lyricsContent,

@@ -296,6 +296,24 @@ func (a *App) handleSeekBarClick(x, y int) tea.Cmd {
 	return a.cmdSeekTo(target)
 }
 
+// handleControlBarClick runs the action of the player control icon under
+// (x, y), when the most recent frame recorded one.  The action goes through
+// the shared global action handler; clicks on icons that have no global
+// handler are consumed without effect.
+func (a *App) handleControlBarClick(x, y int) (tea.Cmd, bool) {
+	if a.activeOvl != overlayNone {
+		return nil, false
+	}
+	for _, h := range a.frameControls {
+		if y != h.y || x < h.x0 || x > h.x1 {
+			continue
+		}
+		cmd, _ := a.globalAction(h.action, tea.KeyMsg{})
+		return cmd, true
+	}
+	return nil, false
+}
+
 // handleLeftClick runs the action of a footer chip under (x, y), else moves
 // the cursor to the data row under (x, y) when the last frame's recorded hit
 // region covers the point.  Clicks on chrome (headers, dividers, non-chip
@@ -303,6 +321,9 @@ func (a *App) handleSeekBarClick(x, y int) tea.Cmd {
 // command when the click triggers playback or runs a command action.
 func (a *App) handleLeftClick(x, y int) tea.Cmd {
 	if cmd := a.handleSeekBarClick(x, y); cmd != nil {
+		return cmd
+	}
+	if cmd, ok := a.handleControlBarClick(x, y); ok {
 		return cmd
 	}
 	if a.activeOvl == overlayNone {
