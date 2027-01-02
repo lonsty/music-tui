@@ -530,6 +530,15 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case historyRestoredMsg, noopMsg:
 		return a, nil
 
+	case playlistListQueuedMsg:
+		if msg.err != nil {
+			a.statusMsg = T("playlist_load_error")
+			a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+			return a, nil
+		}
+		a.appendVisibleIDsToQueue(msg.ids)
+		return a, nil
+
 	case playlistQueuedMsg:
 		if msg.err != nil {
 			a.statusMsg = T("playlist_load_error")

@@ -707,6 +707,37 @@ type playlistQueuedMsg struct {
 	err   error
 }
 
+// playlistListQueuedMsg carries the concatenated valid track IDs of every
+// visible playlist of the playlist list, in display order, loaded
+// asynchronously for queue.append_visible (A).
+type playlistListQueuedMsg struct {
+	ids []string
+	err error
+}
+
+// cmdQueueVisiblePlaylists loads the valid tracks of every playlist in
+// playlists (display order) as one concatenated ID list so Update can append
+// them to the queue tail in a single batch.
+func (a *App) cmdQueueVisiblePlaylists(playlists []store.Playlist) tea.Cmd {
+	copied := append([]store.Playlist(nil), playlists...)
+	return func() tea.Msg {
+		if a.st == nil || len(copied) == 0 {
+			return playlistListQueuedMsg{}
+		}
+		var ids []string
+		for i := range copied {
+			tracks, err := a.st.GetPlaylistTracks(copied[i].ID)
+			if err != nil {
+				return playlistListQueuedMsg{err: err}
+			}
+			for j := range tracks {
+				ids = append(ids, tracks[j].ID)
+			}
+		}
+		return playlistListQueuedMsg{ids: ids}
+	}
+}
+
 // cmdQueuePlaylist loads the valid tracks of playlistID in order so Update
 // can enqueue them (tail, or front in order for play-next).
 func (a *App) cmdQueuePlaylist(playlistID, name string, front bool) tea.Cmd {

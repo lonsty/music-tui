@@ -238,6 +238,18 @@ func (a *App) handlePlaylistListAction(action ActionID, msg tea.KeyMsg) tea.Cmd 
 			return nil
 		}
 		return a.cmdQueuePlaylist(pl.ID, a.playlistDisplayName(pl), action == actionQueuePlaylistNext)
+	case actionQueueAppendVisible:
+		// Append the valid tracks of every currently visible playlist (name
+		// query and missing-only filter applied) in display order.
+		n := a.playlistListViewLen()
+		if n == 0 {
+			return nil
+		}
+		visible := make([]store.Playlist, 0, n)
+		for pos := 0; pos < n; pos++ {
+			visible = append(visible, a.playlistListAt(pos))
+		}
+		return a.cmdQueueVisiblePlaylists(visible)
 	case actionPlaylistListMoveDown, actionPlaylistListMoveUp:
 		pl := a.currentPlaylist()
 		if pl.ID == "" || pl.ID == store.FavoritesPlaylistID {
