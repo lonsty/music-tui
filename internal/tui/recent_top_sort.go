@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/lipgloss"
+
 	"github.com/lonsty/music-tui/internal/library"
 	"github.com/lonsty/music-tui/internal/store"
 )
@@ -160,6 +162,39 @@ func topPlayedSortLabel(o topPlayedSortOrder) string {
 	default:
 		return T("sort_play_count")
 	}
+}
+
+// overlaySortChip renders an overlay title sort chip: the localized field
+// label plus the ↓ suffix when descending, dimmed like the window chip.
+// Ascii terminals get plain text without SGR sequences.
+func overlaySortChip(label string, desc bool) string {
+	if desc {
+		label += " " + T("sort_desc_suffix")
+	}
+	if lipgloss.ColorProfile().Name() == "Ascii" {
+		return "  " + label
+	}
+	return ansiStyled("  "+label, subtext0, "", true)
+}
+
+// recentOverlaySortChip returns the recent-overlay title chip for a
+// non-default sort field or descending direction, or "" for the default
+// recent-first ascending order.
+func (a *App) recentOverlaySortChip() string {
+	if a.recentSort == recentSortRecent && !a.recentSortDesc {
+		return ""
+	}
+	return overlaySortChip(recentSortLabel(a.recentSort), a.recentSortDesc)
+}
+
+// topPlayedOverlaySortChip returns the top-played overlay title chip for a
+// non-default sort field or descending direction, or "" for the default
+// play-count ascending order.
+func (a *App) topPlayedOverlaySortChip() string {
+	if a.tpSort == topPlayedSortCount && !a.tpSortDesc {
+		return ""
+	}
+	return overlaySortChip(topPlayedSortLabel(a.tpSort), a.tpSortDesc)
 }
 
 // compareTracksByField returns the comparison for the given shared field

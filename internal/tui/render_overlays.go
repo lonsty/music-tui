@@ -1675,6 +1675,9 @@ func (a *App) renderRecentOverlay() string {
 		if a.recentDays > 0 {
 			recentTitle += windowChip(a.recentDays)
 		}
+		if chip := a.recentOverlaySortChip(); chip != "" && strWidth(recentTitle)+strWidth(chip) <= innerW {
+			recentTitle += chip
+		}
 		titleRows = []string{recentTitle, div}
 	}
 
@@ -2204,6 +2207,9 @@ func (a *App) renderTopPlayedOverlay() string {
 		title += a.overlayFavoritesOnlyChip(a.tpFavoritesOnly)
 		if a.tpDays > 0 {
 			title += windowChip(a.tpDays)
+		}
+		if chip := a.topPlayedOverlaySortChip(); chip != "" && strWidth(title)+strWidth(chip) <= innerW {
+			title += chip
 		}
 		titleRows = []string{title, div}
 	}
