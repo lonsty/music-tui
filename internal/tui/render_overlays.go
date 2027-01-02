@@ -1343,6 +1343,9 @@ func (a *App) renderQueueOverlay() string {
 			if a.qQuery != "" {
 				prefixW += strWidth(a.searchFilterChip(a.qQuery))
 			}
+			if a.qFavoritesOnly {
+				prefixW += strWidth(a.overlayFavoritesOnlyChip(true))
+			}
 			if a.qHideSkipped {
 				if c := a.queueHideSkippedChip(); c != "" && prefixW+strWidth(c) <= innerW {
 					hiddenChip = c
@@ -1372,6 +1375,7 @@ func (a *App) renderQueueOverlay() string {
 		if a.qQuery != "" {
 			queueTitle += a.searchFilterChip(a.qQuery)
 		}
+		queueTitle += a.overlayFavoritesOnlyChip(a.qFavoritesOnly)
 		queueTitle += hiddenChip
 		queueTitle += sortChip
 		titleRows = []string{queueTitle, div}
@@ -1408,6 +1412,10 @@ func (a *App) renderQueueOverlay() string {
 		if viewLen == 0 {
 			if a.qQuery == "" && a.qHideSkipped {
 				emptyText := T("queue_hide_skipped_empty") + "\n" + T("search_clear_hint") + " " + a.renderChip(actionClearFilter)
+				return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
+			}
+			if a.qQuery == "" && a.qFavoritesOnly {
+				emptyText := T("overlay_favorites_empty") + "\n" + T("search_clear_hint") + " " + a.renderChip(actionClearFilter)
 				return centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)
 			}
 			emptyText := fmt.Sprintf(T("no_search_results"), a.qQuery) + "\n" + T("search_clear_hint") +

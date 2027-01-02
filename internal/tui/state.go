@@ -494,6 +494,10 @@ type QueueState struct {
 	// qHideSkipped hides skipped entries from the queue overlay view while
 	// active (combined with qQuery into qFiltered).
 	qHideSkipped bool
+	// qFavoritesOnly restricts the queue overlay view to favorite entries
+	// while active (session-only; combined with qQuery and qHideSkipped into
+	// qFiltered).
+	qFavoritesOnly bool
 
 	// undoClear remembers the queue snapshot taken by the most recent
 	// queue.clear so it can be restored within the undo window.

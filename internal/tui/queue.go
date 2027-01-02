@@ -261,13 +261,16 @@ func (a *App) queueCursorTrack() *library.Track {
 
 // queueFilterVisible reports whether a queue overlay filter is active.
 func (a *App) queueFilterVisible() bool {
-	return a.qQuery != "" || a.qHideSkipped
+	return a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly
 }
 
 // queueEntryVisible reports whether the queue entry id passes the active
 // query and hide-skipped filter.
 func (a *App) queueEntryVisible(id string) bool {
 	if a.qHideSkipped && a.isQueueSkipped(id) {
+		return false
+	}
+	if a.qFavoritesOnly && !a.favoriteID(id) {
 		return false
 	}
 	if a.qQuery != "" && !a.queueMatches(id, a.qQuery) {
@@ -284,7 +287,7 @@ func (a *App) rebuildQueueVisibleFilter() {
 	if a.qFiltered != nil && a.cursor >= 0 && a.cursor < len(a.qFiltered) {
 		prevReal = a.qFiltered[a.cursor]
 	}
-	if a.qQuery == "" && !a.qHideSkipped {
+	if a.qQuery == "" && !a.qHideSkipped && !a.qFavoritesOnly {
 		a.qFiltered = nil
 		if prevReal >= 0 && prevReal < len(a.ids) {
 			a.cursor = prevReal
@@ -352,6 +355,24 @@ func (a *App) toggleQueueHideSkipped() {
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 }
 
+// toggleQueueFavoritesOnly flips the queue overlay's favorites-only view. The
+// filter is session-only (never persisted) and composes with the search query
+// and hide-skipped filters; the cursor stays on the previously selected
+// surviving entry when possible.
+func (a *App) toggleQueueFavoritesOnly() {
+	on := !a.qFavoritesOnly
+	a.qFavoritesOnly = on
+	a.rebuildQueueVisibleFilter()
+	a.ovlScrollRow = 0
+	a.keepQueueCursorVisible()
+	if on {
+		a.statusMsg = T("favorites_only_on")
+	} else {
+		a.statusMsg = T("favorites_only_off")
+	}
+	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
+}
+
 // queueMatches reports whether the queue entry id matches the raw search
 // query using the shared library search semantics (field prefixes and the
 // default title / artist / album-artist / album match).  Missing tracks never
@@ -370,7 +391,7 @@ func (a *App) queueMatches(id, raw string) bool {
 func (a *App) applyQueueFilter() {
 	raw := strings.TrimSpace(a.searchInput.Value())
 	a.ensurePlayCountsForQuery(raw)
-	if raw == "" && !a.qHideSkipped {
+	if raw == "" && !a.qHideSkipped && !a.qFavoritesOnly {
 		if a.qFiltered == nil && a.qQuery == "" {
 			return
 		}
@@ -392,7 +413,7 @@ func (a *App) applyQueueFilter() {
 
 // refreshQueueFilter recomputes the active filter after the queue changed.
 func (a *App) refreshQueueFilter() {
-	if a.qQuery == "" && !a.qHideSkipped {
+	if a.qQuery == "" && !a.qHideSkipped && !a.qFavoritesOnly {
 		a.clampQueueCursor()
 		return
 	}
@@ -408,6 +429,7 @@ func (a *App) clearQueueFilter() {
 	}
 	a.qFiltered = nil
 	a.qQuery = ""
+	a.qFavoritesOnly = false
 	a.setQueueHideSkipped(false, true)
 	a.searchInput.SetValue("")
 	a.searchInput.Blur()
@@ -442,7 +464,7 @@ func (a *App) handleQueueKey(msg tea.KeyMsg) tea.Cmd {
 func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 	switch action {
 	case actionQueueClose, actionCancel:
-		if a.qQuery != "" || a.qHideSkipped {
+		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.clearQueueFilter()
 		}
 		a.closeOverlay()
@@ -569,6 +591,8 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.removeQueueSkipped()
 	case actionQueueToggleHideSkipped:
 		a.toggleQueueHideSkipped()
+	case actionFavoritesOnly:
+		a.toggleQueueFavoritesOnly()
 	case actionQueueDropPlayed:
 		a.dropQueueUpToPlaying()
 	case actionQueueMoveDown:
@@ -602,9 +626,10 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		snap.expected = append([]string(nil), a.ids...)
 		a.undoClear = snap
 		a.persistQueue()
-		if a.qQuery != "" || a.qHideSkipped {
+		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.qFiltered = nil
 			a.qQuery = ""
+			a.qFavoritesOnly = false
 			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
@@ -646,9 +671,10 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.ids = deduped
 		a.pruneSkipped()
 		a.persistQueue()
-		if a.qQuery != "" || a.qHideSkipped {
+		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.qFiltered = nil
 			a.qQuery = ""
+			a.qFavoritesOnly = false
 			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
@@ -684,9 +710,10 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		// The undo snapshot above restores the previous markers.
 		a.skipped = nil
 		a.persistQueue()
-		if a.qQuery != "" || a.qHideSkipped {
+		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.qFiltered = nil
 			a.qQuery = ""
+			a.qFavoritesOnly = false
 			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
@@ -725,9 +752,10 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.ids = kept
 		a.pruneSkipped()
 		a.persistQueue()
-		if a.qQuery != "" || a.qHideSkipped {
+		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.qFiltered = nil
 			a.qQuery = ""
+			a.qFavoritesOnly = false
 			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
@@ -760,6 +788,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 		a.qFiltered = nil
 		a.qQuery = ""
+		a.qFavoritesOnly = false
 		a.setQueueHideSkipped(false, true)
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
@@ -818,9 +847,10 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.pruneSkipped()
 		a.undoClear = snap
 		a.persistQueue()
-		if a.qQuery != "" || a.qHideSkipped {
+		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.qFiltered = nil
 			a.qQuery = ""
+			a.qFavoritesOnly = false
 			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()

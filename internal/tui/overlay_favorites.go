@@ -4,6 +4,10 @@ package tui
 // of the recent, top-played, duplicates and listening-stats overlays after
 // the favorites set loaded or its membership changed.
 func (a *App) refreshOverlayFavoritesFilters() {
+	if a.qFavoritesOnly {
+		a.rebuildQueueVisibleFilter()
+		a.keepQueueCursorVisible()
+	}
 	if a.rFavoritesOnly {
 		a.rebuildRecentFiltered()
 		a.keepRecentCursorVisible()

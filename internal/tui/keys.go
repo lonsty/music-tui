@@ -113,6 +113,13 @@ func (a *App) closeOverlay() {
 		return
 	}
 	switch a.activeOvl {
+	case overlayQueue:
+		// The favorites-only filter is transient and cleared on close; the
+		// search query and hide-skipped view persist across closing.
+		if a.qFavoritesOnly {
+			a.qFavoritesOnly = false
+			a.rebuildQueueVisibleFilter()
+		}
 	case overlayRecent:
 		// The undo snapshot is transient; the sort field, direction and day
 		// window are persisted view preferences and stay as set.
