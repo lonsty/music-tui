@@ -424,6 +424,7 @@ func (a *App) refreshRecentFilter() {
 func (a *App) toggleRecentFavoritesOnly() {
 	on := !a.rFavoritesOnly
 	a.rFavoritesOnly = on
+	a.saveSetting(store.KeyRecentFavoritesOnly, sortDescValue(on))
 	a.rebuildRecentFiltered()
 	a.keepRecentCursorVisible()
 	if on {
@@ -461,6 +462,7 @@ func (a *App) clearRecentFilter() {
 		a.clampRecentCursor()
 	case a.rFavoritesOnly:
 		a.rFavoritesOnly = false
+		a.saveSetting(store.KeyRecentFavoritesOnly, sortDescValue(false))
 		a.rFiltered = nil
 		if keepIdx >= 0 {
 			a.recentCursor = keepIdx
@@ -618,6 +620,7 @@ func (a *App) handleRecentAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.rFiltered = nil
 		a.rQuery = ""
 		a.rFavoritesOnly = false
+		a.saveSetting(store.KeyRecentFavoritesOnly, sortDescValue(false))
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
 		a.recentCursor = 0

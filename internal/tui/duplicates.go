@@ -388,6 +388,7 @@ func (a *App) applyDuplicatesFilter() {
 func (a *App) toggleDuplicatesFavoritesOnly() {
 	on := !a.dupFavoritesOnly
 	a.dupFavoritesOnly = on
+	a.saveSetting(store.KeyDuplicatesFavoritesOnly, sortDescValue(on))
 	if on {
 		a.dupCursor = 0
 	}
@@ -415,6 +416,7 @@ func (a *App) clearDuplicatesFilter() {
 		a.clampDuplicatesCursor()
 	case a.dupFavoritesOnly:
 		a.dupFavoritesOnly = false
+		a.saveSetting(store.KeyDuplicatesFavoritesOnly, sortDescValue(false))
 		a.rebuildDuplicatesDisplay()
 		a.clampDuplicatesCursor()
 	}

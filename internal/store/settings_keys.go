@@ -87,6 +87,23 @@ const (
 	// KeyQueueHideSkipped stores whether the queue overlay hides skipped
 	// entries ("1" on, anything else off; missing means off).
 	KeyQueueHideSkipped = "queue_hide_skipped"
+	// KeyQueueFavoritesOnly stores whether the queue overlay shows only
+	// favorite entries ("1" on, anything else off; missing means off).
+	KeyQueueFavoritesOnly = "queue_favorites_only"
+	// KeyRecentFavoritesOnly stores whether the recently-played overlay shows
+	// only favorite entries ("1" on, anything else off; missing means off).
+	KeyRecentFavoritesOnly = "recent_favorites_only"
+	// KeyTopPlayedFavoritesOnly stores whether the most-played overlay shows
+	// only favorite entries ("1" on, anything else off; missing means off).
+	KeyTopPlayedFavoritesOnly = "top_played_favorites_only"
+	// KeyDuplicatesFavoritesOnly stores whether the duplicate-report overlay
+	// shows only groups with a favorite member ("1" on, anything else off;
+	// missing means off).
+	KeyDuplicatesFavoritesOnly = "duplicates_favorites_only"
+	// KeyListeningStatsFavoritesOnly stores whether the listening-statistics
+	// overlay counts only favorite tracks ("1" on, anything else off; missing
+	// means off).
+	KeyListeningStatsFavoritesOnly = "listening_stats_favorites_only"
 	// KeyLyricsOffsetPrefix is the prefix for per-track lyrics timing offsets,
 	// stored in milliseconds.  Append the Track.ID to form the full key.
 	KeyLyricsOffsetPrefix = "lyrics_offset."

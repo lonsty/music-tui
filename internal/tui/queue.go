@@ -367,13 +367,26 @@ func (a *App) toggleQueueHideSkipped() {
 	a.statusMsgExpiry = time.Now().Add(statusMsgDuration)
 }
 
-// toggleQueueFavoritesOnly flips the queue overlay's favorites-only view. The
-// filter is session-only (never persisted) and composes with the search query
-// and hide-skipped filters; the cursor stays on the previously selected
-// surviving entry when possible.
+// setQueueFavoritesOnly updates the queue overlay favorites-only filter and
+// persists it to queue_favorites_only (written only when the value changes, or
+// when persist is forced).
+func (a *App) setQueueFavoritesOnly(on, persist bool) {
+	if a.qFavoritesOnly == on && !persist {
+		return
+	}
+	a.qFavoritesOnly = on
+	if persist {
+		a.saveSetting(store.KeyQueueFavoritesOnly, sortDescValue(on))
+	}
+}
+
+// toggleQueueFavoritesOnly flips the queue overlay's favorites-only view and
+// persists the choice to queue_favorites_only. The filter composes with the
+// search query and hide-skipped filters; the cursor stays on the previously
+// selected surviving entry when possible.
 func (a *App) toggleQueueFavoritesOnly() {
 	on := !a.qFavoritesOnly
-	a.qFavoritesOnly = on
+	a.setQueueFavoritesOnly(on, true)
 	a.rebuildQueueVisibleFilter()
 	a.ovlScrollRow = 0
 	a.keepQueueCursorVisible()
@@ -441,7 +454,7 @@ func (a *App) clearQueueFilter() {
 	}
 	a.qFiltered = nil
 	a.qQuery = ""
-	a.qFavoritesOnly = false
+	a.setQueueFavoritesOnly(false, true)
 	a.setQueueHideSkipped(false, true)
 	a.searchInput.SetValue("")
 	a.searchInput.Blur()
@@ -641,7 +654,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.qFiltered = nil
 			a.qQuery = ""
-			a.qFavoritesOnly = false
+			a.setQueueFavoritesOnly(false, true)
 			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
@@ -686,7 +699,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.qFiltered = nil
 			a.qQuery = ""
-			a.qFavoritesOnly = false
+			a.setQueueFavoritesOnly(false, true)
 			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
@@ -725,7 +738,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.qFiltered = nil
 			a.qQuery = ""
-			a.qFavoritesOnly = false
+			a.setQueueFavoritesOnly(false, true)
 			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
@@ -767,7 +780,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.qFiltered = nil
 			a.qQuery = ""
-			a.qFavoritesOnly = false
+			a.setQueueFavoritesOnly(false, true)
 			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()
@@ -800,7 +813,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		}
 		a.qFiltered = nil
 		a.qQuery = ""
-		a.qFavoritesOnly = false
+		a.setQueueFavoritesOnly(false, true)
 		a.setQueueHideSkipped(false, true)
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
@@ -862,7 +875,7 @@ func (a *App) handleQueueAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		if a.qQuery != "" || a.qHideSkipped || a.qFavoritesOnly {
 			a.qFiltered = nil
 			a.qQuery = ""
-			a.qFavoritesOnly = false
+			a.setQueueFavoritesOnly(false, true)
 			a.setQueueHideSkipped(false, true)
 			a.searchInput.SetValue("")
 			a.searchInput.Blur()

@@ -495,8 +495,8 @@ type QueueState struct {
 	// active (combined with qQuery into qFiltered).
 	qHideSkipped bool
 	// qFavoritesOnly restricts the queue overlay view to favorite entries
-	// while active (session-only; combined with qQuery and qHideSkipped into
-	// qFiltered).
+	// while active (persisted to queue_favorites_only; combined with qQuery
+	// and qHideSkipped into qFiltered).
 	qFavoritesOnly bool
 
 	// undoClear remembers the queue snapshot taken by the most recent
@@ -610,7 +610,7 @@ type RecentState struct {
 	recentSortDesc bool
 
 	// rFavoritesOnly keeps only favorite tracks in the recent overlay
-	// (F, session-only; cleared when the overlay closes).
+	// (F, persisted to recent_favorites_only).
 	rFavoritesOnly bool
 
 	// recentSortUndo is the 5-second undo snapshot for the last replay.sort
@@ -660,7 +660,7 @@ type TopPlayedState struct {
 	tpSortDesc bool
 
 	// tpFavoritesOnly keeps only favorite tracks in the top-played overlay
-	// (F, session-only; cleared when the overlay closes).
+	// (F, persisted to top_played_favorites_only).
 	tpFavoritesOnly bool
 
 	// tpSortUndo is the 5-second undo snapshot for the last top_played.sort.
@@ -684,7 +684,7 @@ type DuplicatesState struct {
 	// or duplicates.sort_desc action (pre/post display group keys and cursor).
 	dupSortUndo *undoOverlaySort
 	// dupFavoritesOnly keeps only duplicate groups with a favorite member
-	// (F, session-only; cleared when the overlay closes).
+	// (F, persisted to duplicates_favorites_only).
 	dupFavoritesOnly bool
 	// dupRemoveArmedAt is when the first X of the remove-duplicates
 	// confirmation was pressed; zero when the confirmation is not active.
@@ -703,7 +703,7 @@ type ListeningStatsState struct {
 	lsQuery    string
 	lsDays     int // listening-statistics window in UTC days (0 = all time)
 	// lsFavoritesOnly restricts the statistics to favorite tracks (F,
-	// session-only; cleared when the overlay closes).
+	// persisted to listening_stats_favorites_only).
 	lsFavoritesOnly bool
 	// lsRows and lsTracks are the raw play log and library snapshot loaded
 	// when the overlay opens, kept so a search filter can re-aggregate in

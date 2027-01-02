@@ -254,6 +254,7 @@ func (a *App) recomputeTopPlayedFilter() {
 func (a *App) toggleTopPlayedFavoritesOnly() {
 	on := !a.tpFavoritesOnly
 	a.tpFavoritesOnly = on
+	a.saveSetting(store.KeyTopPlayedFavoritesOnly, sortDescValue(on))
 	a.rebuildTopPlayedFiltered()
 	a.keepTopPlayedCursorVisible()
 	if on {
@@ -374,6 +375,7 @@ func (a *App) clearTopPlayedFilter() {
 		a.clampTopPlayedCursor()
 	case a.tpFavoritesOnly:
 		a.tpFavoritesOnly = false
+		a.saveSetting(store.KeyTopPlayedFavoritesOnly, sortDescValue(false))
 		a.tpFiltered = nil
 		if keepIdx >= 0 {
 			a.tpCursor = keepIdx
@@ -534,6 +536,7 @@ func (a *App) handleTopPlayedAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 		a.tpFiltered = nil
 		a.tpQuery = ""
 		a.tpFavoritesOnly = false
+		a.saveSetting(store.KeyTopPlayedFavoritesOnly, sortDescValue(false))
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
 		a.tpCursor = 0

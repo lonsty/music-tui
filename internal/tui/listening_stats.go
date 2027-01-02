@@ -148,6 +148,7 @@ func (a *App) listeningStatsFilteredTracks() []library.Track {
 func (a *App) toggleListeningStatsFavoritesOnly() {
 	on := !a.lsFavoritesOnly
 	a.lsFavoritesOnly = on
+	a.saveSetting(store.KeyListeningStatsFavoritesOnly, sortDescValue(on))
 	a.recomputeListeningStats()
 	a.lsCursor = 0
 	a.ovlScrollRow = 0
@@ -201,6 +202,7 @@ func (a *App) clearListeningStatsFilter() {
 		a.keepListeningStatsCursorVisible()
 	case a.lsFavoritesOnly:
 		a.lsFavoritesOnly = false
+		a.saveSetting(store.KeyListeningStatsFavoritesOnly, sortDescValue(false))
 		a.recomputeListeningStats()
 		a.lsCursor = 0
 		a.ovlScrollRow = 0

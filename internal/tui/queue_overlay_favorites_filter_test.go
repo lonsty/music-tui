@@ -62,17 +62,17 @@ func TestQueueOverlayFavoritesOnlyFilter(t *testing.T) {
 	if b.qFavoritesOnly || b.queueViewLen() != 3 || b.activeOvl != overlayQueue {
 		t.Fatalf("esc favorites only: fav=%v len=%d ovl=%v", b.qFavoritesOnly, b.queueViewLen(), b.activeOvl)
 	}
-	// Closing the overlay clears favorites-only (not persisted).
+	// Closing the overlay keeps favorites-only (persisted).
 	c := queueFavTestApp(t, "t2")
 	c.handleQueueKey(runeMsg("F"))
 	c.closeOverlay()
-	if c.qFavoritesOnly {
-		t.Fatal("closeOverlay did not reset qFavoritesOnly")
+	if !c.qFavoritesOnly {
+		t.Fatal("closeOverlay reset qFavoritesOnly, want persisted")
 	}
 	c.activeOvl = overlayQueue
 	c.refreshQueueFilter()
-	if c.queueViewLen() != 3 {
-		t.Fatalf("reopen view len=%d, want full queue", c.queueViewLen())
+	if c.queueViewLen() != 1 {
+		t.Fatalf("reopen view len=%d, want favorite queue entry only", c.queueViewLen())
 	}
 }
 

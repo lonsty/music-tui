@@ -114,43 +114,36 @@ func (a *App) closeOverlay() {
 	}
 	switch a.activeOvl {
 	case overlayQueue:
-		// The favorites-only filter is transient and cleared on close; the
-		// search query and hide-skipped view persist across closing.
-		if a.qFavoritesOnly {
-			a.qFavoritesOnly = false
-			a.rebuildQueueVisibleFilter()
-		}
+		// The search query, hide-skipped view and favorites-only filter are
+		// persisted / kept view preferences and stay as set across closing.
 	case overlayRecent:
-		// The undo snapshot is transient; the sort field, direction and day
-		// window are persisted view preferences and stay as set.
+		// The undo snapshot is transient; the sort field, direction, day
+		// window and favorites-only filter are persisted view preferences and
+		// stay as set.
 		a.recentSortUndo = nil
-		a.rFavoritesOnly = false
 		a.rFiltered = nil
 	case overlayTopPlayed:
 		a.tpSortUndo = nil
-		a.tpFavoritesOnly = false
 		a.tpFiltered = nil
 	case overlayDuplicates, overlayDuplicatesSearch:
 		// Filter, query and any pending remove confirmation are transient;
-		// the sort preference persists.
+		// the sort preference and favorites-only filter persist.
 		a.dupRemoveArmedAt = time.Time{}
 		a.dupOrder = nil
 		a.dupFiltered = nil
 		a.dupSortUndo = nil
 		a.dupQuery = ""
-		a.dupFavoritesOnly = false
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()
 	case overlayListeningStats, overlayListeningStatsSearch:
 		// Drop the raw play-log snapshot and the filter; the next open
-		// reloads fresh data.
+		// reloads fresh data.  The favorites-only filter persists.
 		a.lsRows = nil
 		a.lsTracks = nil
 		a.lsQuery = ""
 		a.lsStats = store.ListeningStats{}
 		a.lsLoaded = false
 		a.lsCursor = 0
-		a.lsFavoritesOnly = false
 		a.undoPlayLog = nil
 		a.searchInput.SetValue("")
 		a.searchInput.Blur()

@@ -142,19 +142,23 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 			recentSort:     prefs.recentSort,
 			recentSortDesc: prefs.recentSortDesc,
 			recentDays:     prefs.recentDays,
+			rFavoritesOnly: prefs.rFavoritesOnly,
 		},
 		TopPlayedState: TopPlayedState{
-			tpSort:     prefs.tpSort,
-			tpSortDesc: prefs.tpSortDesc,
-			tpDays:     prefs.tpDays,
+			tpSort:          prefs.tpSort,
+			tpSortDesc:      prefs.tpSortDesc,
+			tpDays:          prefs.tpDays,
+			tpFavoritesOnly: prefs.tpFavoritesOnly,
 		},
 		ListeningStatsState: ListeningStatsState{
-			lsDays:     prefs.lsDays,
-			lsTopLimit: prefs.lsTopLimit,
+			lsDays:          prefs.lsDays,
+			lsTopLimit:      prefs.lsTopLimit,
+			lsFavoritesOnly: prefs.lsFavoritesOnly,
 		},
 		DuplicatesState: DuplicatesState{
-			dupSort:     prefs.dupSort,
-			dupSortDesc: prefs.dupSortDesc,
+			dupSort:          prefs.dupSort,
+			dupSortDesc:      prefs.dupSortDesc,
+			dupFavoritesOnly: prefs.dupFavoritesOnly,
 		},
 		PlaybackState: PlaybackState{
 			volume:   vol,
@@ -165,6 +169,7 @@ func NewApp(player *audio.Player, st *store.Store, musicDir string, tracks []lib
 			queueSortOrder: prefs.queueSortOrder,
 			queueSortDesc:  prefs.queueSortDesc,
 			qHideSkipped:   prefs.qHideSkipped,
+			qFavoritesOnly: prefs.qFavoritesOnly,
 		},
 		LibraryState: LibraryState{
 			formatPref:      prefs.formatPref,
@@ -283,6 +288,12 @@ type restoredPrefs struct {
 	plListMissingOnly bool
 	// Queue hide-skipped view restored at startup.
 	qHideSkipped bool
+	// Overlay favorites-only filters restored at startup.
+	qFavoritesOnly   bool
+	rFavoritesOnly   bool
+	tpFavoritesOnly  bool
+	dupFavoritesOnly bool
+	lsFavoritesOnly  bool
 }
 
 // applyGlobalPrefs restores process-global preferences (UI language and icon
@@ -335,7 +346,9 @@ func restorePreferences(st *store.Store) restoredPrefs {
 		store.KeyAddOvlSort, store.KeyAddOvlSortDesc, store.KeyAddOvlRev,
 		store.KeyRecentDays, store.KeyTopPlayedDays, store.KeyListeningStatsDays,
 		store.KeyLocalAddedWindowDays, store.KeyPlaylistFavoritesOnly, store.KeyPlaylistListMissingOnly,
-		store.KeyListeningStatsTopLimit, store.KeyQueueHideSkipped))
+		store.KeyListeningStatsTopLimit, store.KeyQueueHideSkipped,
+		store.KeyQueueFavoritesOnly, store.KeyRecentFavoritesOnly, store.KeyTopPlayedFavoritesOnly,
+		store.KeyDuplicatesFavoritesOnly, store.KeyListeningStatsFavoritesOnly))
 }
 
 // loadSettingMap reads the given keys in one batched query (nil store yields
@@ -378,6 +391,11 @@ func restorePreferencesMap(settings map[string]string) restoredPrefs {
 	prefs.plFavoritesOnly = settings[store.KeyPlaylistFavoritesOnly] == store.ValFavoritesOnlyYes
 	prefs.plListMissingOnly = settings[store.KeyPlaylistListMissingOnly] == store.ValFavoritesOnlyYes
 	prefs.qHideSkipped = settings[store.KeyQueueHideSkipped] == store.ValFavoritesOnlyYes
+	prefs.qFavoritesOnly = settings[store.KeyQueueFavoritesOnly] == store.ValFavoritesOnlyYes
+	prefs.rFavoritesOnly = settings[store.KeyRecentFavoritesOnly] == store.ValFavoritesOnlyYes
+	prefs.tpFavoritesOnly = settings[store.KeyTopPlayedFavoritesOnly] == store.ValFavoritesOnlyYes
+	prefs.dupFavoritesOnly = settings[store.KeyDuplicatesFavoritesOnly] == store.ValFavoritesOnlyYes
+	prefs.lsFavoritesOnly = settings[store.KeyListeningStatsFavoritesOnly] == store.ValFavoritesOnlyYes
 	prefs.sortDesc = settings[store.KeySortDesc] == store.ValSortDescYes
 	prefs.localView = parseLocalView(settings[store.KeyLocalView])
 	if raw := settings[store.KeyPlaylistSortOrder]; raw != "" {
