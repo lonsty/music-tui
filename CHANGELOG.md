@@ -672,6 +672,7 @@
 
 ### Changed
 
+- 排序键改为共享折叠缓冲区上的轻量 span（每次排序一次分配、比较走 `bytes.Compare`），`BenchmarkSortByArtistAlbum10K` 分配 30,004 → 5、耗时 9.5ms → ~8.0ms；新增 `BenchmarkSortByTitle10K`。
 - 补充 `SessionState.Volume` 注释，说明 `-1` 未保存哨兵与 `0` 静音语义。
 - `NewApp` 拆分出 `applyGlobalPrefs`、`restorePreferences` 与 `seedLibraryTracks`，持久化偏好恢复与曲目预置逻辑可单测。
 - 新增全局 `playback.mute`（`M` 键）静音/恢复上次音量；静音前为 0 时恢复默认 1.0。

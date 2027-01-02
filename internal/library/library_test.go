@@ -719,3 +719,42 @@ func BenchmarkSortByArtistAlbum10K(b *testing.B) {
 		SortByArtistAlbum(tracks)
 	}
 }
+
+func TestKeyBufferFoldedCompareMatchesFoldASCII(t *testing.T) {
+	samples := []string{"", "A", "a", "Z", "z", "AbC", "abc", "abc-dEf", "Élodie", "élodie", "É", "e", "Zed", "adele", "Adele", "album 1", "Album 10", "Album 2", "foo\x80bar", "Foo\x80Bar"}
+	for _, a := range samples {
+		if got := foldASCII(a); len(got) != len(a) {
+			t.Fatalf("foldASCII(%q) changed length", a)
+		}
+		for _, b := range samples {
+			var kb keyBuffer
+			sa := kb.add(a)
+			sb := kb.add(b)
+			got := keyBufferCompare(kb.data, sa, sb)
+			want := cmpString(foldASCII(a), foldASCII(b))
+			if (got < 0) != (want < 0) || (got > 0) != (want > 0) || (got == 0) != (want == 0) {
+				t.Fatalf("compare(%q,%q) = %d, want sign of %d", a, b, got, want)
+			}
+		}
+	}
+}
+
+func BenchmarkSortByTitle10K(b *testing.B) {
+	base := make([]Track, 10000)
+	for i := range base {
+		base[i] = Track{
+			ID:          fmt.Sprintf("id-%d", i),
+			Title:       fmt.Sprintf("Track %d", (i*7919)%10000),
+			Artist:      fmt.Sprintf("Artist %d", i%250),
+			AlbumArtist: fmt.Sprintf("Artist %d", i%250),
+			Album:       fmt.Sprintf("Album %d", i%500),
+			Year:        "2000",
+		}
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		tracks := append([]Track(nil), base...)
+		SortTracks(tracks, SortTitle)
+	}
+}

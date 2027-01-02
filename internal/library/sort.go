@@ -1,6 +1,7 @@
 package library
 
 import (
+	"bytes"
 	"slices"
 	"strconv"
 	"strings"
@@ -165,15 +166,17 @@ func sortTracksDirection(tracks []Track, order SortOrder, stats map[string]PlayS
 		}
 		return
 	}
+	var kb keyBuffer
+	kb.data = make([]byte, 0, len(tracks)*48)
 	keys := make([]sortKey, len(tracks))
 	for i := range tracks {
 		t := &tracks[i]
-		k := makeSortKey(t)
+		k := makeSortKey(t, &kb)
 		switch order {
 		case SortTitle:
-			k.title = foldASCII(SanitizeDisplayText(t.DisplayTitle()))
+			k.title = kb.add(SanitizeDisplayText(t.DisplayTitle()))
 		case SortAlbum:
-			k.album = foldASCII(SanitizeDisplayText(t.Album))
+			k.album = kb.add(SanitizeDisplayText(t.Album))
 		case SortYear:
 			// k.year already holds the normalised year.
 		case SortDuration:
@@ -185,7 +188,7 @@ func sortTracksDirection(tracks []Track, order SortOrder, stats map[string]PlayS
 				k.added = t.AddedAt.UnixNano()
 			}
 		case SortGenre:
-			k.genre = foldASCII(SanitizeDisplayText(t.Genre))
+			k.genre = kb.add(SanitizeDisplayText(t.Genre))
 		case SortPlayCount:
 			if stats != nil {
 				k.plays = stats[t.ID].Plays
@@ -201,15 +204,16 @@ func sortTracksDirection(tracks []Track, order SortOrder, stats map[string]PlayS
 		}
 		keys[i] = k
 	}
+	buf := kb.data
 	orderIdx := make([]int, len(tracks))
 	for i := range orderIdx {
 		orderIdx[i] = i
 	}
 	slices.SortStableFunc(orderIdx, func(x, y int) int {
-		if c := sortPrimaryCompare(order, &keys[x], &keys[y], desc); c != 0 {
+		if c := sortPrimaryCompare(order, &keys[x], &keys[y], buf, desc); c != 0 {
 			return c
 		}
-		return sortKeyCompare(&keys[x], &keys[y])
+		return sortKeyCompare(&keys[x], &keys[y], buf)
 	})
 	visited := make([]bool, len(tracks))
 	for start := 0; start < len(orderIdx); start++ {
@@ -235,7 +239,7 @@ func sortTracksDirection(tracks []Track, order SortOrder, stats map[string]PlayS
 // sortPrimaryCompare compares the primary key for the non-default orders.
 // It returns 0 when the primary keys are equal so the caller can fall back to
 // the default ordering.
-func sortPrimaryCompare(order SortOrder, a, b *sortKey, desc bool) int {
+func sortPrimaryCompare(order SortOrder, a, b *sortKey, buf []byte, desc bool) int {
 	flip := func(c int) int {
 		if desc {
 			return -c
@@ -244,15 +248,15 @@ func sortPrimaryCompare(order SortOrder, a, b *sortKey, desc bool) int {
 	}
 	switch order {
 	case SortTitle:
-		if a.title != b.title {
-			return flip(cmpString(a.title, b.title))
+		if c := keyBufferCompare(buf, a.title, b.title); c != 0 {
+			return flip(c)
 		}
 	case SortAlbum:
-		if a.album != b.album {
-			return flip(cmpString(a.album, b.album))
+		if c := keyBufferCompare(buf, a.album, b.album); c != 0 {
+			return flip(c)
 		}
-		if a.artist != b.artist {
-			return flip(cmpString(a.artist, b.artist))
+		if c := keyBufferCompare(buf, a.artist, b.artist); c != 0 {
+			return flip(c)
 		}
 	case SortYear:
 		if a.year != b.year {
@@ -331,14 +335,14 @@ func sortPrimaryCompare(order SortOrder, a, b *sortKey, desc bool) int {
 			return 1
 		}
 	case SortGenre:
-		if a.genre != b.genre {
-			if a.genre == "" {
+		if c := keyBufferCompare(buf, a.genre, b.genre); c != 0 {
+			if a.genre.n == 0 {
 				return 1
 			}
-			if b.genre == "" {
+			if b.genre.n == 0 {
 				return -1
 			}
-			return flip(cmpString(a.genre, b.genre))
+			return flip(c)
 		}
 	case SortRating:
 		if a.rating != b.rating {
@@ -385,15 +389,18 @@ func SortByArtistAlbum(tracks []Track) {
 	if len(tracks) < 2 {
 		return
 	}
+	var kb keyBuffer
+	kb.data = make([]byte, 0, len(tracks)*48)
 	keys := make([]sortKey, len(tracks))
 	for i := range tracks {
-		keys[i] = makeSortKey(&tracks[i])
+		keys[i] = makeSortKey(&tracks[i], &kb)
 	}
+	buf := kb.data
 	// Already-ordered input (e.g. rows loaded from SQLite in this order)
 	// skips the index permutation and visited buffer entirely.
 	ordered := true
 	for i := 1; i < len(keys); i++ {
-		if sortKeyCompare(&keys[i-1], &keys[i]) > 0 {
+		if sortKeyCompare(&keys[i-1], &keys[i], buf) > 0 {
 			ordered = false
 			break
 		}
@@ -406,7 +413,7 @@ func SortByArtistAlbum(tracks []Track) {
 		order[i] = i
 	}
 	slices.SortStableFunc(order, func(x, y int) int {
-		return sortKeyCompare(&keys[x], &keys[y])
+		return sortKeyCompare(&keys[x], &keys[y], buf)
 	})
 	// Apply the permutation in place: order[dest] = src.
 	visited := make([]bool, len(tracks))
@@ -433,26 +440,59 @@ func SortByArtistAlbum(tracks []Track) {
 // sortKey holds the pre-computed comparison keys for one track.  Computing
 // them once before sorting avoids rebuilding strings and parsing numbers on
 // every one of the O(n log n) comparisons.
+// keySpan locates a folded string inside the shared key buffer of one sort.
+// Using spans instead of string headers keeps the per-track sort keys small
+// and lets the folded text be allocated once per sort instead of once per
+// field and track.
+type keySpan struct {
+	off int32
+	n   int32
+}
+
+// keyBuffer accumulates the ASCII-folded comparison strings for one sort.
+type keyBuffer struct {
+	data []byte
+}
+
+// add appends the foldASCII form of s to the buffer and returns its span.
+func (b *keyBuffer) add(s string) keySpan {
+	off := len(b.data)
+	b.data = append(b.data, s...)
+	// Fold in place: only ASCII A-Z change.
+	tail := b.data[off:]
+	for i := 0; i < len(tail); i++ {
+		if c := tail[i]; c >= 'A' && c <= 'Z' {
+			tail[i] = c + ('a' - 'A')
+		}
+	}
+	return keySpan{off: int32(off), n: int32(len(tail))}
+}
+
+// compare compares the folded strings located by a and b.
+func keyBufferCompare(buf []byte, a, b keySpan) int {
+	return bytes.Compare(buf[a.off:a.off+a.n], buf[b.off:b.off+b.n])
+}
+
 type sortKey struct {
-	artist     string
-	album      string
-	title      string
+	artist     keySpan
+	album      keySpan
+	title      keySpan
 	year       int
 	track      int
 	duration   time.Duration
 	quality    int
-	added      int64  // UnixNano of AddedAt; 0 when unknown
-	genre      string // folded, sanitized Genre; "" when unknown
-	plays      int    // cumulative play count; 0 when never played
-	rating     int    // star rating 0..5; 0 when unrated
-	lastPlayed int64  // UnixNano of the last play; 0 when never played
+	added      int64   // UnixNano of AddedAt; 0 when unknown
+	genre      keySpan // folded, sanitized Genre; empty when unknown
+	plays      int     // cumulative play count; 0 when never played
+	rating     int     // star rating 0..5; 0 when unrated
+	lastPlayed int64   // UnixNano of the last play; 0 when never played
 }
 
-func makeSortKey(t *Track) sortKey {
+func makeSortKey(t *Track, kb *keyBuffer) sortKey {
 	return sortKey{
-		artist: sortArtistKey(t),
-		album:  foldASCII(t.Album),
-		title:  foldASCII(t.Title),
+		artist: kb.add(sortArtistRaw(t)),
+		album:  kb.add(t.Album),
+		title:  kb.add(t.Title),
 		year:   normaliseYear(t.Year),
 		track:  trackNum(t.TrackNumber),
 		rating: NormalizeRating(t.Rating),
@@ -462,13 +502,10 @@ func makeSortKey(t *Track) sortKey {
 // sortKeyCompare returns -1, 0 or 1 ordering pre-computed keys according to
 // the standard music-library ordering, matching the SQLite ORDER BY
 // expressions in allTracksQuery.
-func sortKeyCompare(a, b *sortKey) int {
+func sortKeyCompare(a, b *sortKey, buf []byte) int {
 	// 1. Album artist
-	if a.artist != b.artist {
-		if a.artist < b.artist {
-			return -1
-		}
-		return 1
+	if c := keyBufferCompare(buf, a.artist, b.artist); c != 0 {
+		return c
 	}
 
 	// 2. Year (ascending; empty year sorts after real years)
@@ -486,11 +523,8 @@ func sortKeyCompare(a, b *sortKey) int {
 	}
 
 	// 3. Album
-	if a.album != b.album {
-		if a.album < b.album {
-			return -1
-		}
-		return 1
+	if c := keyBufferCompare(buf, a.album, b.album); c != 0 {
+		return c
 	}
 
 	// 4. Track number
@@ -508,13 +542,7 @@ func sortKeyCompare(a, b *sortKey) int {
 	}
 
 	// 5. Title
-	if a.title < b.title {
-		return -1
-	}
-	if a.title > b.title {
-		return 1
-	}
-	return 0
+	return keyBufferCompare(buf, a.title, b.title)
 }
 
 // sortArtistKey mirrors the SQL sort expression
@@ -523,11 +551,17 @@ func sortKeyCompare(a, b *sortKey) int {
 // DisplayAlbumArtist's "Unknown Artist" fallback so untagged tracks sort the
 // same way in memory and in SQLite.
 func sortArtistKey(t *Track) string {
+	return foldASCII(sortArtistRaw(t))
+}
+
+// sortArtistRaw returns the un-folded album-artist-or-artist key so the sort
+// key can be built without allocating folded copies.
+func sortArtistRaw(t *Track) string {
 	artist := t.AlbumArtist
 	if artist == "" {
 		artist = t.Artist
 	}
-	return foldASCII(artist)
+	return artist
 }
 
 // foldASCII lower-cases ASCII letters only, matching SQLite's LOWER()
