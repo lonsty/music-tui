@@ -345,7 +345,7 @@ func applyFormatPreferenceIndices(tracks []library.Track, idxs []int, pref forma
 		const losslessThreshold = 30
 		out := make([]int, 0, len(idxs))
 		for _, i := range idxs {
-			if library.QualityOf(tracks[i].Format()) >= losslessThreshold {
+			if trackFormatQuality(&tracks[i]) >= losslessThreshold {
 				out = append(out, i)
 			}
 		}
@@ -369,6 +369,41 @@ func applyFormatPreferenceIndices(tracks []library.Track, idxs []int, pref forma
 // (artist, album, title) group in input order.  It uses an open-addressed
 // table keyed by a folded hash and compares full dedup keys only on hash
 // matches, so unique tracks do not allocate a key string each.
+// isUpperASCII reports whether s contains no lower-case ASCII letters.
+func isUpperASCII(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if c := s[i]; c >= 'a' && c <= 'z' {
+			return false
+		}
+	}
+	return true
+}
+
+// trackFormatQuality is library.QualityOf(t.Format()) without the
+// strings.ToUpper allocation: tracks loaded from the database carry an
+// already upper-case FileFormat, so the table lookup can be done directly and
+// only legacy rows without a stored format fall back to Format() + ToUpper.
+func trackFormatQuality(t *library.Track) int {
+	if f := t.FileFormat; f != "" {
+		// Database rows store an upper-case format; compare the known keys
+		// directly without the ToUpper scan and map lookup.
+		switch f {
+		case "FLAC":
+			return 40
+		case "WAV", "WAVE":
+			return 30
+		case "OGG", "OGA":
+			return 20
+		case "MP3":
+			return 10
+		}
+		if isUpperASCII(f) {
+			return 0
+		}
+	}
+	return library.QualityOf(t.Format())
+}
+
 func losslessFirstIndices(tracks []library.Track, idxs []int) []int {
 	n := len(idxs)
 	if n == 0 {
@@ -387,7 +422,7 @@ func losslessFirstIndices(tracks []library.Track, idxs []int) []int {
 		if h == 0 {
 			h = 1
 		}
-		q := int16(library.QualityOf(t.Format()))
+		q := int16(trackFormatQuality(t))
 		idx := h & mask
 		for {
 			sl := &table[idx]

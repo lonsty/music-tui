@@ -309,3 +309,19 @@ func TestFormatDedupKeyMatchesLowercaseJoin(t *testing.T) {
 		}
 	}
 }
+
+func TestTrackFormatQualityMatchesQualityOf(t *testing.T) {
+	formats := []string{"FLAC", "WAV", "WAVE", "OGG", "OGA", "MP3", "flac", "Mp3", "AAC", "aac", "OPUS", ""}
+	for _, f := range formats {
+		withField := &library.Track{FileFormat: f, Path: "/m/a.flac"}
+		want := library.QualityOf(withField.Format())
+		if got := trackFormatQuality(withField); got != want {
+			t.Errorf("FileFormat=%q: trackFormatQuality = %d, want %d", f, got, want)
+		}
+		fromPath := &library.Track{Path: "/m/a." + f}
+		want = library.QualityOf(fromPath.Format())
+		if got := trackFormatQuality(fromPath); got != want {
+			t.Errorf("Path ext=%q: trackFormatQuality = %d, want %d", f, got, want)
+		}
+	}
+}

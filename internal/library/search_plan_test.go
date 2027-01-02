@@ -67,3 +67,48 @@ func TestContainsFoldPreHighByteFallback(t *testing.T) {
 		}
 	}
 }
+
+func TestTrackMatchPlanNeedsPlays(t *testing.T) {
+	cases := []struct {
+		query string
+		want  bool
+	}{
+		{"", false},
+		{"blue", false},
+		{"s:miles t:green", false},
+		{"-k:0", true},
+		{"k:>=1", true},
+		{"blue k:2", true},
+	}
+	for _, tc := range cases {
+		tokens := TokenizeSearch(tc.query)
+		plan := NewTrackMatchPlan(tokens, TokenASCIIFlags(tokens))
+		if got := plan.NeedsPlays(); got != tc.want {
+			t.Errorf("NeedsPlays(%q) = %v, want %v", tc.query, got, tc.want)
+		}
+	}
+	var nilPlan *TrackMatchPlan
+	if nilPlan.NeedsPlays() {
+		t.Fatal("nil plan NeedsPlays = true")
+	}
+}
+
+func TestMatchPlaysPtrMatchesValueMatcher(t *testing.T) {
+	tracks := []Track{
+		{ID: "t1", Title: "Blue in Green", Artist: "Miles Davis", Album: "Kind of Blue", Year: "1959", Rating: 4},
+		{ID: "t2", Title: "Autumn Leaves", Artist: "Cannonball", Album: "Somethin' Else", Year: "", Rating: 0},
+		{ID: "t3", Title: "", Path: "/m/Blue Moon.ogg", Artist: "Bill Evans", Album: "Portrait", Year: "1960-01-01", Rating: 2},
+	}
+	for _, q := range []string{"blue", "t:green", "s:bill", "k:>=1", "r:2..4", "y:1959", "blue -moon"} {
+		tokens := TokenizeSearch(q)
+		plan := NewTrackMatchPlan(tokens, TokenASCIIFlags(tokens))
+		for i := range tracks {
+			for _, plays := range []int{0, 1, 5} {
+				want := plan.MatchPlays(tracks[i], plays)
+				if got := plan.MatchPlaysPtr(&tracks[i], plays); got != want {
+					t.Errorf("%q track %s plays %d: ptr=%v value=%v", q, tracks[i].ID, plays, got, want)
+				}
+			}
+		}
+	}
+}

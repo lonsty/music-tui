@@ -175,11 +175,25 @@ func selectTrackIndices(tracks []library.Track, raw string, pref formatPreferenc
 // consulted by k: tokens.
 func selectTrackIndicesWithStats(tracks []library.Track, raw string, pref formatPreference, stats map[string]library.PlaySortStats) []int {
 	tokens := tokenizeSearch(raw)
+	if len(tokens) == 0 {
+		// Empty query matches every track: build the identity positions
+		// directly instead of running the per-track matcher and stats lookup.
+		positions := make([]int, len(tracks))
+		for i := range positions {
+			positions[i] = i
+		}
+		return applyFormatPreferenceIndices(tracks, positions, pref)
+	}
 	plan := library.NewTrackMatchPlan(tokens, tokenASCIIFlags(tokens))
+	needsPlays := plan.NeedsPlays()
 
 	positions := make([]int, 0, len(tracks))
 	for i := range tracks {
-		if plan.MatchPlays(tracks[i], searchPlayCount(stats, tracks[i].ID)) {
+		plays := 0
+		if needsPlays {
+			plays = searchPlayCount(stats, tracks[i].ID)
+		}
+		if plan.MatchPlaysPtr(&tracks[i], plays) {
 			positions = append(positions, i)
 		}
 	}
@@ -198,14 +212,28 @@ func selectDrilldownIndices(tracks []library.Track, ids map[string]bool, raw str
 // play-count map consulted by k: tokens.
 func selectDrilldownIndicesWithStats(tracks []library.Track, ids map[string]bool, raw string, pref formatPreference, stats map[string]library.PlaySortStats) []int {
 	tokens := tokenizeSearch(raw)
+	if len(tokens) == 0 {
+		positions := make([]int, 0, len(ids))
+		for i := range tracks {
+			if ids[tracks[i].ID] {
+				positions = append(positions, i)
+			}
+		}
+		return applyFormatPreferenceIndices(tracks, positions, pref)
+	}
 	plan := library.NewTrackMatchPlan(tokens, tokenASCIIFlags(tokens))
+	needsPlays := plan.NeedsPlays()
 
 	positions := make([]int, 0, len(ids))
 	for i := range tracks {
 		if !ids[tracks[i].ID] {
 			continue
 		}
-		if plan.MatchPlays(tracks[i], searchPlayCount(stats, tracks[i].ID)) {
+		plays := 0
+		if needsPlays {
+			plays = searchPlayCount(stats, tracks[i].ID)
+		}
+		if plan.MatchPlaysPtr(&tracks[i], plays) {
 			positions = append(positions, i)
 		}
 	}

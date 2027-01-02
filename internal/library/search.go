@@ -714,6 +714,16 @@ func TrackMatchesTokens(t Track, tokens []SearchToken, ascii []bool) bool {
 // A nil plan matches nothing except an empty query.
 type TrackMatchPlan struct {
 	conds []matchCond
+	// needsPlays is true when at least one condition reads the cumulative
+	// play count (a k: token); scanners can skip the per-track stats lookup
+	// otherwise.
+	needsPlays bool
+}
+
+// NeedsPlays reports whether the plan contains a k: play-count condition
+// that reads the per-track play count passed to MatchPlays.
+func (p *TrackMatchPlan) NeedsPlays() bool {
+	return p != nil && p.needsPlays
 }
 
 // matchCond is one compiled token predicate.
@@ -750,6 +760,9 @@ func NewTrackMatchPlan(tokens []SearchToken, ascii []bool) *TrackMatchPlan {
 	plan := &TrackMatchPlan{conds: make([]matchCond, len(tokens))}
 	mismatch := len(ascii) != len(tokens)
 	for i, tok := range tokens {
+		if tok.Field == SearchFieldPlayCount {
+			plan.needsPlays = true
+		}
 		c := matchCond{field: tok.Field, term: tok.Term, negated: tok.Negated}
 		if mismatch {
 			c.ascii = IsASCII(tok.Term)
@@ -791,12 +804,17 @@ func plainFieldFor(f SearchField) SearchField {
 // MatchPlays reports whether t satisfies every compiled token with plays as
 // its cumulative play count (used by k: tokens).
 func (p *TrackMatchPlan) MatchPlays(t Track, plays int) bool {
+	return p.MatchPlaysPtr(&t, plays)
+}
+
+// MatchPlaysPtr is MatchPlays for a caller that already holds a pointer to
+// the track, avoiding the copy of the whole Track value on every call.
+func (p *TrackMatchPlan) MatchPlaysPtr(t *Track, plays int) bool {
 	if p == nil {
 		return true
 	}
 	for i := range p.conds {
-		c := &p.conds[i]
-		if !c.match(t, plays) {
+		if !p.conds[i].match(t, plays) {
 			return false
 		}
 	}
@@ -1031,7 +1049,7 @@ func evalNum(kind, op int8, lo, hi, have int64) bool {
 }
 
 // match evaluates one compiled token against t.
-func (c *matchCond) match(t Track, plays int) bool {
+func (c *matchCond) match(t *Track, plays int) bool {
 	var hit bool
 	switch c.field {
 	case SearchFieldPlayCount:
@@ -1069,7 +1087,7 @@ func (c *matchCond) match(t Track, plays int) bool {
 }
 
 // matchText evaluates the string-based fields with the pre-parsed ASCII flag.
-func (c *matchCond) matchText(t Track) bool {
+func (c *matchCond) matchText(t *Track) bool {
 	q := c.term
 	switch c.field {
 	case SearchFieldArtist:
