@@ -677,6 +677,7 @@
 
 ### Changed
 
+- **Clearer edit-search hint for help and settings search empty states** — the no-match state of the help and settings overlays now shows "Edit search" with the registry `/` chip (the key that re-enters the search input to clear the query) instead of "Clear the filter"; other no-results states keep the `Esc` clear hint.
 - **Direct reload hint in empty states** — the empty-library track list and group view now show the registry-generated `Ctrl+R` reload chip before the settings chip, and an empty playlist shows `a` add-tracks together with the `Ctrl+R` reload chip; filtered-empty states are unchanged.
 - **Faster add-to-playlist picker rendering and lossless-first dedup** — the add-to-playlist overlay now caches its sorted display order (keyed by the playlist slice and sort state, rebuilt on playlist loads, track-count updates and sort changes) instead of re-sorting and reallocating per row, cutting rendering of a 10,000-playlist picker from ~660 µs / 1.65 MB to ~64 µs / 14 KB; `dedupHash`/`hashFolded` now fold clean ASCII metadata in a single pass and `applyFormatPreference` uses the uppercase-format quality fast path, trimming the LosslessFirst filter scan by about 12%.
 - 过滤搜索热路径无行为变化优化：`TrackMatchPlan` 新增指针匹配（消除每条曲目约 300B 结构体拷贝）与 `NeedsPlays()`（无 `k:` 词项时跳过 stats 查询），空查询直接生成恒等位置切片，无损优先质量计算对数据库大写 `FileFormat` 免 `ToUpper`；`BenchmarkApplyFilter10K/Prefix` ~1.31ms → ~0.86ms、`LosslessFirst` ~1.98ms → ~1.46ms、`SelectTrackIndices10K/Empty` ~261µs → ~21µs。

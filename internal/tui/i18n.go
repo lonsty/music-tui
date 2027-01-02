@@ -548,6 +548,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 	"unknown_artist":       "Unknown Artist",
 	"search_filter_active": "Search: %s",
 	"search_clear_hint":    "Clear the filter",
+	"search_edit_hint":     "Edit search",
 	"no_search_results":    "No results for \"%s\"",
 	"track_not_in_list":    "Playing track is not in this list",
 
@@ -1237,6 +1238,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 		"unknown_artist":       "未知艺术家",
 		"search_filter_active": "搜索：%s",
 		"search_clear_hint":    "清除筛选",
+		"search_edit_hint":     "编辑搜索词",
 		"no_search_results":    "没有匹配“%s”的结果",
 		"track_not_in_list":    "当前播放曲目不在当前列表中",
 

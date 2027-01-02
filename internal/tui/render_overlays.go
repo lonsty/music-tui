@@ -363,7 +363,7 @@ func (a *App) renderHelpOverlay() string {
 		bodyRows = append(bodyRows, "")
 	}
 	if len(helpTokens) > 0 && len(bodyRows) == 0 {
-		emptyText := fmt.Sprintf(T("no_search_results"), q) + "\n" + T("search_clear_hint") +
+		emptyText := fmt.Sprintf(T("no_search_results"), q) + "\n" + T("search_edit_hint") +
 			" " + a.renderChip(actionHelpSearch)
 		bodyRows = []string{centerEmptyLines(strings.Split(emptyText, "\n"), innerW, 1)}
 	}
@@ -1057,7 +1057,7 @@ func (a *App) renderSettingsOverlay() string {
 	if filterActive {
 		fields := a.settingsFilteredFields()
 		if len(fields) == 0 {
-			emptyText := fmt.Sprintf(T("no_search_results"), a.settingsQuery) + "\n" + T("search_clear_hint") +
+			emptyText := fmt.Sprintf(T("no_search_results"), a.settingsQuery) + "\n" + T("search_edit_hint") +
 				" " + a.renderChip(actionSettingsSearch)
 			bodyRows = []string{centerEmptyLines(strings.Split(emptyText, "\n"), lineW, 1)}
 		} else {
