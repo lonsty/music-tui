@@ -112,8 +112,24 @@ func (a *App) renderGroupList(innerW, innerH int) string {
 	}
 
 	if len(groups) == 0 {
-		empty := ansiStyled(T("no_tracks_hint"), overlay0, "", false)
-		sb.WriteString(centerBlock(empty, innerW, maxRows))
+		if a.favoritesOnly || a.addedWindowDays > 0 {
+			var filters []string
+			if a.favoritesOnly {
+				filters = append(filters, T("favorites_only_chip"))
+			}
+			if a.addedWindowDays > 0 {
+				filters = append(filters, fmt.Sprintf(T("added_window_chip"), addedWindowLabel(a.addedWindowDays)))
+			}
+			lines := []string{
+				T("filtered_empty_title"),
+				strings.Join(filters, " · "),
+				T("search_clear_hint") + " " + a.renderChip(actionClearFilter),
+			}
+			sb.WriteString(centerEmptyLines(lines, innerW, maxRows))
+		} else {
+			empty := ansiStyled(T("no_tracks_hint"), overlay0, "", false)
+			sb.WriteString(centerBlock(empty, innerW, maxRows))
+		}
 		return a.renderLeftPanel(strings.TrimRight(sb.String(), "\n"), innerW, innerH)
 	}
 

@@ -100,6 +100,47 @@ func (a *App) playlistOverlaySortChip() string {
 	return sortFieldChip(playlistListSortLabel(a.ovlSortOrder), a.ovlSortDesc)
 }
 
+// trackListEmptyText returns the multi-line empty-state text for a track
+// list with no visible rows.  A search query shows the no-results text with a
+// clear hint; otherwise an active favorites-only or recently-added filter
+// explains that the filters hid every track and offers the clear-filter chip;
+// a genuinely empty list falls back to the context's own empty message and
+// action hints.
+func (a *App) trackListEmptyText(ctx TrackListContext, searchQuery string) string {
+	if searchQuery != "" && ctx.ShowSearchBar {
+		return fmt.Sprintf(T("no_search_results"), searchQuery) + "\n" + T("search_clear_hint") +
+			" " + a.renderChip(actionClearFilter)
+	}
+	var filters []string
+	if ctx.ShowFavoritesChip && a.favoritesFilterActive() {
+		filters = append(filters, T("favorites_only_chip"))
+	}
+	if ctx.ShowAddedWindowChip && a.addedWindowDays > 0 {
+		filters = append(filters, fmt.Sprintf(T("added_window_chip"), addedWindowLabel(a.addedWindowDays)))
+	}
+	if len(filters) > 0 {
+		return T("filtered_empty_title") + "\n" + strings.Join(filters, " · ") + "\n" +
+			T("search_clear_hint") + " " + a.renderChip(actionClearFilter)
+	}
+	emptyKey := ctx.EmptyMsg
+	if emptyKey == "" {
+		emptyKey = "no_tracks_hint"
+	}
+	emptyText := T(emptyKey)
+	if len(ctx.EmptyHints) > 0 {
+		var chips []string
+		for _, action := range ctx.EmptyHints {
+			if bd, ok := registry.bindingFor(action); ok {
+				chips = append(chips, "❮"+bd.ShortKey+"❯ "+T(bd.LabelKey))
+			}
+		}
+		if len(chips) > 0 {
+			emptyText += "\n" + strings.Join(chips, "  ")
+		}
+	}
+	return emptyText
+}
+
 // renderSharedTrackList renders a track-list panel using the supplied
 // TrackListContext.  It produces the full bordered panel (header + divider +
 // rows) at the given dimensions and is the single source of truth for track-
@@ -313,28 +354,7 @@ func (a *App) renderSharedTrackList(ctx TrackListContext, innerW, innerH int) st
 	cursor := *ctx.CursorPos
 
 	if total == 0 {
-		emptyKey := ctx.EmptyMsg
-		if emptyKey == "" {
-			emptyKey = "no_tracks_hint"
-		}
-		emptyText := T(emptyKey)
-		searchEmpty := false
-		if searchQuery != "" && ctx.ShowSearchBar {
-			searchEmpty = true
-			emptyText = fmt.Sprintf(T("no_search_results"), searchQuery) + "\n" + T("search_clear_hint") +
-				" " + a.renderChip(actionClearFilter)
-		}
-		if !searchEmpty && len(ctx.EmptyHints) > 0 {
-			var chips []string
-			for _, action := range ctx.EmptyHints {
-				if bd, ok := registry.bindingFor(action); ok {
-					chips = append(chips, "❮"+bd.ShortKey+"❯ "+T(bd.LabelKey))
-				}
-			}
-			if len(chips) > 0 {
-				emptyText += "\n" + strings.Join(chips, "  ")
-			}
-		}
+		emptyText := a.trackListEmptyText(ctx, searchQuery)
 		sb.WriteString(centerEmptyLines(strings.Split(emptyText, "\n"), innerW, maxRows))
 		content := strings.TrimRight(sb.String(), "\n")
 		return a.renderLeftPanel(content, innerW, innerH)
