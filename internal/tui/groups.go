@@ -473,6 +473,23 @@ func (a *App) handleGroupAction(action ActionID, msg tea.KeyMsg) tea.Cmd {
 			return nil
 		}
 		return a.cmdExportGroups(a.view, groups)
+	case actionQueueAppendVisible:
+		// Append every track of the currently visible groups (search, added
+		// window, favorites-only and format preference applied) in group and
+		// within-group display order.
+		if len(groups) == 0 {
+			return nil
+		}
+		ids := make([]string, 0, len(groups)*2)
+		for _, g := range groups {
+			for _, id := range g.IDs {
+				if id != "" && a.findTrackByID(id) != nil {
+					ids = append(ids, id)
+				}
+			}
+		}
+		a.appendVisibleIDsToQueue(ids)
+		return nil
 	case actionJumpPlaying:
 		a.jumpToPlayingGroup()
 		return nil

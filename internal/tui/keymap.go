@@ -559,7 +559,7 @@ var keyBindings = []Binding{
 	b(actionQueueAppend, []string{"e"}, "e", "e", "hint_queue", "action_queue_append", groupObject, 50,
 		allScopes(scopeTracklist, scopeOverlayRecent, scopeOverlayTopPlayed)),
 	b(actionQueueAppendVisible, []string{"A"}, "A", "A", "hint_queue", "action_queue_append_visible", groupObject, 48,
-		allScopes(scopeLocalTracks, scopePlaylistTracks, scopeOverlayRecent, scopeOverlayTopPlayed, scopeOverlayDuplicates, scopeOverlayListeningStats)),
+		allScopes(scopeLocalTracks, scopePlaylistTracks, scopeGroup, scopeOverlayRecent, scopeOverlayTopPlayed, scopeOverlayDuplicates, scopeOverlayListeningStats)),
 	b(actionQueueInsert, []string{"E"}, "E", "E", "hint_queue", "action_queue_insert_next", groupObject, 49,
 		allScopes(scopeTracklist, scopeOverlayRecent, scopeOverlayTopPlayed)),
 	b(actionQueueRemove, []string{"x", "delete"}, "x", "x", "queue_remove", "action_remove_track", groupObject, 48,
