@@ -464,32 +464,9 @@ func playlistListSortKey(o playlistListSortOrder) string {
 // duration or added, mapping unknown fields to name).  Favorites ordering is
 // the caller's responsibility.
 func sortPlaylistSlice(pls []store.Playlist, field string) {
-	switch field {
-	case "tracks":
-		sort.SliceStable(pls, func(i, j int) bool {
-			return pls[i].TrackCount > pls[j].TrackCount
-		})
-	case "duration":
-		sort.SliceStable(pls, func(i, j int) bool {
-			return pls[i].TotalDuration > pls[j].TotalDuration
-		})
-	case "added":
-		sort.SliceStable(pls, func(i, j int) bool {
-			ca, cb := pls[i].CreatedAt, pls[j].CreatedAt
-			if ca.IsZero() != cb.IsZero() {
-				return cb.IsZero()
-			}
-			return ca.Before(cb)
-		})
-	case "missing":
-		sort.SliceStable(pls, func(i, j int) bool {
-			return pls[i].MissingCount > pls[j].MissingCount
-		})
-	default:
-		sort.SliceStable(pls, func(i, j int) bool {
-			return strings.ToLower(pls[i].Name) < strings.ToLower(pls[j].Name)
-		})
-	}
+	sort.SliceStable(pls, func(i, j int) bool {
+		return playlistSortLess(pls[i], pls[j], field)
+	})
 }
 
 // applyPlaylistListSort reorders the cached non-Favorites playlists using the
@@ -871,10 +848,63 @@ func (a *App) handleAddToPlaylistAction(action ActionID, msg tea.KeyMsg, top Sco
 // ovlPlaylistDisplayOrder returns the indices into ovlPlaylists in display
 // order: manual playlist order, or sorted by the overlay's own field and
 // direction (descending when ovlSortDesc, reversed when ovlSortRev).  The
-// real playlist list and database are never touched.
+// real playlist list and database are never touched.  The returned slice is
+// a fresh copy the caller may modify.
 func (a *App) ovlPlaylistDisplayOrder() []int {
+	order := a.ovlPlaylistDisplayOrderView()
+	out := make([]int, len(order))
+	copy(out, order)
+	return out
+}
+
+// ovlPlaylistDisplayOrderView returns the cached display-order indices into
+// ovlPlaylists, rebuilding them only when the playlist slice or the overlay
+// sort state changed since the last build.  Callers must treat the result as
+// read-only.
+func (a *App) ovlPlaylistDisplayOrderView() []int {
+	key := a.ovlOrderCacheKey()
+	if len(a.ovlOrderCache) != len(a.ovlPlaylists) || a.ovlOrderKey != key {
+		a.rebuildOvlPlaylistDisplayOrder(key)
+	}
+	return a.ovlOrderCache
+}
+
+// ovlOrderCacheKey identifies the overlay playlist slice and sort state the
+// cached display order was built from.
+type ovlOrderCacheKey struct {
+	data  *store.Playlist
+	n     int
+	order playlistListSortOrder
+	desc  bool
+	rev   bool
+}
+
+// ovlOrderCacheKey returns the current cache key.  data is nil for an empty
+// slice so any empty slice shares the same key.
+func (a *App) ovlOrderCacheKey() ovlOrderCacheKey {
+	k := ovlOrderCacheKey{
+		n:     len(a.ovlPlaylists),
+		order: a.ovlSortOrder,
+		desc:  a.ovlSortDesc,
+		rev:   a.ovlSortRev,
+	}
+	if k.n > 0 {
+		k.data = &a.ovlPlaylists[0]
+	}
+	return k
+}
+
+// rebuildOvlPlaylistDisplayOrder recomputes ovlOrderCache in place (reusing
+// its backing array) for the current ovlPlaylists and overlay sort state and
+// stores key as the cache key.
+func (a *App) rebuildOvlPlaylistDisplayOrder(key ovlOrderCacheKey) {
 	n := len(a.ovlPlaylists)
-	order := make([]int, n)
+	if cap(a.ovlOrderCache) < n {
+		a.ovlOrderCache = make([]int, n)
+	} else {
+		a.ovlOrderCache = a.ovlOrderCache[:n]
+	}
+	order := a.ovlOrderCache
 	if a.ovlSortOrder == playlistListSortDefault {
 		for i := range order {
 			order[i] = i
@@ -883,31 +913,63 @@ func (a *App) ovlPlaylistDisplayOrder() []int {
 			slices.Reverse(order)
 		}
 	} else {
-		pls := append([]store.Playlist(nil), a.ovlPlaylists...)
-		idx := make(map[string]int, n)
-		for i, pl := range pls {
-			idx[pl.ID] = i
+		for i := range order {
+			order[i] = i
 		}
-		sortPlaylistSlice(pls, playlistListSortKey(a.ovlSortOrder))
+		// Sort indices instead of copying the playlist slice: the comparator
+		// mirrors sortPlaylistSlice's stable order on the indexed elements.
+		field := playlistListSortKey(a.ovlSortOrder)
+		sort.SliceStable(order, func(i, j int) bool {
+			return playlistSortLess(a.ovlPlaylists[order[i]], a.ovlPlaylists[order[j]], field)
+		})
 		if a.ovlSortDesc {
-			slices.Reverse(pls)
-		}
-		for i, pl := range pls {
-			order[i] = idx[pl.ID]
+			slices.Reverse(order)
 		}
 	}
 	if a.ovlSortRev {
 		slices.Reverse(order)
 	}
-	return order
+	a.ovlOrderKey = key
+}
+
+// invalidateOvlPlaylistDisplayOrder drops the cached display order.  Call it
+// after modifying ovlPlaylists in place (including through a slice that
+// shares its backing array with a.playlists) so the next lookup rebuilds.
+func (a *App) invalidateOvlPlaylistDisplayOrder() {
+	a.ovlOrderKey = ovlOrderCacheKey{}
+	a.ovlOrderCache = a.ovlOrderCache[:0]
+}
+
+// playlistSortLess is the strict weak ordering used by sortPlaylistSlice:
+// field name compares lower-cased names, tracks/duration/missing compare the
+// descending numeric fields and added compares creation times (zero last).
+func playlistSortLess(a, b store.Playlist, field string) bool {
+	switch field {
+	case "tracks":
+		return a.TrackCount > b.TrackCount
+	case "duration":
+		return a.TotalDuration > b.TotalDuration
+	case "added":
+		ca, cb := a.CreatedAt, b.CreatedAt
+		if ca.IsZero() != cb.IsZero() {
+			return cb.IsZero()
+		}
+		return ca.Before(cb)
+	case "missing":
+		return a.MissingCount > b.MissingCount
+	default:
+		return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+	}
 }
 
 // ovlPlaylistDisplayRows returns display-order indices into ovlPlaylists
 // after applying the active search filter and overlay sort.
 func (a *App) ovlPlaylistDisplayRows() []int {
-	order := a.ovlPlaylistDisplayOrder()
+	order := a.ovlPlaylistDisplayOrderView()
 	if a.ovlPlQuery == "" {
-		return order
+		out := make([]int, len(order))
+		copy(out, order)
+		return out
 	}
 	filtered := make([]int, 0, len(order))
 	for _, idx := range order {
@@ -923,6 +985,7 @@ func (a *App) ovlPlaylistDisplayRows() []int {
 func (a *App) applyOvlPlaylistSort() {
 	prevID := a.ovlPlSelectedID
 	a.ovlPlSelectedID = ""
+	a.invalidateOvlPlaylistDisplayOrder()
 	rows := a.ovlPlaylistDisplayRows()
 	if a.ovlPlQuery != "" {
 		a.ovlPlFiltered = rows
@@ -961,7 +1024,7 @@ func (a *App) ovlPlaylistIndexOf(pos int) int {
 		}
 		return a.ovlPlFiltered[pos]
 	}
-	order := a.ovlPlaylistDisplayOrder()
+	order := a.ovlPlaylistDisplayOrderView()
 	if pos < 0 || pos >= len(order) {
 		return -1
 	}
@@ -1009,7 +1072,7 @@ func (a *App) applyOvlPlaylistFilter() {
 		prevReal = a.ovlPlFiltered[a.ovlPlCursor]
 	}
 	idxs := make([]int, 0, len(a.ovlPlaylists))
-	for _, i := range a.ovlPlaylistDisplayOrder() {
+	for _, i := range a.ovlPlaylistDisplayOrderView() {
 		if playlistNameMatches(a.playlistDisplayName(a.ovlPlaylists[i]), raw) {
 			idxs = append(idxs, i)
 		}
@@ -1033,11 +1096,12 @@ func (a *App) applyOvlPlaylistFilter() {
 // the playlist list changed, keeping the cursor on the selected playlist.
 func (a *App) refreshOvlPlaylistFilter() {
 	prevReal := a.ovlPlaylistIndexOf(a.ovlPlCursor)
+	a.invalidateOvlPlaylistDisplayOrder()
 	if a.ovlPlQuery == "" {
 		a.ovlPlFiltered = nil
 	} else {
 		idxs := make([]int, 0, len(a.ovlPlaylists))
-		for _, i := range a.ovlPlaylistDisplayOrder() {
+		for _, i := range a.ovlPlaylistDisplayOrderView() {
 			if playlistNameMatches(a.playlistDisplayName(a.ovlPlaylists[i]), a.ovlPlQuery) {
 				idxs = append(idxs, i)
 			}
@@ -1090,7 +1154,7 @@ func (a *App) ovlDisplayPosOf(realIdx int) int {
 		}
 		return 0
 	}
-	for i, idx := range a.ovlPlaylistDisplayOrder() {
+	for i, idx := range a.ovlPlaylistDisplayOrderView() {
 		if idx == realIdx {
 			return i
 		}

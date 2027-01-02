@@ -676,6 +676,7 @@
 
 ### Changed
 
+- **Faster add-to-playlist picker rendering and lossless-first dedup** — the add-to-playlist overlay now caches its sorted display order (keyed by the playlist slice and sort state, rebuilt on playlist loads, track-count updates and sort changes) instead of re-sorting and reallocating per row, cutting rendering of a 10,000-playlist picker from ~660 µs / 1.65 MB to ~64 µs / 14 KB; `dedupHash`/`hashFolded` now fold clean ASCII metadata in a single pass and `applyFormatPreference` uses the uppercase-format quality fast path, trimming the LosslessFirst filter scan by about 12%.
 - 过滤搜索热路径无行为变化优化：`TrackMatchPlan` 新增指针匹配（消除每条曲目约 300B 结构体拷贝）与 `NeedsPlays()`（无 `k:` 词项时跳过 stats 查询），空查询直接生成恒等位置切片，无损优先质量计算对数据库大写 `FileFormat` 免 `ToUpper`；`BenchmarkApplyFilter10K/Prefix` ~1.31ms → ~0.86ms、`LosslessFirst` ~1.98ms → ~1.46ms、`SelectTrackIndices10K/Empty` ~261µs → ~21µs。
 - 排序键改为共享折叠缓冲区上的轻量 span（每次排序一次分配、比较走 `bytes.Compare`），`BenchmarkSortByArtistAlbum10K` 分配 30,004 → 5、耗时 9.5ms → ~8.0ms；新增 `BenchmarkSortByTitle10K`。
 - 补充 `SessionState.Volume` 注释，说明 `-1` 未保存哨兵与 `0` 静音语义。

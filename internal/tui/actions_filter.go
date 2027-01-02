@@ -286,12 +286,35 @@ func (a *App) localTotalDuration() time.Duration {
 	return a.filteredTotalDur
 }
 
+// dedupTextPart returns SanitizeDisplayText(s) without the byte scan for the
+// common already-clean printable ASCII value (the same fast path
+// SanitizeDisplayText itself takes).
+func dedupTextPart(s string) string {
+	for i := 0; i < len(s); i++ {
+		if b := s[i]; b < 0x20 || b == 0x7f || b >= 0x80 {
+			return library.SanitizeDisplayText(s)
+		}
+	}
+	if len(s) == 0 || (s[0] != ' ' && s[len(s)-1] != ' ') {
+		return s
+	}
+	return strings.Trim(s, " ")
+}
+
 // formatDedupKey is the identity used by lossless-first deduplication:
 // lowercase (artist · album · title).
 func formatDedupKey(t *library.Track) string {
-	artist := t.DisplayArtist()
+	artist := "Unknown Artist"
+	if t.Artist != "" {
+		artist = dedupTextPart(t.Artist)
+	}
 	album := t.Album
-	title := t.DisplayTitle()
+	var title string
+	if t.Title != "" {
+		title = dedupTextPart(t.Title)
+	} else {
+		title = t.DisplayTitle()
+	}
 	n := len(artist) + len(album) + len(title) + 2
 	var kbuf [256]byte
 	if n <= len(kbuf) {
@@ -482,29 +505,52 @@ func dedupHash(t *library.Track) uint64 {
 		offset64 = 14695981039346656037
 		prime64  = 1099511628211
 	)
+	artist := "Unknown Artist"
+	if t.Artist != "" {
+		artist = dedupTextPart(t.Artist)
+	}
+	title := t.Title
+	if title != "" {
+		title = dedupTextPart(title)
+	} else {
+		title = t.DisplayTitle()
+	}
 	h := uint64(offset64)
-	h = hashFolded(h, t.DisplayArtist())
+	h = hashFolded(h, artist)
 	h ^= 0
 	h *= prime64
 	h = hashFolded(h, t.Album)
 	h ^= 0
 	h *= prime64
-	h = hashFolded(h, t.DisplayTitle())
+	h = hashFolded(h, title)
 	return h
 }
 
+// hashFolded folds the ASCII letters of s into h in a single pass.  When a
+// non-ASCII byte is encountered the string is rehashed from the incoming h
+// with strings.ToLower(s) so Unicode folding stays identical to the
+// reference (which always lower-cased non-ASCII strings first).
 func hashFolded(h uint64, s string) uint64 {
 	const prime64 = 1099511628211
-	ascii := true
+	start := h
 	for i := 0; i < len(s); i++ {
-		if s[i] >= 0x80 {
-			ascii = false
-			break
+		c := s[i]
+		if c >= 0x80 {
+			return hashFoldedLower(start, strings.ToLower(s))
 		}
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		h ^= uint64(c)
+		h *= prime64
 	}
-	if !ascii {
-		s = strings.ToLower(s)
-	}
+	return h
+}
+
+// hashFoldedLower hashes an already lower-cased (possibly non-ASCII) string
+// into h with ASCII folding applied as well.
+func hashFoldedLower(h uint64, s string) uint64 {
+	const prime64 = 1099511628211
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if c >= 'A' && c <= 'Z' {
@@ -547,9 +593,9 @@ func applyFormatPreference(tracks []library.Track, pref formatPreference) []libr
 			quality int
 		}
 		best := make(map[string]entry, len(tracks))
-		for i, t := range tracks {
+		for i := range tracks {
 			key := formatDedupKey(&tracks[i])
-			q := library.QualityOf(t.Format())
+			q := trackFormatQuality(&tracks[i])
 			if prev, ok := best[key]; !ok || q > prev.quality {
 				best[key] = entry{idx: i, quality: q}
 			}

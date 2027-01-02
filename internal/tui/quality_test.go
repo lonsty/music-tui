@@ -325,3 +325,44 @@ func TestTrackFormatQualityMatchesQualityOf(t *testing.T) {
 		}
 	}
 }
+
+func TestDedupTextPartMatchesSanitizeDisplayText(t *testing.T) {
+	cases := []string{
+		"", "Plain", "  Spaced  ", "A\tB", "Line\nBreak", "\x00nul", "\x7fdel",
+		"Édith", "Ünïcode", "中文标题", "mixed 中文 ", "\u2028sep", "Straße",
+	}
+	for _, in := range cases {
+		want := library.SanitizeDisplayText(in)
+		if got := dedupTextPart(in); got != want {
+			t.Errorf("dedupTextPart(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestDedupHashMatchesFormatDedupKey(t *testing.T) {
+	tracks := []library.Track{
+		{ID: "1", Title: "Blue", Artist: "Miles Davis", Album: "Kind of Blue"},
+		{ID: "2", Title: "Song", Artist: "", Album: "Alb"},
+		{ID: "3", Title: "Ünïcode", Artist: "Édith", Album: "Été", Path: "/music/Canción.mp3"},
+		{ID: "4", Title: "Straße", Artist: "Édith", Album: "Mixed 中文 ALBUM"},
+		{ID: "5", Title: "  Spaced  ", Artist: "A\tB", Album: "Line\nBreak"},
+		{ID: "6", Title: "blue", Artist: "MILES DAVIS", Album: "kind of blue"},
+		{ID: "7", Title: "ÜNÏCODE", Artist: "ÉDITH", Album: "ÉTÉ"},
+		{ID: "8", Title: "", Artist: "A", Album: "B", Path: "/music/File Name.FLAC"},
+	}
+	byKey := map[string]uint64{}
+	for i := range tracks {
+		key := formatDedupKey(&tracks[i])
+		h := dedupHash(&tracks[i])
+		if prev, ok := byKey[key]; ok && prev != h {
+			t.Errorf("track %q: hash %d != %d for same key %q", tracks[i].ID, h, prev, key)
+		}
+		byKey[key] = h
+	}
+	if byKey[formatDedupKey(&tracks[0])] != byKey[formatDedupKey(&tracks[5])] {
+		t.Error("ASCII case variants must hash equal")
+	}
+	if byKey[formatDedupKey(&tracks[2])] != byKey[formatDedupKey(&tracks[6])] {
+		t.Error("Unicode case variants must hash equal")
+	}
+}

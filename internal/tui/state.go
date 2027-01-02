@@ -469,6 +469,12 @@ type OverlayState struct {
 	ovlSortOrder playlistListSortOrder
 	ovlSortDesc  bool
 	ovlSortRev   bool
+	// ovlOrderCache holds the cached display order of ovlPlaylists (indices
+	// into ovlPlaylists) and ovlOrderKey records the slice identity and sort
+	// state it was built from; the cache is rebuilt whenever the key changes
+	// or invalidateOvlPlaylistDisplayOrder is called.
+	ovlOrderCache []int
+	ovlOrderKey   ovlOrderCacheKey
 	// ovlPlSelectedID carries the selected playlist across an overlay sort
 	// change so the cursor can follow it after reordering.
 	ovlPlSelectedID string

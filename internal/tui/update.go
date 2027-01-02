@@ -240,6 +240,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		} else {
 			prevPlID := a.currentPlaylist().ID
 			a.playlists = msg.playlists
+			a.invalidateOvlPlaylistDisplayOrder()
 			// Recompute any active list-level filter against the fresh
 			// playlists and clamp the cursor (e.g. after delete).
 			a.refreshPlaylistListFilter(prevPlID)
@@ -263,6 +264,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// (or any background reload) is reflected immediately.
 			if a.activeOvl == overlayAddToPlaylist || a.activeOvl == overlayAddToPlaylistSearch {
 				a.ovlPlaylists = msg.playlists
+				a.invalidateOvlPlaylistDisplayOrder()
 				a.refreshOvlPlaylistFilter()
 			}
 			if msg.deletedSnapshot != nil && msg.deletedSnapshot.ID != "" {
@@ -295,6 +297,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		for i := range a.playlists {
 			if a.playlists[i].ID == msg.playlistID {
 				a.playlists[i].TrackCount = msg.count
+				a.invalidateOvlPlaylistDisplayOrder()
 				a.refreshPlListMaxColW()
 				break
 			}
@@ -592,6 +595,7 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		prevPlID := a.currentPlaylist().ID
 		a.playlists = msg.playlists
+		a.invalidateOvlPlaylistDisplayOrder()
 		a.refreshPlaylistListFilter(prevPlID)
 		a.focusPlaylistInList(msg.playlistID)
 		a.clampPlaylistCursor()
