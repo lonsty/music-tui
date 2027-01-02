@@ -961,6 +961,16 @@ pkill xbindkeys; xbindkeys
 
 XDG 环境变量 `XDG_DATA_HOME` / `XDG_CACHE_HOME` 受支持。
 
+### 备份与恢复
+
+`music-tui.db` 是唯一的本地状态来源（曲库、歌单、设置、播放日志 / 统计、会话与队列）。日常维护与迁移可用一次性命令行模式完成（在退出 TUI 后运行最安全）：
+
+- 备份一致性快照：`music-tui --export-backup ~/music-tui-$(date +%F).db`（支持 `--dry-run` 预览）
+- 恢复：`music-tui --import-backup <备份路径>`（先校验再整体替换当前数据库，建议先备份当前库）
+- 完整性检查：`music-tui --check-db`（失败退出码 1）；只读查看孤儿记录：`--db-orphans`；清理孤儿：`--prune-orphans`（先 `--dry-run`）；压缩数据库文件：`--vacuum-db`
+
+完整参数与退出码见[命令行](#命令行--command-line)。
+
 ---
 
 ## 歌词 / Lyrics

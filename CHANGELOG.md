@@ -677,6 +677,7 @@
 
 ### Changed
 
+- **Backup guidance and consistent empty-library wording** — the README data-storage section now documents `--export-backup` / `--import-backup`, `--check-db`, `--db-orphans` / `--prune-orphans` and `--vacuum-db`; the empty-library hint now points at the reload chip and settings instead of telling users to reload from Settings.
 - **Clearer edit-search hint for help and settings search empty states** — the no-match state of the help and settings overlays now shows "Edit search" with the registry `/` chip (the key that re-enters the search input to clear the query) instead of "Clear the filter"; other no-results states keep the `Esc` clear hint.
 - **Direct reload hint in empty states** — the empty-library track list and group view now show the registry-generated `Ctrl+R` reload chip before the settings chip, and an empty playlist shows `a` add-tracks together with the `Ctrl+R` reload chip; filtered-empty states are unchanged.
 - **Faster add-to-playlist picker rendering and lossless-first dedup** — the add-to-playlist overlay now caches its sorted display order (keyed by the playlist slice and sort state, rebuilt on playlist loads, track-count updates and sort changes) instead of re-sorting and reallocating per row, cutting rendering of a 10,000-playlist picker from ~660 µs / 1.65 MB to ~64 µs / 14 KB; `dedupHash`/`hashFolded` now fold clean ASCII metadata in a single pass and `applyFormatPreference` uses the uppercase-format quality fast path, trimming the LosslessFirst filter scan by about 12%.

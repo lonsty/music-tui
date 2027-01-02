@@ -88,3 +88,29 @@ func TestFilteredEmptyStateOmitsReloadHint(t *testing.T) {
 		t.Fatalf("filtered empty state should not show reload chip:\n%s", out)
 	}
 }
+
+func TestEmptyLibraryHintWordingMatchesReloadChip(t *testing.T) {
+	old := ActiveLang()
+	defer SetLang(old)
+	for _, lang := range []Lang{LangEN, LangZH} {
+		SetLang(lang)
+		hint := T("no_tracks_hint")
+		if strings.TrimSpace(hint) == "" {
+			t.Fatalf("empty hint missing for lang %v", lang)
+		}
+		if strings.Contains(hint, "open Settings and reload") ||
+			strings.Contains(hint, "打开设置并重新加载") {
+			t.Fatalf("lang %v hint still tells users to reload from Settings: %q", lang, hint)
+		}
+	}
+	SetLang(LangZH)
+	a := testApp()
+	a.W, a.H = 100, 30
+	out := auditANSI.ReplaceAllString(a.renderSharedTrackList(a.localTrackListCtx(), 80, 12), "")
+	if !strings.Contains(out, "重新加载曲库") {
+		t.Fatalf("zh empty state missing reload wording:\n%s", out)
+	}
+	if !strings.Contains(out, "没有曲目") {
+		t.Fatalf("zh empty state missing empty title:\n%s", out)
+	}
+}

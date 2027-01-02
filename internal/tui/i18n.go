@@ -537,7 +537,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 
 	// ── App messages ─────────────────────────────────────────────────────
 	"track_removed":        "Playing track was removed from library",
-	"no_tracks_hint":       "No tracks — open Settings and reload the library",
+	"no_tracks_hint":       "No tracks yet — reload the library or open Settings",
 	"search_placeholder":   "Search… (s: artist  a: album  t: title  f: format  g: genre  y: year  p: path  n: track  c: comment  r: rating  d: m:ss or m:ss..m:ss  k: plays  -: exclude)",
 	"sync_error":           "Sync error: %s",
 	"loaded_tracks":        "Loaded %d tracks",
@@ -1227,7 +1227,7 @@ var translations = map[Lang]map[string]string{LangEN: {
 
 		// ── App messages ─────────────────────────────────────────────────────
 		"track_removed":        "当前播放曲目已从音乐库中移除",
-		"no_tracks_hint":       "没有曲目 — 打开设置并重新加载音乐库",
+		"no_tracks_hint":       "没有曲目 — 重新加载曲库或打开设置",
 		"search_placeholder":   "搜索… (s: 艺术家  a: 专辑  t: 标题  f: 格式  g: 流派  y: 年份  p: 路径  n: 曲目编号  c: 备注  r: 评分  d: 时长或 m:ss..m:ss  -: 排除)",
 		"sync_error":           "同步出错：%s",
 		"loaded_tracks":        "已加载 %d 首",
